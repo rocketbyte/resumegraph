@@ -11,6 +11,7 @@ import {
   type SharedResume,
 } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
+import { invalidRequest, readBody } from './http.js';
 
 /** 128 random bits as 22 base64url characters: a URL space no one can walk. */
 const newLinkId = (): string => randomBytes(16).toString('base64url');
@@ -51,15 +52,8 @@ export function sharingRoutes(deps: RunsDeps): Hono {
     if (!run) return c.json({ error: 'not_found' }, 404);
     if (!run.result) return c.json({ error: 'not_finished' }, 409);
 
-    const parsed = ShareRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, ShareRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     // The finished resume, minus what the owner withheld; a draft whose edits
     // no longer produce a resume is refused rather than published.

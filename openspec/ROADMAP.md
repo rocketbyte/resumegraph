@@ -2085,6 +2085,7 @@ search** (Applications · Calendar), above Workspace.
 | 153 | `web-canvas-type`                 | modifies `design-system`                                                                                         | ✅     |
 | 154 | `template-preview-images`         | modifies `tailoring-ux`                                                                                          | ✅     |
 | 155 | `marketing-soft-colours`          | modifies `marketing-site`                                                                                        | ✅     |
+| 156 | `api-route-hygiene`               | modifies `api-protection`                                                                                        | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2163,6 +2164,11 @@ search** (Applications · Calendar), above Workspace.
 - `marketing-soft-colours`: the marketing site takes the **app's primary blue** and swaps its strong
   colours (saturated bands, the yellow button) for deep, low-chroma tones around that blue. In the
   wizard, the resume sources get soft colour tiles. **No content, API or PII change.**
+- `api-route-hygiene`: the API's hand-copied route code becomes shared helpers — one body parser and
+  one `400 invalid_request` shape (`{ path, message }` issues), one usage log, one dev-runtime check,
+  one allowance refund that reports its own failure, one upload decoder — and two silent failures
+  (the cover letter's career-profile read, the template configuration read) now reach Sentry.
+  **No endpoint or success-body change; no PII change.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,

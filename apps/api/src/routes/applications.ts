@@ -36,7 +36,7 @@ import {
   type ApplicationRecord,
   type StageChangeRefusal,
 } from '@resumegraph/core';
-import type { z } from 'zod';
+import { invalidRequest, readBody } from './http.js';
 
 /** An activity entry's own fields, before it is placed in a log. */
 type NewActivity = ActivityEntry extends infer E
@@ -64,22 +64,6 @@ import {
 export function applicationRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
   const store = deps.applicationStore;
-
-  const bodyOf = (c: Context) =>
-    c.req.json().catch(() => ({}) as Record<string, never>);
-
-  /** Validation issues by path and message only — never the input echoed. */
-  const invalid = (c: Context, error: z.ZodError) =>
-    c.json(
-      {
-        error: 'invalid_request',
-        issues: error.issues.map((i) => ({
-          path: i.path.join('.'),
-          message: i.message,
-        })),
-      },
-      400,
-    );
 
   const notFound = (c: Context) => c.json({ error: 'not_found' }, 404);
 
@@ -109,7 +93,7 @@ export function applicationRoutes(deps: RunsDeps): Hono {
   r.get('/applications', async (c) => {
     const owner = await deps.owner(c);
     const query = ApplicationListQuerySchema.safeParse(c.req.query());
-    if (!query.success) return invalid(c, query.error);
+    if (!query.success) return invalidRequest(c, query.error);
     const page = await store.list(owner, query.data);
     return c.json({ ...page, items: page.items.map(toApplicationSummary) });
   });
@@ -161,13 +145,13 @@ export function applicationRoutes(deps: RunsDeps): Hono {
 
   r.post('/applications', async (c) => {
     const owner = await deps.owner(c);
-    const body = await bodyOf(c);
+    const body: unknown = await c.req.json().catch(() => ({}));
 
     /* From a tailored run (#125): idempotent, and the posting is copied here,
        server-side, never sent back by the client. */
     if (body && typeof body === 'object' && 'from_run_id' in body) {
       const parsed = FromRunRequestSchema.safeParse(body);
-      if (!parsed.success) return invalid(c, parsed.error);
+      if (!parsed.success) return invalidRequest(c, parsed.error);
       const run = await deps.runStore.get(parsed.data.from_run_id, owner);
       if (!run) return notFound(c);
       const [existing] = await applicationsHolding(
@@ -193,7 +177,7 @@ export function applicationRoutes(deps: RunsDeps): Hono {
     }
 
     const parsed = NewApplicationSchema.safeParse(body);
-    if (!parsed.success) return invalid(c, parsed.error);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const record = await createApplication(owner, parsed.data);
     c.header('Location', `/applications/${record.id}`);
     return withEtag(c, record, 201);
@@ -203,8 +187,8 @@ export function applicationRoutes(deps: RunsDeps): Hono {
      reason rather than failing the rest. */
   r.post('/applications/import', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = ImportRunsRequestSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, ImportRunsRequestSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const tracked = new Set(
       (await allApplications(deps, owner)).flatMap((a) =>
         (a.documents ?? []).filter((d) => d.kind === 'resume').map((d) => d.id),
@@ -259,8 +243,8 @@ export function applicationRoutes(deps: RunsDeps): Hono {
     const ifMatch = c.req.header('If-Match');
     if (!ifMatch) return c.json({ error: 'precondition_required' }, 428);
     const expected = versionFromIfMatch(ifMatch);
-    const parsed = ApplicationPatchSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, ApplicationPatchSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     const updated = await store.mutate(owner, c.req.param('id'), (current) => {
       if (expected !== current.version) {
@@ -279,8 +263,8 @@ export function applicationRoutes(deps: RunsDeps): Hono {
    */
   r.put('/applications/:id/stage', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = StageChangeRequestSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, StageChangeRequestSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     let refused: StageChangeRefusal | undefined;
 
     const updated = await store.mutate(owner, c.req.param('id'), (current) => {
@@ -316,8 +300,8 @@ export function applicationRoutes(deps: RunsDeps): Hono {
 
   r.put('/applications/:id/archive', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = ArchiveRequestSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, ArchiveRequestSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const id = c.req.param('id');
     const { archived } = parsed.data;
 
@@ -360,8 +344,8 @@ export function applicationRoutes(deps: RunsDeps): Hono {
 
   r.put('/applications/:id/documents', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = LinkDocumentRequestSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, LinkDocumentRequestSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const { kind, id } = parsed.data;
     if (!(await ownsDocument(owner, kind, id))) return notFound(c);
     const updated = await linkDocumentTo(
@@ -392,8 +376,8 @@ export function applicationRoutes(deps: RunsDeps): Hono {
      or stored beyond the record. */
   r.put('/applications/:id/submission', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = SubmissionRequestSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, SubmissionRequestSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const run = await deps.runStore.get(parsed.data.run_id, owner);
     if (!run || run.status !== 'done') return notFound(c);
     if (
@@ -481,7 +465,7 @@ export function applicationRoutes(deps: RunsDeps): Hono {
     const owner = await deps.owner(c);
     const id = c.req.param('id');
     const query = PageQuerySchema.safeParse(c.req.query());
-    if (!query.success) return invalid(c, query.error);
+    if (!query.success) return invalidRequest(c, query.error);
     /* A foreign application's log is as missing as the application. */
     if (!(await store.get(owner, id))) return notFound(c);
     const page = await store.listActivity(owner, id, query.data);
@@ -501,8 +485,8 @@ export function applicationRoutes(deps: RunsDeps): Hono {
    */
   r.post('/applications/:id/notes', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = NoteRequestSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, NoteRequestSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     let note: ActivityRecord | undefined;
 
     const updated = await store.mutate(owner, c.req.param('id'), (current) => {
@@ -530,8 +514,8 @@ export function applicationRoutes(deps: RunsDeps): Hono {
   r.patch('/applications/:id/notes/:noteId', async (c) => {
     const owner = await deps.owner(c);
     const id = c.req.param('id');
-    const parsed = NoteRequestSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, NoteRequestSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const entry = await store.getActivity(owner, id, c.req.param('noteId'));
     if (!entry || entry.kind !== 'note') return notFound(c);
 

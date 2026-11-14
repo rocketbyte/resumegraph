@@ -4,6 +4,7 @@ import {
   type UserProfile,
 } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
+import { invalidRequest, readBody } from './http.js';
 
 /** `GET`/`PATCH /me` — the caller's profile, created on first access (owner-scoped). */
 export function meRoutes(deps: RunsDeps): Hono {
@@ -43,15 +44,8 @@ export function meRoutes(deps: RunsDeps): Hono {
    */
   r.patch('/me', async (c) => {
     const { uid, email } = await deps.identity(c);
-    const parsed = UpdateProfileRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, UpdateProfileRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     const existing = await deps.profileStore.get(uid);
     const base: UserProfile = existing ?? {

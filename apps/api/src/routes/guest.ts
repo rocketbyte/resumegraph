@@ -5,6 +5,7 @@ import {
   GuestClaimRequestSchema,
 } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
+import { invalidRequest, readBody } from './http.js';
 
 /** What a verified guest token says about itself. */
 export interface VerifiedToken {
@@ -41,10 +42,8 @@ export function guestRoutes(deps: RunsDeps): Hono {
 
   r.post('/guest/claim', async (c) => {
     const caller = await deps.identity(c);
-    const parsed = GuestClaimRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) return c.json({ error: 'invalid_request' }, 400);
+    const parsed = await readBody(c, GuestClaimRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     let guest: VerifiedToken;
     try {

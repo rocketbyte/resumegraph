@@ -50,11 +50,7 @@ import {
   carryFromRecord,
   presentationFromRecord,
 } from '@resumegraph/core';
-import {
-  deriveQuestions,
-  type NodeUsage,
-  type WriterAnswer,
-} from '@resumegraph/agents';
+import { deriveQuestions, type WriterAnswer } from '@resumegraph/agents';
 import type { RunsDeps } from '../composition.js';
 import {
   linkDocumentTo,
@@ -64,6 +60,10 @@ import { callerIsGuest } from '../auth.js';
 import { guestMayStartBlank } from '../metering/guest-limit.js';
 import { modelBusyResponse } from './model-busy.js';
 import { exportSubjectPrefix } from '../export/cache.js';
+import { invalidRequest, readBody } from './http.js';
+import { releaseReservation } from '../metering/release.js';
+import { logUsage } from '../usage-log.js';
+import { devDetail } from '../runtime.js';
 
 /**
  * The questions this run still has for its owner, if any.
@@ -105,35 +105,6 @@ async function questionsStillOpen(
   );
   const followUps = questions.filter((q) => open.has(q.requirement_id));
   return followUps.length > 0 ? { questions: followUps } : {};
-}
-
-/** In dev, include the error message in the response to aid debugging. */
-function devDetail(err: unknown): { detail?: string } {
-  const dev =
-    process.env['CVGS_STORE'] === 'memory' ||
-    process.env['CVGS_AUTH'] === 'dev';
-  return dev
-    ? { detail: err instanceof Error ? err.message : String(err) }
-    : {};
-}
-
-/**
- * Emit per-node token usage so a deployment has a per-run cost signal. The
- * pipeline has always reported this and the route discarded it, which is how a
- * ~7x cost overrun went unnoticed. Token counts only — never resume text or
- * answers (PII). See `llm-cost-optimization`.
- */
-function logUsage(runId: string, usage: readonly NodeUsage[]): void {
-  for (const u of usage) {
-    console.info('[usage]', {
-      run_id: runId,
-      node: u.node,
-      input_tokens: u.inputTokens,
-      output_tokens: u.outputTokens,
-      cache_read_tokens: u.cacheReadTokens ?? 0,
-      cache_write_tokens: u.cacheWriteTokens ?? 0,
-    });
-  }
 }
 
 /** The runs API routes, depending only on the injected interfaces. */
@@ -303,15 +274,8 @@ export function runsRoutes(deps: RunsDeps): Hono {
    */
   r.post('/runs/import', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = ImportRunRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, ImportRunRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     /*
      * Reserved before the call, refused before anything is spent. The #8 gate:
@@ -338,7 +302,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
         ownerId: owner,
         retry: 'resend',
       });
-      await deps.meter.release(reservation);
+      await releaseReservation(deps, reservation, { ownerId: owner });
       return (
         modelBusyResponse(c, err, reference ? { reference } : {}) ??
         c.json(
@@ -467,7 +431,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
         resumeText,
         jobText,
       );
-      logUsage(run.run_id, usage);
+      for (const u of usage) logUsage({ run_id: run.run_id }, u.node, u);
       await deps.runStore.update(run.run_id, owner, {
         job_spec,
         gap_report,
@@ -495,14 +459,10 @@ export function runsRoutes(deps: RunsDeps): Hono {
         ownerId: owner,
         retry: 'server',
       });
-      await deps.meter.release(reservation).catch(
-        (error: unknown) =>
-          void deps.reportFailure(error, {
-            process: 'meter.release',
-            subjectId: run.run_id,
-            ownerId: owner,
-          }),
-      );
+      await releaseReservation(deps, reservation, {
+        ownerId: owner,
+        subjectId: run.run_id,
+      });
       await markFailed(run.run_id, owner);
       const busy = modelBusyResponse(c, err, {
         run_id: run.run_id,
@@ -515,7 +475,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
           // The run exists, failed, and can be retried: the app needs its id.
           run_id: run.run_id,
           ...(reference && { reference }),
-          ...devDetail(err),
+          detail: devDetail(err),
         },
         500,
       );
@@ -543,15 +503,8 @@ export function runsRoutes(deps: RunsDeps): Hono {
   // POST /runs — analyze; returns the batched form. Metering gate lives here.
   r.post('/runs', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = CreateRunRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, CreateRunRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     /*
      * What this run is tailored FROM.
@@ -840,7 +793,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
           data:
             err instanceof ModelBusyError
               ? 'model_busy'
-              : (devDetail(err).detail ?? code),
+              : (devDetail(err) ?? code),
         });
       };
       try {
@@ -860,7 +813,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
             await stream.writeSSE({ event: 'delta', data: ev.text });
           } else {
             tailored = ev.tailored;
-            logUsage(run.run_id, [ev.usage]);
+            logUsage({ run_id: run.run_id }, ev.usage.node, ev.usage);
           }
         }
 
@@ -984,15 +937,8 @@ export function runsRoutes(deps: RunsDeps): Hono {
       return c.json({ error: 'not_found' }, 404);
     }
 
-    const parsed = SubmitAnswersRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, SubmitAnswersRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     return rewrite(
       c,
       owner,
@@ -1202,15 +1148,8 @@ export function runsRoutes(deps: RunsDeps): Hono {
     // discloses nothing about which it was.
     if (!run?.result) return c.json({ error: 'not_found' }, 404);
 
-    const parsed = PutPresentationRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, PutPresentationRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     /*
      * Validate by applying. Any cheaper check would be a second, weaker copy of
@@ -1264,9 +1203,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
        so the endpoint discloses nothing about which it was. */
     if (!run) return c.json({ error: 'not_found' }, 404);
 
-    const parsed = RenameRunRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
+    const parsed = await readBody(c, RenameRunRequestSchema);
     /*
      * Nothing is written on a rejection. The parse happens after the ownership
      * check and before the update, so an over-long name leaves the document
@@ -1277,12 +1214,7 @@ export function runsRoutes(deps: RunsDeps): Hono {
      * never echo the submitted text, so a refusal cannot carry the name into a
      * log by way of an error body.
      */
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     /*
      * An empty name CLEARS. `undefined` removes the stored field, which is what
@@ -1306,15 +1238,8 @@ export function runsRoutes(deps: RunsDeps): Hono {
     const run = await deps.runStore.get(c.req.param('id'), owner);
     if (!run) return c.json({ error: 'not_found' }, 404);
 
-    const parsed = ArchiveRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, ArchiveRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     const archived_at = parsed.data.archived
       ? (run.archived_at ?? new Date().toISOString())

@@ -13,6 +13,7 @@ import {
   createBillingService,
   type BillingFailure,
 } from '../billing/service.js';
+import { invalidRequest, readBody } from './http.js';
 
 /**
  * The buyer-facing half of payments, as HTTP. Every route here is authenticated
@@ -108,13 +109,6 @@ async function refuse(
   return c.json(body, STATUS[result.error]);
 }
 
-async function parse<T>(c: Context, schema: z.ZodType<T>) {
-  return schema.safeParse(await c.req.json().catch(() => null));
-}
-
-const invalid = (c: Context, error: z.ZodError) =>
-  c.json({ error: 'invalid_request', issues: error.issues }, 400);
-
 export function billingRoutes(deps: RunsDeps): Hono {
   const r = new Hono();
 
@@ -135,8 +129,8 @@ export function billingRoutes(deps: RunsDeps): Hono {
     // Who is asking comes first: a guest is refused before anything else (#117).
     const uid = await deps.owner(c);
     const service = billing();
-    const parsed = await parse(c, CheckoutRequestSchema);
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, CheckoutRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     const result = await service.checkout(uid, parsed.data.item);
     return result.ok ? c.json(result.checkout) : refuse(c, deps, result);
@@ -146,8 +140,8 @@ export function billingRoutes(deps: RunsDeps): Hono {
     // Who is asking comes first: a guest is refused before anything else (#117).
     const uid = await deps.owner(c);
     const service = billing();
-    const parsed = await parse(c, SwitchRequestSchema);
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, SwitchRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     const result = await service.switchTerm(uid, parsed.data.term);
     if (!result.ok) return refuse(c, deps, result);
@@ -162,8 +156,8 @@ export function billingRoutes(deps: RunsDeps): Hono {
     // Who is asking comes first: a guest is refused before anything else (#117).
     const uid = await deps.owner(c);
     const service = billing();
-    const parsed = await parse(c, ConfirmRequestSchema);
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, ConfirmRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     const { reference, change } = parsed.data;
     const result = await service.confirmReturn(uid, reference, change);

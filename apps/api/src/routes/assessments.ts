@@ -1,4 +1,4 @@
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import {
   ASSESSMENT_MAX_DURATION_S,
   AssessmentServiceError,
@@ -23,6 +23,8 @@ import {
   type Reservation,
 } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
+import { invalidRequest, readBody } from './http.js';
+import { releaseReservation } from '../metering/release.js';
 
 /**
  * Skills assessments (`skills-assessments-core`, #146): the owner's topics,
@@ -78,9 +80,6 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
     };
   }
 
-  const invalid = (c: Context, issues: unknown) =>
-    c.json({ error: 'invalid_request', issues }, 400);
-
   r.get('/assessments', async (c) => {
     const owner = await deps.owner(c);
     const [profile, owned] = await Promise.all([
@@ -96,10 +95,8 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
   r.post('/assessments/prepare', async (c) => {
     const owner = await deps.owner(c);
     await deps.rateLimit(owner, 'assessment_prepare');
-    const parsed = PrepareAssessmentRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) return invalid(c, parsed.error.issues);
+    const parsed = await readBody(c, PrepareAssessmentRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     const found = await resolveTopic(owner, parsed.data.slug);
     if (!found) return c.json({ error: 'not_found' }, 404);
@@ -161,10 +158,8 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
   r.post('/assessments/grade', async (c) => {
     const owner = await deps.owner(c);
     await deps.rateLimit(owner, 'assessment_grade');
-    const parsed = GradeAssessmentRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) return invalid(c, parsed.error.issues);
+    const parsed = await readBody(c, GradeAssessmentRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const request = parsed.data;
 
     const found = await resolveTopic(owner, request.slug);
@@ -183,13 +178,7 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
     let reservation: Reservation | null = null;
     const refund = async () => {
       if (!reservation) return;
-      await deps.meter.release(reservation).catch(
-        (error: unknown) =>
-          void deps.reportFailure(error, {
-            process: 'meter.release',
-            ownerId: owner,
-          }),
-      );
+      await releaseReservation(deps, reservation, { ownerId: owner });
     };
 
     let response: GradeAssessmentResponse;
@@ -271,10 +260,8 @@ export function assessmentRoutes(deps: RunsDeps): Hono {
 
   r.put('/assessments/:slug/visibility', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = AssessmentVisibilityRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) return invalid(c, parsed.error.issues);
+    const parsed = await readBody(c, AssessmentVisibilityRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const found = await resolveTopic(owner, c.req.param('slug'));
     if (!found?.result) return c.json({ error: 'not_found' }, 404);
     const updated = await results.setPublic(

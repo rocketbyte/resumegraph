@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { PutCareerProfileRequestSchema } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
+import { invalidRequest, readBody } from './http.js';
 
 /**
  * `GET`/`PUT`/`DELETE /career-profile` — the caller's accumulated career record
@@ -38,15 +39,8 @@ export function careerProfileRoutes(deps: RunsDeps): Hono {
 
   r.put('/career-profile', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = PutCareerProfileRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, PutCareerProfileRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     /*
      * `owner_id` comes from the verified session, never from the body — the

@@ -7,8 +7,8 @@ import {
 } from '@resumegraph/core';
 import type { RunsDeps } from '../composition.js';
 import { callerIsGuest } from '../auth.js';
-
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+import { invalidRequest, readBody } from './http.js';
+import { decodeUpload } from '../uploads.js';
 
 /**
  * Resume + job intake routes. The upload is read in memory and never stored:
@@ -23,22 +23,15 @@ export function intakeRoutes(deps: RunsDeps): Hono {
     await deps.rateLimit(owner, 'extract');
     // A guest's upload also counts against their network's hourly limit (#117).
     if (callerIsGuest(c)) await deps.guestLimit(c, 'extract');
-    const parsed = ResumeIntakeRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, ResumeIntakeRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     if ('resume_text' in parsed.data) {
       return c.json({ resume_text: parsed.data.resume_text });
     }
 
-    const bytes = new Uint8Array(Buffer.from(parsed.data.data, 'base64'));
-    if (bytes.byteLength > MAX_UPLOAD_BYTES) {
+    const bytes = decodeUpload(parsed.data.data);
+    if (!bytes) {
       return c.json({ error: 'payload_too_large' }, 413);
     }
     try {
@@ -67,15 +60,8 @@ export function intakeRoutes(deps: RunsDeps): Hono {
 
   r.post('/intake/job', async (c) => {
     await deps.owner(c);
-    const parsed = JobIntakeRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, JobIntakeRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     return c.json({ job_text: parsed.data.job_text.trim() });
   });
 

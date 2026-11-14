@@ -26,6 +26,9 @@ import {
 import type { RunsDeps } from '../composition.js';
 import { stableJson } from '../export/cache.js';
 import { modelBusyResponse } from './model-busy.js';
+import { invalidRequest, readBody } from './http.js';
+import { releaseReservation } from '../metering/release.js';
+import { logUsage } from '../usage-log.js';
 
 /** What a resume says, as a hash: equal content, equal hash, whatever built it. */
 function contentHash(resume: ResumeObject): string {
@@ -87,15 +90,8 @@ export function translationRoutes(deps: RunsDeps): Hono {
    */
   r.post('/runs/:id/language', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = SwitchLanguageRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, SwitchLanguageRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const stored = await deps.runStore.get(c.req.param('id'), owner);
     if (!stored?.result) return c.json({ error: 'not_found' }, 404);
     const run = { ...stored, result: stored.result };
@@ -162,20 +158,16 @@ export function translationRoutes(deps: RunsDeps): Hono {
             target,
             ...(current && { source: current }),
           });
-          logUsage(run.run_id, out.usage);
+          logUsage({ run_id: run.run_id }, 'resume_translator', out.usage);
           pending.forEach((text, i) =>
             known.set(text, out.translations[i] ?? text),
           );
           source = current ?? out.sourceLanguage;
         } catch (err) {
-          await deps.meter.release(reservation).catch(
-            (error: unknown) =>
-              void deps.reportFailure(error, {
-                process: 'meter.release',
-                subjectId: run.run_id,
-                ownerId: owner,
-              }),
-          );
+          await releaseReservation(deps, reservation, {
+            ownerId: owner,
+            subjectId: run.run_id,
+          });
           const reference = await deps.reportFailure(err, {
             process: 'run.translate',
             subjectId: run.run_id,
@@ -287,17 +279,4 @@ export function translationRoutes(deps: RunsDeps): Hono {
   });
 
   return r;
-}
-
-/** Token counts per translation, the cost signal every model call leaves. */
-function logUsage(
-  runId: string,
-  usage: { inputTokens: number; outputTokens: number },
-): void {
-  console.info('[usage]', {
-    run_id: runId,
-    node: 'resume_translator',
-    input_tokens: usage.inputTokens,
-    output_tokens: usage.outputTokens,
-  });
 }
