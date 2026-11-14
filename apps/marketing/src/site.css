@@ -8,7 +8,7 @@
  * page and must not reach the application.
  *
  * The BRAND COLOURS are the exception: they follow the app. `--m-brand` is
- * the app's `--color-accent` (#0c6ade) — the sky blue of the logo's tile — and
+ * the app's primary blue (`--color-accent`, oklch(0.48 0.13 256)), and
  * the verdict colours are its success and warning pair, so the page that sells
  * the app and the app itself carry one palette. The token library owns those
  * values (`design-system`, #14 / #19 / #55). The `--m-` ramp stays local
@@ -48,14 +48,16 @@
    * neutral that disagrees with the accent's temperature is most of what makes a
    * palette look assembled instead of designed.
    */
-  --m-ink: #101418;
+  --m-ink: oklch(0.25 0.015 255);
   --m-on-ink: #f7f9fb;
   --m-ink-muted: #98a3b2;
 
   --m-page: #ffffff;
   --m-panel: #f5f7fa;
   --m-line: #e6eaf0;
-  --m-muted: #5f6b7a; /* 5.42:1 on white, 5.05:1 on --m-panel */
+  --m-muted: oklch(
+    0.5 0.015 255
+  ); /* about 5.9:1 on white, 5.5:1 on --m-panel */
 
   /*
    * --- The brand: the app's own colours ---
@@ -71,11 +73,11 @@
    *   --m-brand-tint  the soft blue ground (the app's accent-weak)
    *   --m-peri-soft   the logo's periwinkle, as a soft ground
    */
-  --m-brand: #0c6ade;
+  --m-brand: oklch(0.48 0.13 256);
   --m-on-brand: #ffffff;
-  --m-brand-hover: #0055ba;
-  --m-brand-ink: #215596;
-  --m-brand-tint: #edf4fe;
+  --m-brand-hover: oklch(0.42 0.12 256);
+  --m-brand-ink: oklch(0.4 0.12 256);
+  --m-brand-tint: oklch(0.97 0.016 256);
   --m-tint: var(--m-brand-tint);
   --m-peri-soft: #f3f4fd;
 
@@ -87,10 +89,10 @@
    * are used only for a verdict — never for decoration — which is what keeps
    * two extra hues friendly rather than busy.
    */
-  --m-match: #006436; /* 6.24:1 on its soft ground, 7.30:1 on white */
-  --m-match-soft: #d5f5de;
-  --m-gap: #915c08; /* 5.04:1 on its soft ground */
-  --m-gap-soft: #fdf1e0;
+  --m-match: oklch(0.45 0.08 158); /* about 6:1 on its soft ground */
+  --m-match-soft: oklch(0.96 0.025 158);
+  --m-gap: oklch(0.48 0.08 70); /* about 5.3:1 on its soft ground */
+  --m-gap-soft: oklch(0.97 0.025 75);
 
   /*
    * Radii, from the reference's scale (`--radius: 1rem`, multiplied to 1.4/1.8/
@@ -234,19 +236,33 @@ svg:not(:where(.tp *)) {
 
 /* --------------------------------------------------------- masthead ------ */
 
+/*
+ * A floating glass bar rather than a full-width white strip (#155): over a
+ * coloured band the colour shows round and faintly through it, so it reads as
+ * a card above the page instead of a slab cutting the band. The masthead keeps
+ * its 4.5rem in the flow; the bar is 3.5rem of it.
+ */
 .masthead {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--m-page) 82%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  padding: 0.5rem clamp(0.5rem, 2vw, 1rem);
+  pointer-events: none;
 }
 .masthead__inner {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  height: 4.5rem;
+  height: 3.5rem;
+  border: 1px solid rgb(15 23 42 / 0.07);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.78);
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 10px 30px -14px rgb(15 23 42 / 0.25);
+  backdrop-filter: blur(16px) saturate(1.6);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  pointer-events: auto;
 }
 .brand {
   display: inline-flex;
@@ -350,26 +366,36 @@ svg:not(:where(.tp *)) {
  * filled pill next to "Start free" would split the attention the band exists to
  * concentrate.
  */
+/* A quiet control in the bar: shaped like the nav links, a globe and the code. */
 .lang {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.75rem;
-  padding: 0.4rem 0.7rem;
-  border: 1px solid var(--m-line);
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
+  gap: 0.35rem;
+  height: 2.25rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 0.65rem;
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.04em;
-  color: var(--m-muted);
+  letter-spacing: 0.02em;
+  color: var(--m-ink);
   text-decoration: none;
   transition:
-    border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
 }
 .lang:hover {
-  border-color: var(--m-brand);
-  color: var(--m-brand);
+  background: var(--m-brand-tint);
+  color: var(--m-brand-ink);
+}
+.lang__globe {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  opacity: 0.75;
 }
 .lang:focus-visible {
   outline: 2px solid var(--m-brand);
@@ -477,21 +503,20 @@ svg:not(:where(.tp *)) {
   background: var(--m-brand-hover);
 }
 /*
- * "Build a resume with AI": a deep golden yellow, the one warm colour on the
- * page, so the main action reads at a glance. Ink label, 9:1 on the fill;
- * white would not be legible on yellow.
+ * "Build a resume with AI": the product's primary blue (#155), the same as the
+ * app's main action, with a soft lift so it still reads first.
  */
 .btn--primary.btn--ai {
-  --m-brand: #e0a100;
-  background: #e8a900;
-  color: #101418;
+  --m-brand: oklch(0.48 0.13 256);
+  background: oklch(0.48 0.13 256);
+  color: #fff;
   box-shadow:
     0 1px 2px rgb(16 20 24 / 0.08),
-    0 8px 18px -10px rgb(176 120 0 / 0.75);
+    0 8px 18px -12px oklch(0.48 0.13 256 / 0.6);
 }
 .btn--primary.btn--ai:hover {
-  background: #d49a00;
-  color: #101418;
+  background: oklch(0.42 0.12 256);
+  color: #fff;
 }
 .btn--loud:active {
   transform: scale(0.97);
@@ -532,7 +557,10 @@ svg:not(:where(.tp *)) {
   position: relative;
   display: grid;
   align-items: center;
-  min-height: calc(100svh - 4.5rem);
+  /* Runs up behind the floating masthead, so no white strip sits above it. */
+  margin-top: -4.5rem;
+  padding-top: 4.5rem;
+  min-height: 100svh;
   overflow: clip;
   background: linear-gradient(
     180deg,
@@ -670,11 +698,16 @@ svg:not(:where(.tp *)) {
   inset: 3rem calc(-1 * var(--gutter)) calc(-1 * clamp(3rem, 8vw, 6rem));
   clip-path: polygon(0 10%, 100% 0, 100% 100%, 0 100%);
   background:
-    linear-gradient(rgba(0, 113, 227, 0.06) 1px, transparent 1px) 0 0 / 28px
+    linear-gradient(oklch(0.48 0.13 256 / 0.06) 1px, transparent 1px) 0 0 / 28px
       28px,
-    linear-gradient(90deg, rgba(0, 113, 227, 0.06) 1px, transparent 1px) 0 0 /
-      28px 28px,
-    linear-gradient(155deg, #e3eefd 0%, #d6e5fc 50%, #dfe4fc 100%);
+    linear-gradient(90deg, oklch(0.48 0.13 256 / 0.06) 1px, transparent 1px) 0
+      0 / 28px 28px,
+    linear-gradient(
+      155deg,
+      oklch(0.96 0.018 256) 0%,
+      oklch(0.94 0.025 256) 50%,
+      oklch(0.95 0.02 262) 100%
+    );
 }
 @media (min-width: 62rem) {
   .hero__figure::before {
@@ -4857,14 +4890,16 @@ a.proof__panel:hover {
  * its own `--m-*` values, so everything inside it follows without a second rule.
  */
 :root {
-  --m-indigo: #2a2fa3;
-  --m-indigo-deep: #1a1d6e;
-  --m-forest: #12564a;
-  --m-violet: #5a3fd6;
-  --m-coral: #b8402a;
-  --m-periwinkle: #b9c4ff;
-  --m-teal: #0e7490;
-  --m-sky: #5b7cf0;
+  /* Soft and professional (#155): deep, low-chroma tones around the app's
+     blue. White text keeps 7:1 or more on every one of them. */
+  --m-indigo: oklch(0.38 0.09 256);
+  --m-indigo-deep: oklch(0.29 0.05 256);
+  --m-forest: oklch(0.4 0.045 180);
+  --m-violet: oklch(0.4 0.06 285);
+  --m-coral: oklch(0.42 0.06 40);
+  --m-periwinkle: oklch(0.86 0.05 256);
+  --m-teal: oklch(0.41 0.05 225);
+  --m-sky: oklch(0.44 0.1 256);
   --m-on-bold-muted: rgb(255 255 255 / 0.84);
 }
 .hero-band:has(.hero--product) {
@@ -4890,12 +4925,102 @@ a.proof__panel:hover {
   line-height: 1.08;
   letter-spacing: -0.025em;
 }
+/* The payoff in the brand's blue, warming towards violet across the line. */
 .hero--product h1 em {
-  color: var(--m-indigo);
+  background: linear-gradient(
+    90deg,
+    oklch(0.48 0.13 256),
+    oklch(0.5 0.14 285) 90%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
 }
+/* A quiet label over the headline: what the product does, before the promise. */
 .hero--product .hero__eyebrow {
-  background: var(--m-indigo);
-  color: var(--m-on-brand);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.85rem 0.35rem 0.6rem;
+  border: 1px solid oklch(0.48 0.13 256 / 0.16);
+  background: oklch(0.97 0.016 256);
+  color: oklch(0.4 0.12 256);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.hero--product .hero__eyebrow::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: oklch(0.6 0.12 158);
+  box-shadow: 0 0 0 3px oklch(0.6 0.12 158 / 0.18);
+}
+/* How it works, in three steps a visitor reads in a second. */
+.hero__steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hero__steps li {
+  --h: 256;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--m-ink);
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.hero__steps li:nth-child(2) {
+  --h: 285;
+}
+.hero__steps li:nth-child(3) {
+  --h: 165;
+}
+/* A small chevron between steps. */
+.hero__steps li + li::before {
+  content: '';
+  position: absolute;
+  left: -0.95rem;
+  width: 0.38rem;
+  height: 0.38rem;
+  border: solid var(--m-muted);
+  border-width: 1.5px 1.5px 0 0;
+  opacity: 0.6;
+  transform: rotate(45deg);
+}
+.hero__step-num {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 0.5rem;
+  background: oklch(0.95 0.035 var(--h));
+  box-shadow: inset 0 0 0 1px oklch(0.6 0.1 var(--h) / 0.18);
+  color: oklch(0.45 0.13 var(--h));
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.btn__arrow {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-left: 0.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 240ms
+    var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+.btn:hover .btn__arrow {
+  transform: translateX(3px);
 }
 .hero--product .actions {
   /* One action left: centred across the column, as wide as the tabs below. */
@@ -4976,61 +5101,82 @@ a.proof__panel:hover {
   height: 1px;
   opacity: 0;
 }
+/*
+ * The product's areas: a compact strip, each area its own hue — a soft tile at
+ * rest that fills with its colour when chosen, the way the app's wizard marks
+ * a choice.
+ */
 .tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  align-self: start;
+  gap: 0.2rem;
   order: 1;
   margin-inline: clamp(1.25rem, 5vw, 2rem);
+  padding: 0.3rem;
   border: 1px solid var(--m-line);
-  border-radius: 0.5rem;
-  background: var(--m-page);
-  box-shadow: 0 16px 32px -20px rgb(26 29 110 / 0.5);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 14px 30px -22px rgb(26 29 110 / 0.45);
 }
 .tabs__tab {
-  --tab: var(--m-indigo);
-  position: relative;
+  --h: 256;
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 0.65rem;
-  padding: 1.05rem 0.3rem 1.1rem;
+  gap: 0.4rem;
+  padding: 0.55rem 0.2rem 0.5rem;
+  border-radius: 0.75rem;
   /* Lighter than --m-muted, and still 4.6:1 on white. */
-  color: #6b7684;
-  font-size: 0.72rem;
+  color: #5f6b78;
+  font-size: 0.7rem;
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
   cursor: pointer;
-  transition: color 160ms ease;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
 }
 .tabs__tab:hover {
+  background: oklch(0.975 0.012 var(--h));
   color: var(--m-ink);
 }
 .tabs__tab svg {
   flex: none;
-  width: 1.8rem;
-  height: 1.8rem;
-  color: var(--tab);
+  box-sizing: content-box;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0.45rem;
+  border-radius: 0.65rem;
+  background: oklch(0.95 0.035 var(--h));
+  box-shadow: inset 0 0 0 1px oklch(0.6 0.1 var(--h) / 0.16);
+  color: oklch(0.47 0.13 var(--h));
   fill: none;
   stroke: currentcolor;
-  stroke-width: 2.3;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transition:
+    background 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease;
 }
 .tabs__tab--board {
-  --tab: var(--m-forest);
+  --h: 160;
 }
 .tabs__tab--calendar {
-  --tab: var(--m-sky);
+  --h: 222;
 }
 .tabs__tab--reminders {
-  --tab: var(--m-teal);
+  --h: 65;
 }
 .tabs__tab--letter {
-  --tab: var(--m-coral);
+  --h: 18;
 }
 .tabs__tab--assessments {
-  --tab: var(--m-violet);
+  --h: 295;
 }
 #hero-tab-resume:checked ~ .tabs .tabs__tab--resume,
 #hero-tab-board:checked ~ .tabs .tabs__tab--board,
@@ -5038,27 +5184,22 @@ a.proof__panel:hover {
 #hero-tab-reminders:checked ~ .tabs .tabs__tab--reminders,
 #hero-tab-letter:checked ~ .tabs .tabs__tab--letter,
 #hero-tab-assessments:checked ~ .tabs .tabs__tab--assessments {
+  background: oklch(0.965 0.02 var(--h));
   color: var(--m-ink);
 }
-/*
- * The selected tab's line: laid over the card's bottom border, so nothing shows
- * beneath it, and held in from the tab's sides, so it never bends round the
- * card's corner.
- */
-#hero-tab-resume:checked ~ .tabs .tabs__tab--resume::after,
-#hero-tab-board:checked ~ .tabs .tabs__tab--board::after,
-#hero-tab-calendar:checked ~ .tabs .tabs__tab--calendar::after,
-#hero-tab-reminders:checked ~ .tabs .tabs__tab--reminders::after,
-#hero-tab-letter:checked ~ .tabs .tabs__tab--letter::after,
-#hero-tab-assessments:checked ~ .tabs .tabs__tab--assessments::after {
-  content: '';
-  position: absolute;
-  right: 0.6rem;
-  bottom: -1px;
-  left: 0.6rem;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--tab);
+#hero-tab-resume:checked ~ .tabs .tabs__tab--resume svg,
+#hero-tab-board:checked ~ .tabs .tabs__tab--board svg,
+#hero-tab-calendar:checked ~ .tabs .tabs__tab--calendar svg,
+#hero-tab-reminders:checked ~ .tabs .tabs__tab--reminders svg,
+#hero-tab-letter:checked ~ .tabs .tabs__tab--letter svg,
+#hero-tab-assessments:checked ~ .tabs .tabs__tab--assessments svg {
+  background: linear-gradient(
+    145deg,
+    oklch(0.62 0.13 var(--h)),
+    oklch(0.5 0.13 var(--h))
+  );
+  box-shadow: 0 6px 14px -6px oklch(0.5 0.13 var(--h) / 0.6);
+  color: #fff;
 }
 #hero-tab-resume:focus-visible ~ .tabs .tabs__tab--resume,
 #hero-tab-board:focus-visible ~ .tabs .tabs__tab--board,
@@ -5066,7 +5207,7 @@ a.proof__panel:hover {
 #hero-tab-reminders:focus-visible ~ .tabs .tabs__tab--reminders,
 #hero-tab-letter:focus-visible ~ .tabs .tabs__tab--letter,
 #hero-tab-assessments:focus-visible ~ .tabs .tabs__tab--assessments {
-  outline: 2px solid var(--m-indigo);
+  outline: 2px solid oklch(0.48 0.13 256);
   outline-offset: -2px;
 }
 /*
@@ -5080,17 +5221,23 @@ a.proof__panel:hover {
   overflow: hidden;
   padding: 3.5rem 1.25rem 1.75rem;
   clip-path: polygon(0 2rem, 100% 0, 100% 100%, 0 100%);
+  /* The brand's blue deepening to indigo, with a teal and a violet glow. */
   background:
     radial-gradient(
-      ellipse 60% 45% at 100% 100%,
-      rgb(26 29 110 / 0.55),
+      ellipse 55% 40% at 0% 100%,
+      oklch(0.6 0.1 200 / 0.38),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 50% 45% at 100% 85%,
+      oklch(0.55 0.14 295 / 0.45),
       transparent 70%
     ),
     linear-gradient(
-      150deg,
-      var(--m-indigo) 0%,
-      color-mix(in srgb, var(--m-indigo) 55%, var(--m-violet)) 55%,
-      var(--m-violet) 100%
+      155deg,
+      oklch(0.46 0.13 256) 0%,
+      oklch(0.37 0.11 264) 55%,
+      oklch(0.31 0.09 278) 100%
     );
 }
 .hero-panel::before {
@@ -5170,11 +5317,305 @@ a.proof__panel:hover {
   width: 0.6rem;
   height: 0.6rem;
   border-radius: 50%;
-  background: #17a673;
+  background: var(--m-match);
 }
 .hero-panel .window__note {
   margin: var(--space-2) 0 0;
   color: var(--m-on-bold-muted);
+}
+
+/*
+ * The first screen: the tailored resume on its page, with the posting it was
+ * made for, the match it reached and what changed floating round it.
+ */
+.hero-cv {
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  justify-items: end;
+  padding: 1.5rem 0.25rem 1.5rem 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+.hero-cv__sheet {
+  position: relative;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.12),
+    0 40px 80px -30px rgb(8 10 50 / 0.85);
+}
+/* The page at 8.5in, zoomed, and cut where its content ends. */
+.hero-cv .tp {
+  height: 8in;
+  border-radius: 1rem;
+  zoom: 0.5;
+  mask-image: linear-gradient(#000 82%, transparent);
+}
+.hero-cv__template {
+  position: absolute;
+  z-index: 1;
+  top: -0.8rem;
+  right: 1rem;
+  margin: 0;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: oklch(0.25 0.04 264);
+  box-shadow: 0 8px 18px -8px rgb(8 10 50 / 0.7);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hero-cv__card {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 0.97);
+  box-shadow:
+    0 1px 2px rgb(8 10 50 / 0.08),
+    0 18px 36px -16px rgb(8 10 50 / 0.55);
+  color: var(--m-ink);
+  animation: hero-cv-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero-cv__eyebrow {
+  display: block;
+  margin: 0;
+  color: var(--m-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hero-cv__card--job {
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: 15rem;
+  animation-delay: 150ms;
+}
+.hero-cv__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 0.65rem;
+  background: oklch(0.95 0.035 256);
+  color: oklch(0.47 0.13 256);
+}
+.hero-cv__icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hero-cv__job {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.hero-cv__job strong {
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+.hero-cv__meta {
+  color: var(--m-muted);
+}
+.hero-cv__card--score {
+  top: 7.1rem;
+  left: 1.75rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.6rem 0.75rem;
+  width: 12.5rem;
+  animation-delay: 300ms;
+}
+.hero-cv__dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+}
+.hero-cv__dial strong {
+  position: absolute;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.hero-cv__ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.hero-cv__ring circle {
+  fill: none;
+  stroke-width: 3.4;
+}
+.hero-cv__ring-track {
+  stroke: oklch(0.94 0.02 158);
+}
+.hero-cv__ring-fill {
+  stroke: oklch(0.6 0.13 158);
+  stroke-linecap: round;
+  animation: hero-cv-ring 1100ms cubic-bezier(0.22, 1, 0.36, 1) 450ms both;
+}
+.hero-cv__score {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+}
+.hero-cv__up {
+  justify-self: start;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: oklch(0.96 0.03 158);
+  color: oklch(0.42 0.1 158);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.hero-cv__met {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--m-line);
+  color: var(--m-muted);
+  font-size: 0.72rem;
+}
+.hero-cv__met strong {
+  color: var(--m-ink);
+  font-weight: 750;
+}
+.hero-cv__card--changes {
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 0.45rem;
+  width: 15.5rem;
+  animation-delay: 450ms;
+}
+.hero-cv__card--changes ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hero-cv__card--changes li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-weight: 600;
+}
+.hero-cv__card--changes svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  padding: 0.15rem;
+  border-radius: 50%;
+  background: oklch(0.94 0.04 158);
+  color: oklch(0.45 0.11 158);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hero-panel__slide--resume .window__note {
+  margin-top: var(--space-4);
+  text-align: right;
+}
+@keyframes hero-cv-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes hero-cv-ring {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-cv__card,
+  .hero-cv__ring-fill {
+    animation: none;
+  }
+}
+/* A phone has no room beside the page: the cards keep to its corners. */
+@media (max-width: 40rem) {
+  .hero-cv {
+    justify-items: center;
+    padding: 1rem 0 4.5rem;
+  }
+  .hero-cv .tp {
+    zoom: 0.38;
+  }
+  .hero-cv__card--job {
+    top: auto;
+    bottom: 0;
+    max-width: 13.5rem;
+  }
+  .hero-cv__card--score {
+    top: auto;
+    right: 0;
+    bottom: 1.5rem;
+    left: auto;
+    width: 9.5rem;
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+  .hero-cv__met,
+  .hero-cv__card--changes {
+    display: none;
+  }
+}
+@media (max-width: 25rem) {
+  .hero-cv .tp {
+    zoom: 0.33;
+  }
+}
+/* A narrow panel (a small laptop): a smaller page and slimmer cards. */
+@media (min-width: 40.01rem) {
+  @container (max-width: 31rem) {
+    .hero-cv .tp {
+      zoom: 0.44;
+    }
+    .hero-cv__card--job {
+      max-width: 13rem;
+    }
+    .hero-cv__card--score {
+      top: 7.4rem;
+      left: 1rem;
+      width: 11.5rem;
+    }
+    .hero-cv__card--changes {
+      width: 13.5rem;
+      font-size: 0.74rem;
+    }
+  }
+}
+/* On a phone the steps stack, so the chevrons between them go. */
+@media (max-width: 40rem) {
+  .hero__steps {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .hero__steps li + li::before {
+    content: none;
+  }
 }
 @media (min-width: 62rem) {
   .hero--product {
@@ -5200,6 +5641,7 @@ a.proof__panel:hover {
     grid-column: 1;
     grid-row: 1;
     align-self: start;
+    gap: var(--space-4);
     padding: clamp(1.25rem, 10svh - 3rem, 3rem) 0 var(--space-6);
   }
   .hero-panel {
@@ -5207,8 +5649,10 @@ a.proof__panel:hover {
     grid-row: 1 / span 2;
     display: grid;
     align-content: center;
-    min-height: min(calc(100svh - 6rem), 46rem);
-    padding: 4rem 2.5rem 2.5rem 4rem;
+    /* Up to the top of the screen, behind the floating masthead. */
+    margin-top: -6rem;
+    min-height: min(100svh, 52rem);
+    padding: 9rem 2.5rem 2.5rem 4rem;
     clip-path: polygon(3rem 0, 100% 0, 100% 100%, 0 100%);
   }
   .hero-panel__chip {
@@ -5602,11 +6046,11 @@ a.proof__panel:hover {
 
 /* The name is the brand: heavier and larger, with its second word in colour. */
 .brand__mark {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.2rem;
+  height: 2.2rem;
 }
 .brand__name {
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 800;
   color: var(--m-ink);
 }
@@ -5622,10 +6066,10 @@ a.proof__panel:hover {
 }
 @media (max-width: 30rem) {
   .brand__mark {
-    width: 2rem;
-    height: 2rem;
+    width: 1.85rem;
+    height: 1.85rem;
   }
   .brand__name {
-    font-size: 1.1rem;
+    font-size: 1rem;
   }
 }

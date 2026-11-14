@@ -621,6 +621,93 @@ export const HERO_DEMO = {
 };
 
 /**
+ * The hero's first screen: a product leader's resume tailored to a payments
+ * role, in the Contemporary template. Sofia and both companies are invented.
+ * The score matches the resume tab's chip (58% to 92%).
+ */
+export const HERO_RESUME_SCORE = { before: 58, after: 92 };
+
+export const HERO_RESUME = {
+  label:
+    'Sample: a senior product manager’s resume tailored to a Group Product Manager role in payments, in the Contemporary template. The match score rose from 58% to 92%, with 10 of 11 requirements shown.',
+  job: {
+    label: 'Tailored for',
+    title: 'Group Product Manager, Payments',
+    org: 'Northwind Pay · Remote',
+  },
+  template: 'Contemporary · ATS-safe',
+  score: { label: 'Match score', from: 'up from 58%' },
+  met: { label: 'Requirements shown', value: '10 of 11' },
+  changes: {
+    title: 'What changed',
+    items: [
+      'Payments results moved to the top',
+      'Named Stripe and Adyen, as the post does',
+      'Added the team you told us you lead',
+    ],
+  },
+  resume: {
+    name: 'Sofia Lindqvist',
+    role: 'Senior Product Manager, Payments',
+    contact: 'sofia.lindqvist@example.com · (415) 555-0137 · San Francisco, CA',
+    summary:
+      'Product leader with nine years in payments and fintech. Took two products from launch to $40M in annual revenue and built the teams that run them.',
+    experience: [
+      {
+        title: 'Senior Product Manager, Payments',
+        org: 'Lumen Bank',
+        dates: '2021-03 — Present',
+        bullets: [
+          'Led the checkout redesign across 14 markets: conversion up 18%, fraud losses down 22%.',
+          'Launched instant payouts on Stripe and Adyen, now $40M in annual revenue.',
+          'Lead a team of 4 product managers and 2 designers; set the payments roadmap with the CFO.',
+        ],
+      },
+      {
+        title: 'Product Manager',
+        org: 'Fieldstone Commerce',
+        dates: '2018-01 — 2021-02',
+        bullets: [
+          'Shipped subscription billing to 3,000 merchants in its first year.',
+          'Ran 60+ A/B tests a year and made experiments part of every launch.',
+        ],
+      },
+      {
+        title: 'Associate Product Manager',
+        org: 'Orbit Analytics',
+        dates: '2015-07 — 2017-12',
+        bullets: [
+          'Took the dashboard builder from beta to 12,000 weekly users.',
+        ],
+      },
+    ],
+    education: [
+      { degree: 'MBA', school: 'INSEAD', dates: '2013 — 2015' },
+      {
+        degree: 'BSc, Economics',
+        school: 'Stockholm School of Economics',
+        dates: '2009 — 2012',
+      },
+    ],
+    skills: [
+      { group: 'Product', items: 'Roadmaps · Pricing · Discovery' },
+      { group: 'Payments', items: 'Cards · ACH · SEPA · PCI DSS' },
+      { group: 'Data', items: 'SQL · Amplitude · Looker' },
+    ],
+    links: [
+      { label: 'linkedin.com/in/sofialindqvist', url: 'https://example.com' },
+    ],
+    certifications: ['Certified Scrum Product Owner (2019)'],
+    custom: [
+      {
+        heading: 'Speaking',
+        entries: [{ title: 'Money20/20 Europe', detail: '2024' }],
+      },
+    ],
+  } as TemplatePreview,
+};
+
+/**
  * The demo's match, before and after. Numbers, so they are not copy: both
  * locales show the same run.
  */

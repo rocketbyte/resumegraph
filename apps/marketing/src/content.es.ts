@@ -546,6 +546,85 @@ export const ES: SiteCopy = {
       'Mira cómo Resume Graph adapta el currículum de Daniela a una oferta de contadora sénior, desde el registro hasta la carta de presentación. Video en inglés.',
     close: 'Cerrar video',
   },
+  heroResume: {
+    label:
+      'Ejemplo: el currículum de una gerente de producto sénior adaptado a un puesto de Group Product Manager en pagos, en la plantilla Contemporary. La coincidencia pasó del 58 % al 92 %, con 10 de 11 requisitos cubiertos.',
+    job: {
+      label: 'Adaptado para',
+      title: 'Group Product Manager, Pagos',
+      org: 'Northwind Pay · Remoto',
+    },
+    template: 'Contemporary · Apta para ATS',
+    score: { label: 'Coincidencia', from: 'antes 58 %' },
+    met: { label: 'Requisitos cubiertos', value: '10 de 11' },
+    changes: {
+      title: 'Qué cambió',
+      items: [
+        'Los resultados en pagos, arriba',
+        'Stripe y Adyen, como dice la oferta',
+        'El equipo que nos contaste que diriges',
+      ],
+    },
+    resume: {
+      name: 'Sofía Lindqvist',
+      role: 'Gerente de producto sénior, Pagos',
+      contact: 'sofia.lindqvist@example.com · +34 612 555 137 · Madrid',
+      summary:
+        'Líder de producto con nueve años en pagos y fintech. Llevé dos productos desde su lanzamiento hasta 40 M$ de ingresos anuales y formé los equipos que los dirigen.',
+      experience: [
+        {
+          title: 'Gerente de producto sénior, Pagos',
+          org: 'Lumen Bank',
+          dates: '2021-03 — Actual',
+          bullets: [
+            'Dirigí el rediseño del checkout en 14 mercados: conversión +18 %, pérdidas por fraude −22 %.',
+            'Lancé los pagos instantáneos con Stripe y Adyen, hoy 40 M$ de ingresos anuales.',
+            'Dirijo un equipo de 4 gerentes de producto y 2 diseñadores; defino la hoja de ruta con el CFO.',
+          ],
+        },
+        {
+          title: 'Gerente de producto',
+          org: 'Fieldstone Commerce',
+          dates: '2018-01 — 2021-02',
+          bullets: [
+            'Lancé la facturación por suscripción a 3.000 comercios en su primer año.',
+            'Más de 60 pruebas A/B al año; los experimentos, parte de cada lanzamiento.',
+          ],
+        },
+        {
+          title: 'Gerente de producto asociada',
+          org: 'Orbit Analytics',
+          dates: '2015-07 — 2017-12',
+          bullets: [
+            'Llevé el creador de paneles de la beta a 12.000 usuarios semanales.',
+          ],
+        },
+      ],
+      education: [
+        { degree: 'MBA', school: 'INSEAD', dates: '2013 — 2015' },
+        {
+          degree: 'Grado en Economía',
+          school: 'Stockholm School of Economics',
+          dates: '2009 — 2012',
+        },
+      ],
+      skills: [
+        { group: 'Producto', items: 'Hoja de ruta · Precios · Discovery' },
+        { group: 'Pagos', items: 'Tarjetas · ACH · SEPA · PCI DSS' },
+        { group: 'Datos', items: 'SQL · Amplitude · Looker' },
+      ],
+      links: [
+        { label: 'linkedin.com/in/sofialindqvist', url: 'https://example.com' },
+      ],
+      certifications: ['Certified Scrum Product Owner (2019)'],
+      custom: [
+        {
+          heading: 'Conferencias',
+          entries: [{ title: 'Money20/20 Europe', detail: '2024' }],
+        },
+      ],
+    },
+  },
   heroDemo: {
     label:
       'Ejemplo en cinco pasos: se lee una oferta de contador sénior y se resaltan los términos que filtra; sus cinco requisitos se comparan con el currículum como fuerte, parcial o brecha, con una coincidencia del 58 %; se responde una pregunta sobre la automatización del cierre —pasó de 10 días a 6—; dos logros vagos se reescriben en concreto y con los términos de la oferta; y el currículum terminado se muestra en la plantilla Executive, con la coincidencia en 89 %, cuatro requisitos cubiertos y uno que todavía falta.',
