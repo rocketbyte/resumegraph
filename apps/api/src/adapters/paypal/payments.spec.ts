@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BRAND_NAME,
   PaymentDeclinedError,
   PriceMismatchError,
   WebhookVerificationError,
@@ -99,7 +100,10 @@ describe('checkout', () => {
       'GET /v1/billing/plans/P-PRO-Q': matchingProQuarterly,
       'POST /v1/billing/subscriptions': {
         id: 'I-ABC',
-        links: [{ rel: 'approve', href: 'https://paypal.test/approve' }],
+        links: [
+          { rel: 'self', href: 'https://paypal.test/self' },
+          { rel: 'approve', href: 'https://paypal.test/approve' },
+        ],
       },
     });
     const port = createPayPalPayments(client, PLAN_IDS);
@@ -215,7 +219,10 @@ describe('checkout', () => {
     const client = fakeClient({
       'POST /v2/checkout/orders': {
         id: 'ORDER-1',
-        links: [{ rel: 'payer-action', href: 'https://paypal.test/pay' }],
+        links: [
+          { rel: 'self', href: 'https://paypal.test/self' },
+          { rel: 'payer-action', href: 'https://paypal.test/pay' },
+        ],
       },
     });
 
@@ -229,7 +236,13 @@ describe('checkout', () => {
       cancel_url: 'https://app.test/settings',
     });
 
-    expect(checkout.reference).toBe('ORDER-1');
+    /* Both completion routes, together: `reference` is what the in-page SDK
+       completes against, `approval_url` the provider-site fallback — and it
+       is the link the buyer pays on, never `self`. */
+    expect(checkout).toEqual({
+      reference: 'ORDER-1',
+      approval_url: 'https://paypal.test/pay',
+    });
     const unit = (
       client.calls[0].body as {
         purchase_units: { custom_id: string; amount: { value: string } }[];
@@ -243,55 +256,6 @@ describe('checkout', () => {
     expect(unit.custom_id).toBe('uid-1:50');
     // 50 credits at the band price, computed from the catalog — never sent by the client.
     expect(unit.amount.value).toBe('30.00');
-  });
-});
-
-/*
- * The dual-route guarantee. Both fields are required together: `reference` is
- * what the in-page SDK completes against, `approval_url` is the provider-site
- * fallback. An adapter that returned only the URL would break in-page checkout
- * without failing any other test here, which is why this is asserted directly.
- */
-describe('checkout offers both completion routes', () => {
-  it('returns a reference and an approval url for a subscription', async () => {
-    const client = fakeClient({
-      'GET /v1/billing/plans/P-PRO-Q': matchingProQuarterly,
-      'POST /v1/billing/subscriptions': {
-        id: 'I-ABC',
-        links: [{ rel: 'approve', href: 'https://paypal.test/approve' }],
-      },
-    });
-    const port = createPayPalPayments(client, PLAN_IDS);
-
-    const checkout = await port.createCheckout({
-      owner_id: 'uid-1',
-      item: { kind: 'subscription', plan: 'pro', term: 'quarterly' },
-      return_url: 'https://app.test/billing/return',
-      cancel_url: 'https://app.test/settings',
-    });
-
-    expect(checkout.reference).toBeTruthy();
-    expect(checkout.approval_url).toBeTruthy();
-  });
-
-  it('returns a reference and an approval url for credits', async () => {
-    const client = fakeClient({
-      'POST /v2/checkout/orders': {
-        id: 'ORDER-1',
-        links: [{ rel: 'payer-action', href: 'https://paypal.test/pay' }],
-      },
-    });
-    const port = createPayPalPayments(client, PLAN_IDS);
-
-    const checkout = await port.createCheckout({
-      owner_id: 'uid-1',
-      item: { kind: 'credits', quantity: 25 },
-      return_url: 'https://app.test/billing/return',
-      cancel_url: 'https://app.test/settings',
-    });
-
-    expect(checkout.reference).toBeTruthy();
-    expect(checkout.approval_url).toBeTruthy();
   });
 });
 
@@ -1081,7 +1045,7 @@ describe('the provider is told who the buyer is paying', () => {
       plan: 'pro',
       term: 'quarterly',
     });
-    expect(context['brand_name']).toBeTruthy();
+    expect(context['brand_name']).toBe(BRAND_NAME);
     /* And asks the provider for subscribe wording, not "pay now". */
     expect(context['user_action']).toBe('SUBSCRIBE_NOW');
   });
