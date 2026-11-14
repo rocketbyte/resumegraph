@@ -103,6 +103,14 @@ export interface UseRun {
    * card can show it again, and answering it once more overwrites it.
    */
   back(): void;
+  /**
+   * Pass on the current question: "I don't have this experience". Any answer
+   * it held is dropped, so it is not sent; the last question submits as an
+   * answer would. The writer then leaves that requirement uncovered.
+   */
+  skip(): void;
+  /** Write now with what has been answered — nothing, from the analysis. */
+  writeNow(): void;
   /** Every answer collected so far, keyed by requirement id. */
   given: Readonly<Record<string, GivenAnswer>>;
 }
@@ -354,6 +362,24 @@ export function useRun(client: TailorClient): UseRun {
 
   const back = useCallback(() => setCursor((c) => Math.max(0, c - 1)), []);
 
+  const skip = useCallback(() => {
+    const q = questions[cursor];
+    if (!q) return;
+    const kept = Object.fromEntries(
+      Object.entries(answers).filter(([id]) => id !== q.requirement_id),
+    );
+    setAnswers(kept);
+    if (cursor + 1 < questions.length) {
+      setCursor(cursor + 1);
+    } else {
+      void submit(kept);
+    }
+  }, [questions, cursor, answers, submit]);
+
+  const writeNow = useCallback(() => {
+    void submit(answers);
+  }, [answers, submit]);
+
   // The transcript: every question the candidate has already moved past, with
   // the answer they gave. Derived from the cursor, so it cannot drift from the
   // question order the server sent.
@@ -394,6 +420,8 @@ export function useRun(client: TailorClient): UseRun {
     canRetry: phase === 'error' && !signedOut && runIdValue !== null,
     answer,
     back,
+    skip,
+    writeNow,
     given: answers,
   };
 }

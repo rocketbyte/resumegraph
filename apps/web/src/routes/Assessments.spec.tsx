@@ -130,7 +130,7 @@ describe('the assessments list (#146)', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('3 more to reach On a roll')).toBeTruthy();
+    expect(await screen.findByText('3 more to reach Five skills')).toBeTruthy();
     const start = screen.getByRole('link', { name: /Start this test/ });
     expect(start.getAttribute('href')).toBe('/assessments/java');
   });

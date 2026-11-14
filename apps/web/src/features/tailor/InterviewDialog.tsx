@@ -17,7 +17,6 @@ import {
 import type { UseRun } from '../../hooks/useRun.js';
 import { ruleStatement } from '../../i18n/core-text.js';
 import { m, rich } from '../../i18n/index.js';
-import { Buddy } from '@/components/buddy/Buddy';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import {
@@ -47,7 +46,7 @@ export interface InterviewDialogProps {
 }
 
 /** The choices that are not one of the candidate's own roles. */
-const ELSEWHERE = [
+export const ELSEWHERE = [
   {
     kind: 'outside_work' as const,
     label: m.coach_else_outside,
@@ -65,12 +64,12 @@ const ELSEWHERE = [
   },
 ];
 
-function roleLabel(role: RoleOption): string {
+export function roleLabel(role: RoleOption): string {
   return m.coach_role_label(role);
 }
 
 /** "2024-02 – Present" as "2024 – Present": the month adds width, not meaning. */
-const years = (role: RoleOption) => {
+export const years = (role: RoleOption) => {
   const y = (d: string) => (/^\d{4}/.test(d) ? d.slice(0, 4) : d);
   const start = y(role.start);
   const end = y(role.end);
@@ -122,7 +121,6 @@ function Brief({
 
   return (
     <div className="flex flex-col items-center gap-(--space-5) px-(--space-2) pt-(--space-2) text-center">
-      <Buddy mood="greeting" size={112} />
       <h3 className="m-0 max-w-[30rem] text-(length:--text-xl) leading-(--leading-tight) font-bold tracking-(--tracking-snug) text-(--color-text) max-[40rem]:text-(length:--text-lg)">
         {job ? m.coach_brief_for({ title: job.title }) : m.coach_brief()}
       </h3>
@@ -556,14 +554,8 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                   </div>
 
                   <div className="flex flex-col gap-(--space-5)">
-                    {/* The buddy asks; once an answer is under way it takes notes. */}
                     <div className="flex items-start gap-(--space-3)">
-                      <Buddy
-                        mood={trimmed.length > 0 ? 'writing' : 'idle'}
-                        size={64}
-                        className="-mt-[6px] max-[40rem]:size-[44px]"
-                      />
-                      <div className="relative flex min-w-0 flex-1 flex-col gap-(--space-2) rounded-(--radius-xl) rounded-tl-(--radius-sm) bg-(--color-accent-surface) px-(--space-5) py-(--space-4) before:absolute before:top-[14px] before:-left-[7px] before:size-[14px] before:rotate-45 before:rounded-[2px] before:bg-inherit before:content-['']">
+                      <div className="relative flex min-w-0 flex-1 flex-col gap-(--space-2) rounded-(--radius-xl) bg-(--color-accent-surface) px-(--space-5) py-(--space-4)">
                         <p className="m-0 flex flex-wrap items-center gap-(--space-2) text-[0.8125rem] leading-[1.4] text-(--color-text-muted)">
                           <Badge
                             variant={
@@ -672,7 +664,7 @@ export function InterviewDialog({ run, open, onClose }: InterviewDialogProps) {
                   className="flex flex-col items-center gap-(--space-3) px-(--space-2) pt-(--space-6) pb-(--space-4) text-center [&_p]:m-0 [&_p]:max-w-[28rem] [&_p]:leading-(--leading-normal) [&_p]:text-(--color-text-muted) [&_strong]:text-(--color-text)"
                   aria-live="polite"
                 >
-                  <Buddy mood="hustle" size={120} />
+                  <Spinner className="size-8 text-(--color-accent-ink)" />
                   <p>
                     <strong>{m.tailor_writing()}</strong>
                   </p>

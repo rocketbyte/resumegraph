@@ -2,12 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, m as motion, useReducedMotion } from 'motion/react';
 import { IconCheck } from '@tabler/icons-react';
 import type { TailoredResume } from '@resumegraph/core';
-import { Buddy } from '@/components/buddy/Buddy';
 import { cn } from '@/lib/utils';
 import { m } from '../../i18n/index.js';
-import { Liquid } from './Liquid.js';
 import { Scene } from './Scene.js';
-import { DRIFT, SETTLE } from './motion.js';
+import { SETTLE } from './motion.js';
 import {
   EMPTY_STREAMED,
   firstParts,
@@ -118,24 +116,20 @@ const SectionTitle = ({ children }: { children: ReactNode }) => (
 const PHASE_AT_MS = [0, 7000, 18000, 32000, 48000];
 
 /**
- * The tailored resume, written in view (#139, #140). A whole page, the size
- * the screen allows, on a slow liquid halo. Until the writer's words arrive the
- * page drafts itself in a resume's shape while the posting's own keywords drift
- * in and dissolve into it, and a short list says what the writer is doing.
- * When the words arrive they are set on the same page, part by part.
+ * The tailored resume, written in view (#139, #152). A whole page beside a
+ * short list of what the writer is doing. Until the writer's words arrive the
+ * page drafts itself in a resume's shape; when they arrive they are set on the
+ * same page, part by part.
  */
 export function BuildingStep({
   progress,
   result,
-  keywords = [],
   jobTitle,
   onAssembled,
 }: {
   progress: string;
   /** The writer's result, once it has arrived: assembled here before moving on. */
   result?: TailoredResume;
-  /** The posting's keywords — what the writer is working in. */
-  keywords?: string[];
   jobTitle?: string;
   onAssembled?(): void;
 }) {
@@ -154,20 +148,17 @@ export function BuildingStep({
   const phase = usePhase(result ? phases.length : null);
 
   return (
-    <Scene wide title={m.wiz_building_title()} lede={m.wiz_building_lede()}>
-      <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_var(--page-w)_minmax(0,1fr)] [--page-w:min(46rem,max(24rem,calc((100dvh-16rem)/1.294)))]">
-        <Weaving keywords={keywords} active={writing} />
-
+    <Scene
+      width="wide"
+      title={m.wiz_building_title()}
+      lede={m.wiz_building_lede()}
+    >
+      <div className="mx-auto grid w-full max-w-5xl items-center justify-center gap-10 lg:grid-cols-[var(--page-w)_minmax(0,18rem)] [--page-w:min(40rem,max(22rem,calc((100dvh-18rem)/1.294)))]">
         <div className="relative mx-auto w-full max-w-(--page-w)">
-          <Liquid
-            tone="vivid"
-            speed={0.45}
-            className="absolute -inset-5 rounded-[2.5rem] opacity-55 blur-2xl"
-          />
           <article
             aria-label={m.resume_label()}
             aria-busy={!result}
-            className="relative aspect-[1/1.294] w-full overflow-hidden rounded-md bg-white px-[7%] py-[6%] text-[#1f2328] shadow-[0_40px_90px_-40px_rgb(15_23_42/0.55)] ring-1 ring-black/5"
+            className="relative aspect-[1/1.294] w-full overflow-hidden rounded-md bg-white px-[7%] py-[6%] text-[#1f2328] shadow-[0_24px_60px_-36px_rgb(15_23_42/0.4)] ring-1 ring-black/5"
           >
             <AnimatePresence mode="wait" initial={false}>
               {writing ? (
@@ -197,8 +188,7 @@ export function BuildingStep({
           className="flex flex-col items-center gap-5 lg:items-start"
           aria-live="polite"
         >
-          <Buddy mood={result ? 'celebrate' : 'hustle'} size={120} />
-          <ol className="flex w-full max-w-xs flex-col gap-2.5">
+          <ol className="flex w-full max-w-xs flex-col gap-3.5">
             {phases.map((label, i) => (
               <Phase
                 key={i}
@@ -207,9 +197,6 @@ export function BuildingStep({
               />
             ))}
           </ol>
-          <p className="max-w-xs text-sm text-(--color-text-muted) max-lg:text-center">
-            {m.wiz_write_wait()}
-          </p>
         </aside>
       </div>
     </Scene>
@@ -252,14 +239,14 @@ function Phase({
               initial={{ scale: 0.4, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 500, damping: 22 }}
-              className="grid size-5 place-items-center rounded-full bg-[linear-gradient(135deg,#3d6ef0,#7c5cf5)] text-white"
+              className="grid size-5 place-items-center rounded-full bg-(--color-success) text-(--color-on-accent)"
             >
               <IconCheck size={12} stroke={3} />
             </motion.span>
           ) : state === 'now' ? (
             <motion.span
               key="now"
-              className="size-5 rounded-full border-2 border-[#7c5cf5]/25 border-t-[#7c5cf5] motion-safe:animate-spin"
+              className="size-5 rounded-full border-2 border-(--color-accent)/25 border-t-(--color-accent) motion-safe:animate-spin"
             />
           ) : (
             <span
@@ -274,61 +261,6 @@ function Phase({
   );
 }
 
-/**
- * The posting's keywords drifting in towards the page, one after another, and
- * dissolving into it — what the writer is working in, shown as it works.
- */
-function Weaving({
-  keywords,
-  active,
-}: {
-  keywords: string[];
-  active: boolean;
-}) {
-  const reduce = useReducedMotion();
-  const [at, setAt] = useState(0);
-  useEffect(() => {
-    if (!active || reduce || keywords.length === 0) return;
-    const timer = setInterval(() => setAt((i) => i + 1), 1700);
-    return () => clearInterval(timer);
-  }, [active, reduce, keywords.length]);
-
-  if (keywords.length === 0) return <span className="max-lg:hidden" />;
-  const visible = [0, 1, 2].slice(0, keywords.length).map((k) => {
-    const n = at + k;
-    return { n, word: keywords[n % keywords.length] };
-  });
-
-  return (
-    <div
-      className="flex flex-col items-center gap-3 lg:items-end max-lg:hidden"
-      aria-hidden="true"
-    >
-      <p className="text-xs font-semibold tracking-[0.1em] text-(--color-text-subtle) uppercase">
-        {m.wiz_weaving()}
-      </p>
-      <div className="relative h-56 w-56">
-        <AnimatePresence initial={false}>
-          {active &&
-            visible.map(({ n, word }, k) => (
-              <motion.span
-                key={n}
-                className="absolute end-0 rounded-full border border-[#7c5cf5]/25 bg-card px-3 py-1.5 text-sm font-medium whitespace-nowrap text-[#4b3ab8] shadow-[0_10px_24px_-14px_rgb(124_92_245/0.7)] dark:text-[#c4b5fd]"
-                style={{ top: `${16 + k * 32}%` }}
-                initial={{ opacity: 0, x: -60, scale: 0.9 }}
-                animate={{ opacity: k === 2 ? 0.45 : 1, x: k * 14, scale: 1 }}
-                exit={{ opacity: 0, x: 90, scale: 0.6, filter: 'blur(4px)' }}
-                transition={{ duration: 1.1, ease: DRIFT }}
-              >
-                {word}
-              </motion.span>
-            ))}
-        </AnimatePresence>
-      </div>
-    </div>
-  );
-}
-
 /** Line widths for one drafted section, as a share of the page's measure. */
 const DRAFT: { heading: number; lines: number[] }[] = [
   { heading: 34, lines: [96, 92, 64] },
@@ -339,8 +271,7 @@ const DRAFT: { heading: number; lines: number[] }[] = [
 
 /**
  * The page drafting itself while the writer works: the name, the contact line,
- * then each section's heading and lines, inked left to right with a bright
- * nib at the tip. Once full it lifts away and starts a fresh draft — it never
+ * then each section's heading and lines, inked left to right. Once full it lifts away and starts a fresh draft — it never
  * pretends to be the resume, only to be the writing of one.
  */
 function Draft() {
@@ -400,7 +331,7 @@ function Draft() {
   );
 }
 
-/** One drafted line: grey ink drawn left to right behind a glowing violet nib. */
+/** One drafted line: grey ink drawn left to right. */
 function Stroke({
   width,
   height,
@@ -424,12 +355,6 @@ function Stroke({
         )}
         initial={{ scaleX: 0 }}
         animate={{ scaleX: 1 }}
-        transition={{ delay, duration: 0.55, ease: [0.3, 0, 0.2, 1] }}
-      />
-      <motion.span
-        className="absolute top-1/2 size-[0.55rem] -translate-1/2 rounded-full bg-[#7c5cf5] shadow-[0_0_12px_4px_rgb(124_92_245/0.55)]"
-        initial={{ left: '0%', opacity: 0 }}
-        animate={{ left: '100%', opacity: [0, 1, 1, 0] }}
         transition={{ delay, duration: 0.55, ease: [0.3, 0, 0.2, 1] }}
       />
     </span>

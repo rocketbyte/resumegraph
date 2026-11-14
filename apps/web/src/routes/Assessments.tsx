@@ -4,6 +4,7 @@ import {
   IconArrowRight,
   IconCheck,
   IconChecklist,
+  IconCircleCheck,
   IconUser,
   IconWorld,
 } from '@tabler/icons-react';
@@ -23,7 +24,6 @@ import { LoadingState } from '@/components/LoadingState';
 import { ScoreRing } from '@/components/ScoreRing';
 import { PAGE, PAGE_HEAD, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
 import { cn } from '@/lib/utils';
-import { Buddy } from '@/components/buddy/Buddy';
 import {
   EYEBROW,
   HEADING,
@@ -224,10 +224,16 @@ function NextUp({
       className="@container/next rounded-(--radius-2xl) border border-(--color-accent-line) bg-(image:--gradient-accent-soft) p-(--space-4) @min-[32rem]:px-(--space-5)"
     >
       <div className="flex flex-wrap items-center gap-x-(--space-4) gap-y-(--space-3)">
-        <Buddy
-          mood={!next ? 'celebrate' : taken ? 'greeting' : 'wave'}
-          size={60}
-        />
+        <span
+          className="grid size-12 shrink-0 place-items-center rounded-(--radius-lg) bg-(--color-surface) text-(--color-accent-ink)"
+          aria-hidden="true"
+        >
+          {next ? (
+            <IconChecklist className="size-6" stroke={1.75} />
+          ) : (
+            <IconCircleCheck className="size-6" stroke={1.75} />
+          )}
+        </span>
         <div className="min-w-0 flex-[1_1_14rem]">
           {next && <p className={EYEBROW}>{m.asm_next_eyebrow()}</p>}
           <h2

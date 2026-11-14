@@ -178,13 +178,17 @@ async function uploadResume() {
 /** Resume → Job → start, then past the analysis to the first question. */
 async function reachCoaching() {
   await uploadResume();
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
   fireEvent.change(await screen.findByLabelText('Job posting'), {
     target: { value: POSTING },
   });
   fireEvent.click(screen.getByRole('button', { name: /analyze my fit/i }));
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Continue' }, { timeout: 3000 }),
+    await screen.findByRole(
+      'button',
+      { name: 'Start the questions' },
+      { timeout: 3000 },
+    ),
   );
 }
 
@@ -196,7 +200,7 @@ function answerWith(text: string) {
     },
   );
   fireEvent.click(
-    screen.getByRole('button', { name: /next question|generate resume/i }),
+    screen.getByRole('button', { name: /next question|write my resume/i }),
   );
 }
 
@@ -230,7 +234,7 @@ describe('the tailor wizard', () => {
   it('will not start without a posting', async () => {
     renderWizard();
     await uploadResume();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     const start = await screen.findByRole('button', {
       name: /analyze my fit/i,
     });
@@ -263,11 +267,18 @@ describe('the tailor wizard', () => {
       }),
     );
     await uploadResume();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     fireEvent.change(await screen.findByLabelText('Job posting'), {
       target: { value: POSTING },
     });
     fireEvent.click(screen.getByRole('button', { name: /analyze my fit/i }));
+    fireEvent.click(
+      await screen.findByRole(
+        'button',
+        { name: 'See the details' },
+        { timeout: 3000 },
+      ),
+    );
 
     const lane = async (name: string) =>
       (
@@ -321,6 +332,34 @@ describe('the tailor wizard', () => {
     expect(onSubmit.mock.calls[0][0].answers[0].answer).toBe('yes, 5 years');
   });
 
+  it('leaves a skipped question out of the answers', async () => {
+    const onSubmit = vi.fn();
+    renderWizard(
+      mockClient({
+        questions: [
+          question('terraform', 'Have you used Terraform?'),
+          question('k8s', 'Tell me about Kubernetes at scale.'),
+        ],
+        onSubmit,
+      }),
+    );
+    await reachCoaching();
+    fireEvent.click(
+      screen.getByRole('button', { name: "I don't have this experience" }),
+    );
+    await screen.findByText('Tell me about Kubernetes at scale.');
+    answerWith('ran a 200-node cluster');
+
+    await finish();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0].answers).toEqual([
+      expect.objectContaining({
+        requirement_id: 'k8s',
+        answer: 'ran a 200-node cluster',
+      }),
+    ]);
+  });
+
   it('will not send an answer until the candidate says where it happened', async () => {
     renderWizard(
       mockClient({
@@ -334,7 +373,7 @@ describe('the tailor wizard', () => {
         target: { value: 'ran a 200-node cluster' },
       },
     );
-    const send = screen.getByRole('button', { name: /generate resume/i });
+    const send = screen.getByRole('button', { name: /write my resume/i });
     expect(send.hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByLabelText(/Senior Engineer — Acme Corp/));
     expect(send.hasAttribute('disabled')).toBe(false);
@@ -420,7 +459,11 @@ describe('starting elsewhere', () => {
         state: { sourceRunId: 'blank-1', jobText: POSTING },
       },
     );
-    await screen.findByRole('button', { name: 'Continue' }, { timeout: 3000 });
+    await screen.findByRole(
+      'button',
+      { name: 'Start the questions' },
+      { timeout: 3000 },
+    );
     expect(createRun).toHaveBeenCalledTimes(1);
   });
 
@@ -456,7 +499,7 @@ describe('starting elsewhere', () => {
       </MemoryRouter>,
     );
     await uploadResume();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(
       await screen.findByText(/From your Globex application/),
     ).toBeTruthy();
