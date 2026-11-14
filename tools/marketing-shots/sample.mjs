@@ -1,8 +1,14 @@
 /*
- * The sample candidate. Daniela Ortiz, the employers and every figure here are
- * invented: this is what the screenshots on the site show, and each image is
- * marked as sample data.
+ * The sample candidates. Daniela Ortiz, Sofia Lindqvist, the employers and
+ * every figure here are invented: this is what the screenshots on the site
+ * show, and each image is marked as sample data.
+ *
+ * The tailored resume is Sofia's, the same person, role and template as the
+ * hero (`HERO_RESUME` in apps/marketing/src/content.ts), so the page shows one
+ * resume rather than two. The tracker, calendar, letter and assessments are
+ * Daniela's job search.
  */
+const NORTHWIND = 'Northwind Pay';
 const HARBOR = 'Harbor & Pine CPAs';
 const OAKLINE = 'Oakline Advisors';
 const CALDERA = 'Caldera Health';
@@ -26,27 +32,39 @@ const app = (key, title, company, stage, location, interest, tags = []) => ({
   employment_type: 'full_time',
 });
 
+/** Sofia's resume, tailored to the hero's role, in the hero's template. */
 const resume = (t) => ({
   result: {
     resume_object: {
-      name: 'Daniela Ortiz',
+      name: t.name,
+      headline: t.headline,
       contact: {
-        email: 'daniela.ortiz@example.com',
-        phone: '(617) 555-0142',
-        location: 'Boston, MA',
+        email: 'sofia.lindqvist@example.com',
+        phone: t.phone,
+        location: t.location,
       },
-      links: [],
+      links: [
+        { label: 'linkedin.com/in/sofialindqvist', url: 'https://example.com' },
+      ],
       summary: t.summary,
       skills: t.skills,
       experience: t.experience,
       education: t.education,
-      certifications: [],
+      certifications: ['Certified Scrum Product Owner (2019)'],
     },
     changes: t.changes,
     answer_placements: [],
     still_missing: t.missing,
   },
+  presentation: {
+    template_id: 'contemporary',
+    edits: [],
+    ...(t.language && { language: t.language }),
+    updated_at: new Date().toISOString(),
+  },
 });
+
+const KEYWORDS = ['payments', 'Stripe', 'Adyen', 'checkout', 'PCI DSS'];
 
 export const sample = {
   en: {
@@ -185,64 +203,73 @@ export const sample = {
       requirements_total: 11,
       updated_at: new Date().toISOString(),
       job: {
-        title: 'Senior Accountant',
-        company: HARBOR,
+        title: 'Group Product Manager, Payments',
+        company: NORTHWIND,
         seniority: 'senior',
-        keywords: ['GAAP', 'month-end close', 'NetSuite', 'SOX'],
+        keywords: KEYWORDS,
       },
       ...resume({
+        name: 'Sofia Lindqvist',
+        headline: 'Senior Product Manager, Payments',
+        phone: '(415) 555-0137',
+        location: 'San Francisco, CA',
         summary:
-          'CPA with eight years in corporate accounting, leading month-end close and GAAP reporting for multi-entity companies.',
+          'Product leader with nine years in payments and fintech. Took two products from launch to $40M in annual revenue and built the teams that run them.',
         skills: [
-          {
-            category: 'Accounting',
-            items: [
-              'US GAAP',
-              'Month-end close',
-              'Account reconciliation',
-              'SOX controls',
-            ],
-          },
-          { category: 'Systems', items: ['NetSuite', 'Excel', 'Power BI'] },
+          { category: 'Product', items: ['Roadmaps', 'Pricing', 'Discovery'] },
+          { category: 'Payments', items: ['Cards', 'ACH', 'SEPA', 'PCI DSS'] },
+          { category: 'Data', items: ['SQL', 'Amplitude', 'Looker'] },
         ],
         experience: [
           {
-            company: 'Bayview Medical Group',
-            title: 'Staff Accountant II',
-            start: '2021-04',
+            company: 'Lumen Bank',
+            title: 'Senior Product Manager, Payments',
+            start: '2021-03',
             end: 'Present',
             bullets: [
-              'Cut the month-end close from 9 days to 5 across four entities by standardizing reconciliations in NetSuite.',
-              'Prepared GAAP financial statements reviewed by the audit committee each quarter, with no material adjustments in three years.',
-              'Documented 40 SOX key controls ahead of the first external audit.',
+              'Led the checkout redesign across 14 markets: conversion up 18%, fraud losses down 22%.',
+              'Launched instant payouts on Stripe and Adyen, now $40M in annual revenue.',
+              'Lead a team of 4 product managers and 2 designers; set the payments roadmap with the CFO.',
             ],
             tech: [],
           },
           {
-            company: 'Corbin & Wade LLP',
-            title: 'Audit Associate',
-            start: '2017-09',
-            end: '2021-03',
+            company: 'Fieldstone Commerce',
+            title: 'Product Manager',
+            start: '2018-01',
+            end: '2021-02',
             bullets: [
-              'Led fieldwork on 12 audits a year for clients with revenue up to $80M.',
-              'Trained five new associates on workpaper standards.',
+              'Shipped subscription billing to 3,000 merchants in its first year.',
+              'Ran 60+ A/B tests a year and made experiments part of every launch.',
+            ],
+            tech: [],
+          },
+          {
+            company: 'Orbit Analytics',
+            title: 'Associate Product Manager',
+            start: '2015-07',
+            end: '2017-12',
+            bullets: [
+              'Took the dashboard builder from beta to 12,000 weekly users.',
             ],
             tech: [],
           },
         ],
         education: [
+          { school: 'INSEAD', degree: 'MBA', start: '2013', end: '2015' },
           {
-            school: 'Northeastern University',
-            degree: 'B.S. Accounting',
-            end: '2017',
+            school: 'Stockholm School of Economics',
+            degree: 'BSc, Economics',
+            start: '2009',
+            end: '2012',
           },
         ],
         changes: [
-          'Moved your month-end close results to the top, since this job asks for close leadership.',
-          'Named NetSuite and US GAAP exactly as the posting does.',
-          'Added the SOX controls you told us about in the coaching questions.',
+          'Moved your payments results to the top, since this role leads a payments product.',
+          'Named Stripe and Adyen exactly as the posting does.',
+          'Added the team you told us you lead in the coaching questions.',
         ],
-        missing: ['Experience with ASC 842 lease accounting'],
+        missing: ['Experience with card issuing'],
       }),
     }),
     letters: [
@@ -358,60 +385,73 @@ sample.es = {
     const run = en.run(run_id);
     return {
       ...run,
-      job: { ...run.job, title: 'Contadora Sénior' },
+      job: { ...run.job, title: 'Group Product Manager, Pagos' },
       ...resume({
+        name: 'Sofía Lindqvist',
+        headline: 'Gerente de producto sénior, Pagos',
+        phone: '+34 612 555 137',
+        location: 'Madrid',
+        language: 'es',
         summary:
-          'Contadora pública con ocho años en contabilidad corporativa, a cargo del cierre mensual y de los reportes bajo US GAAP en empresas con varias entidades.',
+          'Líder de producto con nueve años en pagos y fintech. Llevé dos productos desde su lanzamiento hasta 40 M$ de ingresos anuales y formé los equipos que los dirigen.',
         skills: [
           {
-            category: 'Contabilidad',
-            items: [
-              'US GAAP',
-              'Cierre mensual',
-              'Conciliación de cuentas',
-              'Controles SOX',
-            ],
+            category: 'Producto',
+            items: ['Hoja de ruta', 'Precios', 'Discovery'],
           },
-          { category: 'Sistemas', items: ['NetSuite', 'Excel', 'Power BI'] },
+          { category: 'Pagos', items: ['Tarjetas', 'ACH', 'SEPA', 'PCI DSS'] },
+          { category: 'Datos', items: ['SQL', 'Amplitude', 'Looker'] },
         ],
         experience: [
           {
-            company: 'Bayview Medical Group',
-            title: 'Contadora de Planta II',
-            start: '2021-04',
-            end: 'Present',
+            company: 'Lumen Bank',
+            title: 'Gerente de producto sénior, Pagos',
+            start: '2021-03',
+            end: 'Actual',
             bullets: [
-              'Reduje el cierre mensual de 9 a 5 días en cuatro entidades al estandarizar las conciliaciones en NetSuite.',
-              'Preparo los estados financieros bajo US GAAP que revisa el comité de auditoría cada trimestre, sin ajustes materiales en tres años.',
-              'Documenté 40 controles clave de SOX antes de la primera auditoría externa.',
+              'Dirigí el rediseño del checkout en 14 mercados: conversión +18 %, pérdidas por fraude −22 %.',
+              'Lancé los pagos instantáneos con Stripe y Adyen, hoy 40 M$ de ingresos anuales.',
+              'Dirijo un equipo de 4 gerentes de producto y 2 diseñadores; defino la hoja de ruta con el CFO.',
             ],
             tech: [],
           },
           {
-            company: 'Corbin & Wade LLP',
-            title: 'Asociada de Auditoría',
-            start: '2017-09',
-            end: '2021-03',
+            company: 'Fieldstone Commerce',
+            title: 'Gerente de producto',
+            start: '2018-01',
+            end: '2021-02',
             bullets: [
-              'Dirigí el trabajo de campo de 12 auditorías al año para clientes con ingresos de hasta USD 80 M.',
-              'Capacité a cinco asociados nuevos en estándares de papeles de trabajo.',
+              'Lancé la facturación por suscripción a 3.000 comercios en su primer año.',
+              'Más de 60 pruebas A/B al año; los experimentos, parte de cada lanzamiento.',
+            ],
+            tech: [],
+          },
+          {
+            company: 'Orbit Analytics',
+            title: 'Gerente de producto asociada',
+            start: '2015-07',
+            end: '2017-12',
+            bullets: [
+              'Llevé el creador de paneles de la beta a 12.000 usuarios semanales.',
             ],
             tech: [],
           },
         ],
         education: [
+          { school: 'INSEAD', degree: 'MBA', start: '2013', end: '2015' },
           {
-            school: 'Northeastern University',
-            degree: 'Licenciatura en Contabilidad',
-            end: '2017',
+            school: 'Stockholm School of Economics',
+            degree: 'Grado en Economía',
+            start: '2009',
+            end: '2012',
           },
         ],
         changes: [
-          'Pusimos primero tus resultados de cierre mensual, porque esta oferta pide liderarlo.',
-          'Nombramos NetSuite y US GAAP tal como aparecen en la oferta.',
-          'Agregamos los controles SOX que nos contaste en las preguntas del coach.',
+          'Pusimos primero tus resultados en pagos, porque este puesto dirige un producto de pagos.',
+          'Nombramos Stripe y Adyen tal como aparecen en la oferta.',
+          'Agregamos el equipo que nos contaste que diriges en las preguntas del coach.',
         ],
-        missing: ['Experiencia con arrendamientos bajo ASC 842'],
+        missing: ['Experiencia con emisión de tarjetas'],
       }),
     };
   },

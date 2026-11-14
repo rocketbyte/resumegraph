@@ -1,4 +1,5 @@
 import { SITE_URL } from './content.js';
+import { shotPath } from './shots.js';
 import { PAGE_PATHS, type PageKey } from './locale.js';
 
 /** The product screens each page shows, so image search can find them. */
@@ -30,7 +31,7 @@ export function renderSitemap(): string {
     return (['en', 'es'] as const).map((lang) => {
       const images = shots.map(
         (name) => `
-    <image:image><image:loc>${abs(`/media/shot-${name}-${lang}.webp`)}</image:loc></image:image>`,
+    <image:image><image:loc>${abs(shotPath(name, lang))}</image:loc></image:image>`,
       );
       return `  <url>
     <loc>${abs(PAGE_PATHS[key][lang])}</loc>
