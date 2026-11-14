@@ -2084,6 +2084,7 @@ search** (Applications · Calendar), above Workspace.
 | 152 | `tailor-wizard-simple`            | modifies `tailoring-ux`                                                                                          | ✅     |
 | 153 | `web-canvas-type`                 | modifies `design-system`                                                                                         | ✅     |
 | 154 | `template-preview-images`         | modifies `tailoring-ux`                                                                                          | ✅     |
+| 155 | `marketing-soft-colours`          | modifies `marketing-site`                                                                                        | ✅     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2159,6 +2160,9 @@ search** (Applications · Calendar), above Workspace.
   the template rendered with an invented sample resume, trimmed to fill one US Letter page and
   photographed at reduced scale as a WebP beside its thumbnail. A generator in
   `tools/template-previews/` re-creates them after a resumekit upgrade. **No API, data or PII change.**
+- `marketing-soft-colours`: the marketing site takes the **app's primary blue** and swaps its strong
+  colours (saturated bands, the yellow button) for deep, low-chroma tones around that blue. In the
+  wizard, the resume sources get soft colour tiles. **No content, API or PII change.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,

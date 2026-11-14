@@ -8,7 +8,7 @@
  * page and must not reach the application.
  *
  * The BRAND COLOURS are the exception: they follow the app. `--m-brand` is
- * the app's `--color-accent` (#0c6ade) — the sky blue of the logo's tile — and
+ * the app's primary blue (`--color-accent`, oklch(0.48 0.13 256)), and
  * the verdict colours are its success and warning pair, so the page that sells
  * the app and the app itself carry one palette. The token library owns those
  * values (`design-system`, #14 / #19 / #55). The `--m-` ramp stays local
@@ -48,14 +48,16 @@
    * neutral that disagrees with the accent's temperature is most of what makes a
    * palette look assembled instead of designed.
    */
-  --m-ink: #101418;
+  --m-ink: oklch(0.25 0.015 255);
   --m-on-ink: #f7f9fb;
   --m-ink-muted: #98a3b2;
 
   --m-page: #ffffff;
   --m-panel: #f5f7fa;
   --m-line: #e6eaf0;
-  --m-muted: #5f6b7a; /* 5.42:1 on white, 5.05:1 on --m-panel */
+  --m-muted: oklch(
+    0.5 0.015 255
+  ); /* about 5.9:1 on white, 5.5:1 on --m-panel */
 
   /*
    * --- The brand: the app's own colours ---
@@ -71,11 +73,11 @@
    *   --m-brand-tint  the soft blue ground (the app's accent-weak)
    *   --m-peri-soft   the logo's periwinkle, as a soft ground
    */
-  --m-brand: #0c6ade;
+  --m-brand: oklch(0.48 0.13 256);
   --m-on-brand: #ffffff;
-  --m-brand-hover: #0055ba;
-  --m-brand-ink: #215596;
-  --m-brand-tint: #edf4fe;
+  --m-brand-hover: oklch(0.42 0.12 256);
+  --m-brand-ink: oklch(0.4 0.12 256);
+  --m-brand-tint: oklch(0.97 0.016 256);
   --m-tint: var(--m-brand-tint);
   --m-peri-soft: #f3f4fd;
 
@@ -87,10 +89,10 @@
    * are used only for a verdict — never for decoration — which is what keeps
    * two extra hues friendly rather than busy.
    */
-  --m-match: #006436; /* 6.24:1 on its soft ground, 7.30:1 on white */
-  --m-match-soft: #d5f5de;
-  --m-gap: #915c08; /* 5.04:1 on its soft ground */
-  --m-gap-soft: #fdf1e0;
+  --m-match: oklch(0.45 0.08 158); /* about 6:1 on its soft ground */
+  --m-match-soft: oklch(0.96 0.025 158);
+  --m-gap: oklch(0.48 0.08 70); /* about 5.3:1 on its soft ground */
+  --m-gap-soft: oklch(0.97 0.025 75);
 
   /*
    * Radii, from the reference's scale (`--radius: 1rem`, multiplied to 1.4/1.8/
@@ -477,21 +479,20 @@ svg:not(:where(.tp *)) {
   background: var(--m-brand-hover);
 }
 /*
- * "Build a resume with AI": a deep golden yellow, the one warm colour on the
- * page, so the main action reads at a glance. Ink label, 9:1 on the fill;
- * white would not be legible on yellow.
+ * "Build a resume with AI": the product's primary blue (#155), the same as the
+ * app's main action, with a soft lift so it still reads first.
  */
 .btn--primary.btn--ai {
-  --m-brand: #e0a100;
-  background: #e8a900;
-  color: #101418;
+  --m-brand: oklch(0.48 0.13 256);
+  background: oklch(0.48 0.13 256);
+  color: #fff;
   box-shadow:
     0 1px 2px rgb(16 20 24 / 0.08),
-    0 8px 18px -10px rgb(176 120 0 / 0.75);
+    0 8px 18px -12px oklch(0.48 0.13 256 / 0.6);
 }
 .btn--primary.btn--ai:hover {
-  background: #d49a00;
-  color: #101418;
+  background: oklch(0.42 0.12 256);
+  color: #fff;
 }
 .btn--loud:active {
   transform: scale(0.97);
@@ -670,11 +671,16 @@ svg:not(:where(.tp *)) {
   inset: 3rem calc(-1 * var(--gutter)) calc(-1 * clamp(3rem, 8vw, 6rem));
   clip-path: polygon(0 10%, 100% 0, 100% 100%, 0 100%);
   background:
-    linear-gradient(rgba(0, 113, 227, 0.06) 1px, transparent 1px) 0 0 / 28px
+    linear-gradient(oklch(0.48 0.13 256 / 0.06) 1px, transparent 1px) 0 0 / 28px
       28px,
-    linear-gradient(90deg, rgba(0, 113, 227, 0.06) 1px, transparent 1px) 0 0 /
-      28px 28px,
-    linear-gradient(155deg, #e3eefd 0%, #d6e5fc 50%, #dfe4fc 100%);
+    linear-gradient(90deg, oklch(0.48 0.13 256 / 0.06) 1px, transparent 1px) 0
+      0 / 28px 28px,
+    linear-gradient(
+      155deg,
+      oklch(0.96 0.018 256) 0%,
+      oklch(0.94 0.025 256) 50%,
+      oklch(0.95 0.02 262) 100%
+    );
 }
 @media (min-width: 62rem) {
   .hero__figure::before {
@@ -4857,14 +4863,16 @@ a.proof__panel:hover {
  * its own `--m-*` values, so everything inside it follows without a second rule.
  */
 :root {
-  --m-indigo: #2a2fa3;
-  --m-indigo-deep: #1a1d6e;
-  --m-forest: #12564a;
-  --m-violet: #5a3fd6;
-  --m-coral: #b8402a;
-  --m-periwinkle: #b9c4ff;
-  --m-teal: #0e7490;
-  --m-sky: #5b7cf0;
+  /* Soft and professional (#155): deep, low-chroma tones around the app's
+     blue. White text keeps 7:1 or more on every one of them. */
+  --m-indigo: oklch(0.38 0.09 256);
+  --m-indigo-deep: oklch(0.29 0.05 256);
+  --m-forest: oklch(0.4 0.045 180);
+  --m-violet: oklch(0.4 0.06 285);
+  --m-coral: oklch(0.42 0.06 40);
+  --m-periwinkle: oklch(0.86 0.05 256);
+  --m-teal: oklch(0.41 0.05 225);
+  --m-sky: oklch(0.44 0.1 256);
   --m-on-bold-muted: rgb(255 255 255 / 0.84);
 }
 .hero-band:has(.hero--product) {
@@ -5170,7 +5178,7 @@ a.proof__panel:hover {
   width: 0.6rem;
   height: 0.6rem;
   border-radius: 50%;
-  background: #17a673;
+  background: var(--m-match);
 }
 .hero-panel .window__note {
   margin: var(--space-2) 0 0;
