@@ -37,6 +37,7 @@ import {
   renderBlogIndex,
   renderBreadcrumbs,
   renderHeroDemo,
+  renderHeroShot,
   renderNav,
   renderStory,
   renderWalkthrough,
@@ -2811,6 +2812,28 @@ describe('the product screens stay light', () => {
       expect(size(f) / 1024, f).toBeLessThanOrEqual(limit);
     }
   });
+
+  /*
+   * `/media/**` is immutable, so a recaptured screen ships under a new name
+   * (`shots.ts`). A name bumped without its file is a broken image on the page.
+   */
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'ships every screen the page names (%s)',
+    (l) => {
+      const copy = LOCALES[l];
+      const html = [
+        renderHeroShot(copy),
+        renderStory(copy),
+        renderStructuredData(catalog, APP, copy),
+        renderSitemap(),
+      ].join('');
+      const named = new Set(
+        [...html.matchAll(/\/media\/(shot-[\w-]+\.webp)/g)].map((m) => m[1]),
+      );
+      expect(named.size).toBeGreaterThan(0);
+      for (const f of named) expect(shots, f).toContain(f);
+    },
+  );
 });
 
 describe('the masthead menus', () => {

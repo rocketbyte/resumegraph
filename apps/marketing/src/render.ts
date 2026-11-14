@@ -18,6 +18,7 @@ import {
 } from './locale.js';
 import type { TemplatePreview } from './content.js';
 import { esc } from './html.js';
+import { shotPath } from './shots.js';
 import { renderTemplatePaper } from './gallery/papers.js';
 
 export { renderTemplatePaper };
@@ -556,7 +557,7 @@ function shot(
       ? 'fetchpriority="high"'
       : 'loading="lazy" decoding="async"';
   return `<div class="window window--${name}">
-    <img src="/media/shot-${name}-${copy.lang}.webp" width="1600" height="1000" alt="${esc(alt)}" ${load} />
+    <img src="${shotPath(name, copy.lang)}" width="1600" height="1000" alt="${esc(alt)}" ${load} />
   </div>
   <figcaption class="window__note">${esc(copy.story.sample)}</figcaption>`;
 }
@@ -627,7 +628,7 @@ export function renderHeroShot(copy: SiteCopy = EN): string {
       return `<figure class="hero-panel__slide hero-panel__slide--${name}">
       <figcaption>${esc(chapter.title)}</figcaption>
       <div class="window window--${name}">
-        <img src="/media/shot-${name}-${copy.lang}.webp" width="1600" height="1000" alt="${esc(chapter.alt)}" loading="lazy" />
+        <img src="${shotPath(name, copy.lang)}" width="1600" height="1000" alt="${esc(chapter.alt)}" loading="lazy" />
       </div>
       <p class="hero-panel__chip">${esc(chapter.chip)}</p>
       <p class="window__note">${esc(copy.story.sample)}</p>
@@ -2259,10 +2260,7 @@ export function renderStructuredData(
       inLanguage: copy.lang,
       featureList: copy.features(catalog.TRANSLATION_LANGUAGES.length),
       offers,
-      screenshot: new URL(
-        `/media/shot-board-${copy.lang}.webp`,
-        SITE_URL,
-      ).toString(),
+      screenshot: new URL(shotPath('board', copy.lang), SITE_URL).toString(),
     },
     {
       '@type': 'FAQPage',

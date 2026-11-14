@@ -16,11 +16,12 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { sample } from './sample.mjs';
+import { shotPath } from '../../apps/marketing/src/shots.ts';
 
 const WEB = 'http://localhost:4371';
 const API = 'http://localhost:3171';
 const AUTH = 'http://127.0.0.1:9099';
-const OUT = resolve(import.meta.dirname, '../../apps/marketing/public/media');
+const PUBLIC = resolve(import.meta.dirname, '../../apps/marketing/public');
 const RAW = resolve(tmpdir(), 'resume-graph-shots');
 const ZONE = 'America/New_York';
 const RUN_ID = 'sample-run';
@@ -48,12 +49,16 @@ async function call(token, method, path, body) {
   return res.json();
 }
 
-async function account() {
+/** The tracker's candidate, and the tailored resume's (`sample.mjs`). */
+const DANIELA = { email: 'daniela.ortiz@example.com', name: 'Daniela Ortiz' };
+const SOFIA = { email: 'sofia.lindqvist@example.com', name: 'Sofia Lindqvist' };
+
+async function account(person) {
   await fetch(`${AUTH}/emulator/v1/projects/demo-cvgs/accounts`, {
     method: 'DELETE',
     headers: { authorization: 'Bearer owner' },
   });
-  const email = 'daniela.ortiz@example.com';
+  const { email, name } = person;
   const password = 'sample-only-local';
   const res = await fetch(
     `${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-api-key`,
@@ -63,7 +68,7 @@ async function account() {
       body: JSON.stringify({
         email,
         password,
-        displayName: 'Daniela Ortiz',
+        displayName: name,
         returnSecureToken: true,
       }),
     },
@@ -96,11 +101,10 @@ async function seed(token, data) {
   }
 }
 
-async function shoot(browser, locale) {
+/** A signed-in page for `person`, with the sample's model output served. */
+async function signedIn(browser, locale, person) {
   const data = sample[locale];
-  const user = await account();
-  await seed(user.token, data);
-
+  const user = await account(person);
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
@@ -137,6 +141,22 @@ async function shoot(browser, locale) {
     await page.evaluate(() => document.activeElement?.blur());
     await page.screenshot({ path: resolve(RAW, `${name}-${locale}.png`) });
   };
+  return { context, page, shot, token: user.token };
+}
+
+async function shoot(browser, locale) {
+  /* Sofia's resume first: each account() starts the emulator empty. */
+  const sofia = await signedIn(browser, locale, SOFIA);
+  await sofia.page.goto(`${WEB}/resumes/${RUN_ID}`);
+  await sofia.shot('resume');
+  await sofia.context.close();
+
+  const { context, page, shot, token } = await signedIn(
+    browser,
+    locale,
+    DANIELA,
+  );
+  await seed(token, sample[locale]);
 
   await page.goto(`${WEB}/applications`);
   await shot('board');
@@ -151,9 +171,6 @@ async function shoot(browser, locale) {
     .first()
     .click();
   await shot('calendar');
-
-  await page.goto(`${WEB}/resumes/${RUN_ID}`);
-  await shot('resume');
 
   await page.goto(`${WEB}/cover-letters?letter=${LETTER_ID}`);
   await shot('letter');
@@ -174,7 +191,11 @@ for (const locale of locales) {
 }
 await browser.close();
 
-/* One width and a quality that keeps interface text sharp, as WebP. Needs `cwebp`. */
+/*
+ * One width and a quality that keeps interface text sharp, as WebP. Needs
+ * `cwebp`. Written under the site's own names: bump a screen's version in
+ * `apps/marketing/src/shots.ts` before recapturing it.
+ */
 for (const locale of locales) {
   for (const name of [
     'board',
@@ -195,7 +216,7 @@ for (const locale of locales) {
       '0',
       resolve(RAW, `${name}-${locale}.png`),
       '-o',
-      resolve(OUT, `shot-${name}-${locale}.webp`),
+      resolve(PUBLIC, `.${shotPath(name, locale)}`),
     ]);
   }
 }
