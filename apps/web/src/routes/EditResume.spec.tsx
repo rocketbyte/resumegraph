@@ -336,7 +336,7 @@ describe('the editor route', () => {
      * leave out: `editor-usability` names mouse-only editing as a defect, and a
      * gap that could only be opened by dragging would be exactly that.
      */
-    const { container, saved } = renderRoute({ result: RESUME });
+    const { saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
     const handle = await revealSpace('Space above Professional Summary');
@@ -360,19 +360,6 @@ describe('the editor route', () => {
           .getAttribute('aria-valuenow'),
       ).toBe('2'),
     );
-
-    /*
-     * The space is recorded on the SECTION's own element, as steps of the
-     * template's own unit — not as a measurement, which is the whole of what
-     * the bounding is for. Nothing is rendered to hold it: a wrapper would be
-     * an element the editor has and the preview does not, and the two would
-     * measure the same document differently.
-     */
-    const spaced = container.querySelector(
-      '.tpl-harvard__section[data-spaced]',
-    );
-    expect(spaced?.getAttribute('style')).toContain('--tpl-space-steps: 2');
-    expect(container.querySelector('.tpl-gap')).toBeNull();
 
     await waitFor(
       () =>

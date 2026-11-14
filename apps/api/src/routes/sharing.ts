@@ -10,7 +10,8 @@ import {
   type PublicResumeView,
   type SharedResume,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
+import { invalidRequest, readBody, notFound } from './http.js';
 
 /** 128 random bits as 22 base64url characters: a URL space no one can walk. */
 const newLinkId = (): string => randomBytes(16).toString('base64url');
@@ -21,7 +22,7 @@ const newLinkId = (): string => randomBytes(16).toString('base64url');
  *
  * No model call and no allowance: copying a document is a single write.
  */
-export function sharingRoutes(deps: RunsDeps): Hono {
+export function sharingRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   const shares = deps.sharedResumeStore;
 
@@ -34,7 +35,7 @@ export function sharingRoutes(deps: RunsDeps): Hono {
   r.get('/runs/:id/share', async (c) => {
     const owner = await deps.owner(c);
     const run = await deps.runStore.get(c.req.param('id'), owner);
-    if (!run) return c.json({ error: 'not_found' }, 404);
+    if (!run) return notFound(c);
     const share = await shares.getByRun(owner, run.run_id);
     if (!share) return c.json({ error: 'not_shared' }, 404);
     return c.json(toShareStatus(share, run.updated_at));
@@ -48,18 +49,11 @@ export function sharingRoutes(deps: RunsDeps): Hono {
   r.put('/runs/:id/share', async (c) => {
     const owner = await deps.owner(c);
     const run = await deps.runStore.get(c.req.param('id'), owner);
-    if (!run) return c.json({ error: 'not_found' }, 404);
+    if (!run) return notFound(c);
     if (!run.result) return c.json({ error: 'not_finished' }, 409);
 
-    const parsed = ShareRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, ShareRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     // The finished resume, minus what the owner withheld; a draft whose edits
     // no longer produce a resume is refused rather than published.
@@ -110,7 +104,7 @@ export function sharingRoutes(deps: RunsDeps): Hono {
  * Check exempts `/public/` (a recruiter's browser has no attestation); the
  * per-address limit is what bounds it.
  */
-export function publicRoutes(deps: RunsDeps): Hono {
+export function publicRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   const shares = deps.sharedResumeStore;
 
@@ -157,7 +151,7 @@ export function publicRoutes(deps: RunsDeps): Hono {
         subjectId: link,
       });
     }
-    if (!share) return c.json({ error: 'not_found' }, 404);
+    if (!share) return notFound(c);
     const view: PublicResumeView = {
       resume: share.resume,
       ...(share.presentation && { presentation: share.presentation }),
@@ -172,7 +166,7 @@ export function publicRoutes(deps: RunsDeps): Hono {
     const counted = link
       ? await shares.countView(link, new Date().toISOString())
       : false;
-    return counted ? c.body(null, 204) : c.json({ error: 'not_found' }, 404);
+    return counted ? c.body(null, 204) : notFound(c);
   });
 
   return r;

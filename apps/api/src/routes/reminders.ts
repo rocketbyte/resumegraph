@@ -8,7 +8,6 @@ import {
   REMINDER_LIMITS,
   ReminderPatchSchema,
   SnoozeRequestSchema,
-  applicationEtag,
   applyReminderPatch,
   applyStageChange,
   bucketUpNext,
@@ -21,7 +20,6 @@ import {
   toApplicationView,
   toInterviewRoundView,
   toReminderView,
-  versionFromIfMatch,
   zonedDateTime,
   type ActivityRecord,
   type Reminder,
@@ -29,8 +27,15 @@ import {
   type UpNext,
   type UpNextItem,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { allApplications } from './application-links.js';
+import {
+  invalidRequest,
+  readBody,
+  notFound,
+  taggedJson,
+  ifMatchVersion,
+} from './http.js';
 
 const DAY = 86_400_000;
 
@@ -54,32 +59,12 @@ const DEFAULT_TITLES: Record<string, (s: Suggestion) => string> = {
  * Free on every plan, like the tracker; suggestions come from fixed rules, never
  * a model, and are not stored.
  */
-export function reminderRoutes(deps: RunsDeps): Hono {
+export function reminderRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   const reminders = deps.reminderStore;
 
-  const bodyOf = (c: Context) =>
-    c.req.json().catch(() => ({}) as Record<string, never>);
-  const invalid = (c: Context, error: z.ZodError) =>
-    c.json(
-      {
-        error: 'invalid_request',
-        issues: error.issues.map((i) => ({
-          path: i.path.join('.'),
-          message: i.message,
-        })),
-      },
-      400,
-    );
-  const notFound = (c: Context) => c.json({ error: 'not_found' }, 404);
-  const withEtag = (
-    c: Context,
-    reminder: Reminder,
-    status: 200 | 201 = 200,
-  ) => {
-    c.header('ETag', applicationEtag(reminder.version));
-    return c.json(toReminderView(reminder), status);
-  };
+  const withEtag = (c: Context, reminder: Reminder, status: 200 | 201 = 200) =>
+    taggedJson(c, reminder.version, toReminderView(reminder), status);
   const zoneOf = (value: string | undefined) =>
     value && isValidTimeZone(value) ? value : 'UTC';
   const ownsApplication = async (owner: string, id: string | undefined) =>
@@ -117,8 +102,8 @@ export function reminderRoutes(deps: RunsDeps): Hono {
 
   r.post('/reminders', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = NewReminderSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, NewReminderSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     if (!(await ownsApplication(owner, parsed.data.application_id)))
       return notFound(c);
     if ((await reminders.countOpen(owner)) >= REMINDER_LIMITS.openPerAccount) {
@@ -136,11 +121,10 @@ export function reminderRoutes(deps: RunsDeps): Hono {
 
   r.patch('/reminders/:id', async (c) => {
     const owner = await deps.owner(c);
-    const ifMatch = c.req.header('If-Match');
-    if (!ifMatch) return c.json({ error: 'precondition_required' }, 428);
-    const expected = versionFromIfMatch(ifMatch);
-    const parsed = ReminderPatchSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const expected = ifMatchVersion(c);
+    if (expected instanceof Response) return expected;
+    const parsed = await readBody(c, ReminderPatchSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     if (
       !(await ownsApplication(owner, parsed.data.application_id ?? undefined))
     )
@@ -188,8 +172,8 @@ export function reminderRoutes(deps: RunsDeps): Hono {
 
   r.post('/reminders/:id/snooze', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = SnoozeRequestSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, SnoozeRequestSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const updated = await reminders.update(
       owner,
       c.req.param('id'),
@@ -232,8 +216,8 @@ export function reminderRoutes(deps: RunsDeps): Hono {
   /* Accepting performs the suggestion's one action. */
   r.post('/suggestions/accept', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = AcceptSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, AcceptSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const timeZone = zoneOf(parsed.data.time_zone);
     const now = new Date();
     const { suggestions } = await gather(owner, timeZone, now);
@@ -318,8 +302,8 @@ export function reminderRoutes(deps: RunsDeps): Hono {
   /* Dismissed for this occasion only: the key carries it. */
   r.post('/suggestions/dismiss', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = DismissSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, DismissSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const { suggestions } = await gather(owner, 'UTC', new Date());
     const suggestion = suggestions.find((s) => s.key === parsed.data.key);
     if (!suggestion) return notFound(c);

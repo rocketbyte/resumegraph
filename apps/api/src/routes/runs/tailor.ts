@@ -1,0 +1,228 @@
+import { Hono, type Context } from 'hono';
+import {
+  CreateRunRequestSchema,
+  resumeObjectToText,
+  SubmitAnswersRequestSchema,
+  requirementsOf,
+  summarizeJob,
+  type Reservation,
+  type RunRecord,
+} from '@resumegraph/core';
+import { deriveQuestions } from '@resumegraph/agents';
+import type { ApiDeps } from '../../composition.js';
+import { linkDocumentTo } from '../application-links.js';
+import { modelBusyResponse } from '../model-busy.js';
+import { invalidRequest, readBody, notFound } from '../http.js';
+import { releaseReservation } from '../../metering/release.js';
+import { logUsage } from '../../usage-log.js';
+import { devDetail } from '../../runtime.js';
+import type { RunContext } from './context.js';
+import { runWriter } from './write.js';
+
+/**
+ * The paid path: a run analyzed against a posting (the #8 metering gate is
+ * here), the interview's answers written into a resume, and a failed run
+ * retried from the step that failed.
+ */
+export function registerTailorRoutes(
+  r: Hono,
+  deps: ApiDeps,
+  ctx: RunContext,
+): void {
+  const { reserveRun, markFailed, grounding, runGrounding } = ctx;
+  const { rewrite } = runWriter(deps, ctx);
+
+  /**
+   * The analysis of a run that exists, answered with the batched form. The
+   * allowance was reserved by the caller and is refunded here on failure, so a
+   * run that was not analyzed costs nothing — and a retry reserves again.
+   */
+  async function analyze(
+    c: Context,
+    owner: string,
+    run: RunRecord,
+    resumeText: string,
+    jobText: string,
+    reservation: Reservation,
+  ): Promise<Response> {
+    try {
+      const { job_spec, gap_report, usage } = await deps.pipeline.analyze(
+        resumeText,
+        jobText,
+      );
+      for (const u of usage) logUsage({ run_id: run.run_id }, u.node, u);
+      await deps.runStore.update(run.run_id, owner, {
+        job_spec,
+        gap_report,
+        status: 'awaiting_answers',
+      });
+      await deps.resolveFailure(owner, run.run_id, 'run.analyze');
+      return c.json({
+        run_id: run.run_id,
+        match_score: gap_report.match_score,
+        questions: deriveQuestions(
+          gap_report,
+          job_spec,
+          await runGrounding(owner, { gap_report }),
+        ),
+        // Projection of the spec analyze already produced — no extra LLM call.
+        job: summarizeJob(job_spec),
+        // Every requirement with its evidence (#139): the same projection
+        // discipline, and never the report's quoted resume proof.
+        requirements: requirementsOf(job_spec, gap_report),
+      });
+    } catch (err) {
+      const reference = await deps.reportFailure(err, {
+        process: 'run.analyze',
+        subjectId: run.run_id,
+        ownerId: owner,
+        retry: 'server',
+      });
+      await releaseReservation(deps, reservation, {
+        ownerId: owner,
+        subjectId: run.run_id,
+      });
+      await markFailed(run.run_id, owner);
+      const busy = modelBusyResponse(c, err, {
+        run_id: run.run_id,
+        ...(reference && { reference }),
+      });
+      if (busy) return busy;
+      return c.json(
+        {
+          error: 'analyze_failed',
+          // The run exists, failed, and can be retried: the app needs its id.
+          run_id: run.run_id,
+          ...(reference && { reference }),
+          detail: devDetail(err),
+        },
+        500,
+      );
+    }
+  }
+
+  // POST /runs — analyze; returns the batched form. Metering gate lives here.
+  r.post('/runs', async (c) => {
+    const owner = await deps.owner(c);
+    const parsed = await readBody(c, CreateRunRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
+
+    /*
+     * What this run is tailored FROM.
+     *
+     * A supplied document wins. With none, the career record is the source —
+     * no file to find, and no extraction call, because the record is already
+     * structured. Resolved BEFORE reserving so a request that cannot be
+     * answered does not spend an allowance on its way to a refusal, the
+     * ordering `POST /career-profile/sources` already uses.
+     */
+    /*
+     * The posting: the request's own text, else the saved posting of the
+     * application it names (#125) — read here, server-side, so a posting the
+     * candidate already pasted is never round-tripped through the client.
+     * Resolved before reserving, like the resume source below.
+     */
+    const applicationId = parsed.data.application_id;
+    const application = applicationId
+      ? await deps.applicationStore.get(owner, applicationId)
+      : null;
+    if (applicationId && !application) {
+      return notFound(c);
+    }
+    const jobText = parsed.data.job_text ?? application?.posting_text;
+    if (!jobText?.trim()) return c.json({ error: 'no_posting' }, 400);
+
+    /* The record is read only when it is the source: a supplied document
+       never needed it, and analysis reads it again for the questions. */
+    let resumeText = parsed.data.resume_text;
+    if (resumeText === undefined) {
+      const record = await grounding(owner);
+      resumeText = record ? resumeObjectToText(record) : undefined;
+    }
+    if (!resumeText) {
+      return c.json({ error: 'no_resume_source' }, 400);
+    }
+
+    const reservation = await reserveRun(c, owner);
+    if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
+
+    const run = await deps.runStore.create({
+      owner_id: owner,
+      resume_text: resumeText,
+      job_text: jobText,
+      ...(parsed.data.resume_text === undefined && {
+        resume_source: 'career_profile' as const,
+      }),
+    });
+    if (application) {
+      /* After the run exists: a failed link must not fail the run. Tracking
+         the run again later is idempotent and repairs it. */
+      await linkDocumentTo(
+        deps,
+        owner,
+        application.id,
+        'resume',
+        run.run_id,
+      ).catch((error: unknown) =>
+        deps.reportFailure(error, {
+          process: 'run.analyze',
+          step: 'link_application',
+          subjectId: run.run_id,
+          ownerId: owner,
+        }),
+      );
+    }
+    return analyze(c, owner, run, resumeText, jobText, reservation);
+  });
+
+  /*
+   * POST /runs/:id/retry — resume a failed run from the step that failed,
+   * from what the run stores and nothing the client sends.
+   *
+   * A failed analysis is analyzed again and draws the allowance again: the
+   * failed attempt's was refunded, so a success costs exactly one. A failed
+   * rewrite streams the rewrite from every stored answer and draws nothing —
+   * the allowance was spent at analysis — so it counts against the rewrite
+   * limit instead.
+   */
+  r.post('/runs/:id/retry', async (c) => {
+    const owner = await deps.owner(c);
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    if (!run) return notFound(c);
+    if (run.status !== 'failed' || run.job_text === undefined) {
+      return c.json({ error: 'not_failed' }, 409);
+    }
+
+    if (run.job_spec && run.gap_report) {
+      await deps.rateLimit(owner, 'rewrite');
+      return rewrite(c, owner, run, run.job_spec, run.gap_report, [], true);
+    }
+
+    const reservation = await reserveRun(c, owner);
+    if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
+    await deps.runStore.update(run.run_id, owner, { status: 'analyzing' });
+    return analyze(c, owner, run, run.resume_text, run.job_text, reservation);
+  });
+
+  // POST /runs/:id/answers — write; streams the writer over SSE.
+  r.post('/runs/:id/answers', async (c) => {
+    const owner = await deps.owner(c);
+    await deps.rateLimit(owner, 'rewrite');
+    const run = await deps.runStore.get(c.req.param('id'), owner);
+    if (!run || !run.job_spec || !run.gap_report) {
+      return notFound(c);
+    }
+
+    const parsed = await readBody(c, SubmitAnswersRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
+    return rewrite(
+      c,
+      owner,
+      run,
+      run.job_spec,
+      run.gap_report,
+      parsed.data.answers,
+      false,
+    );
+  });
+}

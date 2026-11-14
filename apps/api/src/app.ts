@@ -55,8 +55,9 @@ import { applicationRoutes } from './routes/applications.js';
 import { interviewRoutes } from './routes/interviews.js';
 import { reminderRoutes } from './routes/reminders.js';
 import { insightsRoutes } from './routes/insights.js';
-import type { RunsDeps } from './composition.js';
+import type { ApiDeps } from './composition.js';
 import { APP_CHECK_HEADER, appCheck } from './app-check.js';
+import { isDevRuntime } from './runtime.js';
 
 /**
  * The CORS origin to serve.
@@ -83,10 +84,7 @@ function corsOrigins(): string[] | '*' {
     .filter(Boolean);
   if (configured.length > 0) return configured;
 
-  const dev =
-    process.env['CVGS_STORE'] === 'memory' ||
-    process.env['CVGS_AUTH'] === 'dev';
-  if (dev) return '*';
+  if (isDevRuntime()) return '*';
 
   console.error(
     '[cors] CVGS_CORS_ORIGIN is not set and this is not a dev environment. ' +
@@ -189,7 +187,7 @@ const defaultLimit = bodyLimit({
   onError: (c) => c.json({ error: 'payload_too_large' }, 413),
 });
 
-export function createApp(deps: RunsDeps): Hono {
+export function createApp(deps: ApiDeps): Hono {
   const app = new Hono();
 
   /*

@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/hono/node';
 import { createPipeline } from '@resumegraph/agents';
 import { UnauthorizedError } from '@resumegraph/core';
 import { createApp } from './app.js';
-import { buildDeps, type RunsDeps } from './composition.js';
+import { buildDeps, type ApiDeps } from './composition.js';
 import { sentryTracer, traceStore } from './telemetry.js';
 import { createInMemoryRunStore } from './testing/in-memory-run-store.js';
 import { createTestMetering } from './testing/in-memory-meter.js';
@@ -234,7 +234,7 @@ describe('the trace actually contains the work', () => {
     const unauthorized = await createApp({
       owner: failing(new UnauthorizedError()),
       reportFailure,
-    } as unknown as RunsDeps).request('/usage');
+    } as unknown as ApiDeps).request('/usage');
     await Sentry.flush(2000);
     expect(unauthorized.status).toBe(401);
     expect(errors).toHaveLength(0);
@@ -244,7 +244,7 @@ describe('the trace actually contains the work', () => {
     const broken = await createApp({
       owner: failing(new Error('firestore unavailable')),
       reportFailure,
-    } as unknown as RunsDeps).request('/usage');
+    } as unknown as ApiDeps).request('/usage');
     await Sentry.flush(2000);
     expect(broken.status).toBe(500);
     expect(errors).toContain('firestore unavailable');

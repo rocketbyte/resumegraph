@@ -189,7 +189,13 @@ export interface PaymentStack {
   cancelUrl: string;
 }
 
-export interface RunsDeps {
+/**
+ * Everything the API's routes depend on, chosen once in the composition root.
+ * Interfaces only — ports, decorated stores, and the reporting functions — so a
+ * route never reaches an SDK. (Named `RunsDeps` until #156, from when it served
+ * only the runs routes.)
+ */
+export interface ApiDeps {
   pipeline: Pipeline;
   runStore: RunStore;
   coverLetterStore: CoverLetterStore;
@@ -537,7 +543,7 @@ function neverRefusing(meter: UsageMeter): UsageMeter {
  * #7). Tests pass overrides (fake LLM + in-memory store) so the whole flow runs
  * offline. Adapters are constructed lazily; no network/key access happens here.
  */
-export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
+export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
   const llm =
     overrides.llm ??
     (process.env['CVGS_LLM'] === 'fake'

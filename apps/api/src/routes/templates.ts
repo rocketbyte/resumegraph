@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { resolveTemplates } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 
 /**
  * `GET /templates` — the templates a candidate is offered.
@@ -12,7 +12,7 @@ import type { RunsDeps } from '../composition.js';
  * Costs nothing and calls no model: the catalog is code and the configuration is
  * a handful of flags.
  */
-export function templateRoutes(deps: RunsDeps): Hono {
+export function templateRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   r.get('/templates', async (c) => {
     /*

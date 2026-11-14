@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
@@ -260,20 +258,5 @@ describe('PUT /runs/:id/presentation', () => {
     expect(after.remaining).toBe(before.remaining);
     expect(after.used).toBe(before.used);
     expect(after.credits).toBe(before.credits);
-  });
-
-  it('opens no span of its own — the store decorator is the only instrument', async () => {
-    /*
-     * Structural, not behavioural: the route must not import an observability
-     * SDK, because an attribute is the one part of a span an author controls
-     * freely and this route is the one holding resume text.
-     */
-    // Resolved from the project root rather than `import.meta.url`: this
-    // project builds to CommonJS, where that meta-property does not exist.
-    const source = await readFile(
-      join(process.cwd(), 'src', 'routes', 'runs.ts'),
-      'utf8',
-    );
-    expect(source).not.toMatch(/@sentry|startSpan|setAttribute/);
   });
 });

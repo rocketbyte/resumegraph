@@ -417,6 +417,17 @@ describe('POST /cover-letters — from a posting', () => {
     expect(llm.calls).toHaveLength(0);
   });
 
+  it('does not answer "no career profile" when the profile cannot be read', async () => {
+    const unreadable = createInMemoryCareerProfileStore();
+    unreadable.get = async () => {
+      throw new Error('firestore unavailable');
+    };
+    const { app, llm } = makeApp({ careerProfileStore: unreadable });
+    const res = await post(app, '/cover-letters', { job_text: 'A posting.' });
+    expect(res.status).toBe(500);
+    expect(llm.calls).toHaveLength(0);
+  });
+
   it('refuses an empty posting', async () => {
     const { app } = makeApp({ careerProfileStore: await withProfile() });
     expect((await post(app, '/cover-letters', { job_text: '  ' })).status).toBe(

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { PutCareerProfileRequestSchema } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
+import { invalidRequest, readBody, notFound } from './http.js';
 
 /**
  * `GET`/`PUT`/`DELETE /career-profile` — the caller's accumulated career record
@@ -19,7 +20,7 @@ import type { RunsDeps } from '../composition.js';
  * root's decorator, which records the collection and the operation and never an
  * argument — so no resume text can reach telemetry through this route.
  */
-export function careerProfileRoutes(deps: RunsDeps): Hono {
+export function careerProfileRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   /*
@@ -32,21 +33,14 @@ export function careerProfileRoutes(deps: RunsDeps): Hono {
   r.get('/career-profile', async (c) => {
     const owner = await deps.owner(c);
     const profile = await deps.careerProfileStore.get(owner);
-    if (!profile) return c.json({ error: 'not_found' }, 404);
+    if (!profile) return notFound(c);
     return c.json(profile);
   });
 
   r.put('/career-profile', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = PutCareerProfileRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, PutCareerProfileRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     /*
      * `owner_id` comes from the verified session, never from the body — the

@@ -5,8 +5,9 @@ import {
   deriveInsights,
   isValidTimeZone,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { allApplications } from './application-links.js';
+import { invalidRequest } from './http.js';
 
 const QuerySchema = z.object({
   period: InsightsPeriodSchema.default('30d'),
@@ -18,24 +19,13 @@ const QuerySchema = z.object({
  * `GET /insights` (#128): the job search's measures, derived on request from the
  * owner's applications — archived ones included — and never stored.
  */
-export function insightsRoutes(deps: RunsDeps): Hono {
+export function insightsRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   r.get('/insights', async (c) => {
     const owner = await deps.owner(c);
     const query = QuerySchema.safeParse(c.req.query());
-    if (!query.success) {
-      return c.json(
-        {
-          error: 'invalid_request',
-          issues: query.error.issues.map((i) => ({
-            path: i.path.join('.'),
-            message: i.message,
-          })),
-        },
-        400,
-      );
-    }
+    if (!query.success) return invalidRequest(c, query.error);
     const { period, tz, week_start } = query.data;
     const [applications, runs, profile] = await Promise.all([
       allApplications(deps, owner),

@@ -17,31 +17,27 @@ const COLLECTION = 'templates';
  * default deny in `firestore.rules` is exactly right. Same reasoning already
  * recorded there for the payment collections.
  *
- * Never rejects. An absent collection, a malformed document, or an unreachable
- * database all mean "no overrides", and the editor has to open either way — a
- * product-configuration read must not be able to take the editor down.
+ * An absent collection or a malformed document means "no overrides" for it. An
+ * unreachable database rejects, so `GET /templates` reports it and still
+ * answers with the catalog: the editor opens either way, and the failure reaches
+ * Sentry instead of a console line (`api-route-hygiene`, #156).
  */
 export function createFirestoreTemplateConfigStore(): TemplateConfigStore {
   return {
     async list(): Promise<TemplateConfig[]> {
-      try {
-        const snap = await getDb().collection(COLLECTION).get();
-        return snap.docs.flatMap((doc) => {
-          const parsed = TemplateConfigSchema.safeParse({
-            template_id: doc.id,
-            ...doc.data(),
-          });
-          // One bad document must not hide every other template.
-          if (!parsed.success) {
-            console.warn('[templates] ignoring invalid config:', doc.id);
-            return [];
-          }
-          return [parsed.data];
+      const snap = await getDb().collection(COLLECTION).get();
+      return snap.docs.flatMap((doc) => {
+        const parsed = TemplateConfigSchema.safeParse({
+          template_id: doc.id,
+          ...doc.data(),
         });
-      } catch (err) {
-        console.warn('[templates] config unreadable, using the catalog:', err);
-        return [];
-      }
+        // One bad document must not hide every other template.
+        if (!parsed.success) {
+          console.warn('[templates] ignoring invalid config:', doc.id);
+          return [];
+        }
+        return [parsed.data];
+      });
     },
   };
 }
