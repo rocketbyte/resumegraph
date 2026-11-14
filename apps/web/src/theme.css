@@ -1,7 +1,7 @@
 /*
  * The web app's components (`web-redesign`, #123): Tailwind v4 and shadcn/ui,
  * wearing the product's own design tokens (`@resumegraph/ui-tokens`) — its type
- * (Nunito), the accent blue, one neutral scale and radii, in both themes.
+ * (Plus Jakarta Sans), the accent blue, one neutral scale and radii, in both themes.
  * The shadcn variables below are aliases of those tokens: change a value in
  * the token library, never here.
  */
@@ -77,7 +77,7 @@
 
 @theme inline {
   /* `font-sans`, `font-serif` and `font-mono` read the tokens' own variables
-     (Nunito, loaded in index.html), which outrank Tailwind's
+     (Plus Jakarta Sans, loaded in index.html), which outrank Tailwind's
      defaults by layer order; headings take the tokens' display stack. */
   --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);

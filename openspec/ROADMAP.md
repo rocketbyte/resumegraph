@@ -2082,6 +2082,7 @@ search** (Applications · Calendar), above Workspace.
 | 150 | `marketing-site-refresh`          | modifies `marketing-site`, `design-system`                                                                       | ✍️     |
 | 151 | `web-professional-tone`           | modifies `design-system`                                                                                         | ✅     |
 | 152 | `tailor-wizard-simple`            | modifies `tailoring-ux`                                                                                          | ✅     |
+| 153 | `web-canvas-type`                 | modifies `design-system`                                                                                         | ✅     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2150,6 +2151,9 @@ search** (Applications · Calendar), above Workspace.
   and two lines with the details one click away; each question asks where it happened (no job
   preselected) and can be **skipped** ("I don't have this experience"). No gradients, halo,
   scanner or confetti. **No API, model or PII change.**
+- `web-canvas-type`: the app takes the approved canvas's **type and colour**: Plus Jakarta Sans in
+  place of Nunito, slate text and a deeper, calmer accent blue (light theme). The marketing site
+  keeps its own stack. **No API, data, model or PII change.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,

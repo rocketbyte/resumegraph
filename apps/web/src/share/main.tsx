@@ -18,7 +18,7 @@ first.catch(() => undefined);
 const font = document.createElement('link');
 font.rel = 'stylesheet';
 font.href =
-  'https://fonts.googleapis.com/css2?family=Nunito:wght@400..800&display=swap';
+  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap';
 document.head.append(font);
 
 void import('./render').then(({ render }) => render(linkId, first));

@@ -7,17 +7,18 @@ primitives (`web-redesign`, #123). The marketing site still uses `libs/ui-tokens
 
 The components are shadcn/ui's (preset `b3dQRyNXeb`: style Vega, Tabler icons), wearing the
 product's own design tokens from `libs/ui-tokens`. The look is **clean, calm and soft**
-(`web-clean-calm`, #138; `web-soft-look`, #143):
+(`web-clean-calm`, #138; `web-soft-look`, #143), with the type and colour of the approved wizard
+canvas (`web-canvas-type`, #153):
 
-| Setting | Value                                                                                                 |
-| ------- | ----------------------------------------------------------------------------------------------------- |
-| Fonts   | Nunito (interface), Source Serif 4 (documents)                                                        |
-| Colours | one soft neutral grey scale; the accent blue for actions, links and focus; violet `spark` for AI work |
-| Radius  | 6px small, 8px controls, 10px rows and buttons (`--radius: 10px`), 14px cards, 16px panels            |
-| Depth   | light hairline borders; no resting shadow on cards                                                    |
-| Motion  | one gentle curve (`--ease-out`), 160 / 240 / 360ms                                                    |
-| Layout  | every page centred at `--container-wide` (`PAGE`), Applications' width                                |
-| Icons   | Tabler (`@tabler/icons-react`)                                                                        |
+| Setting | Value                                                                                                                      |
+| ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Fonts   | Plus Jakarta Sans (interface), Source Serif 4 (documents)                                                                  |
+| Colours | slate text; one soft neutral grey scale; a deep, calm accent blue for actions, links and focus; violet `spark` for AI work |
+| Radius  | 6px small, 8px controls, 10px rows and buttons (`--radius: 10px`), 14px cards, 16px panels                                 |
+| Depth   | light hairline borders; no resting shadow on cards                                                                         |
+| Motion  | one gentle curve (`--ease-out`), 160 / 240 / 360ms                                                                         |
+| Layout  | every page centred at `--container-wide` (`PAGE`), Applications' width                                                     |
+| Icons   | Tabler (`@tabler/icons-react`)                                                                                             |
 
 The page ground is `bg-ground`: a faint accent light with a graph-paper dot grid and a soft accent
 glow, the product's own rather than a borrowed neutral. Paint a full-page screen with `bg-ground`,

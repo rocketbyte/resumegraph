@@ -99,7 +99,7 @@
    * Every surface above it is a rounded card, and cards only read as cards
    * when the ground is a step down from them.
    */
-  --color-bg: oklch(0.982 0.003 255);
+  --color-bg: oklch(0.975 0.004 255);
   --color-surface: #ffffff;
   /* Layered container ramp — a panel on a panel steps up, never invents a color.
      One neutral grey scale: hover, muted and selected fills carry no tint. */
@@ -116,12 +116,14 @@
    * floor to meet, so nothing that bounds a control moves with this.
    */
   /* Softer than #138's #e6e6ea (#143): a line you notice only at an edge. */
-  --color-border: #ebebee;
+  /* The canvas's hairline (#153). */
+  --color-border: oklch(0.92 0.005 255);
   /* A hovered card's outline: a step past the hairline, well short of the
      control boundary (#138). */
   --color-border-hover: #dcdce1;
   --color-border-strong: var(--neutral-450);
-  --color-text: #18181b;
+  /* Slate, from the canvas (#153): a hint of the accent's hue. */
+  --color-text: oklch(0.25 0.015 255);
   /*
    * MEASURED against every ground the token actually lands on — not only
    * `--color-surface`, which is the lightest one there is.
@@ -153,7 +155,8 @@
    * does not clear 4.5:1, and it is deliberately NOT used for body text. See
    * the note above `--color-on-accent`.
    */
-  --color-text-muted: #52525b;
+  /* The canvas's muted slate (#153): 5.9:1 on surface, 5.4:1 on surface-2. */
+  --color-text-muted: oklch(0.5 0.015 255);
   --color-text-subtle: #71717a;
   /*
    * The LINK blue — 5.09:1 on surface, so accent-as-text passes.
@@ -184,15 +187,20 @@
    * hue toward cyan was tried and is worse: sRGB runs out of gamut there, so
    * every step toward azure forces chroma DOWN and returns a duller steel blue.
    */
-  --color-accent: oklch(0.545 0.195 258);
-  /* Its FILL blue — `--blue-500`'s brightness. Only ever a background. */
-  --color-accent-alt: oklch(0.6 0.195 258);
+  /*
+   * #153: the approved canvas's deeper, calmer blue replaces the bright one
+   * above. Darker means more contrast both ways — white on it and it on white
+   * are about 7:1 — so the trade described above no longer binds.
+   */
+  --color-accent: oklch(0.48 0.13 256);
+  /* Its FILL blue, a step lighter. Only ever a background. */
+  --color-accent-alt: oklch(0.55 0.14 256);
   /*
    * The pressed/hovered fill. Re-derived rather than carried over: the previous
    * value sat OUTSIDE sRGB at this hue, so it was silently clipped by the
    * browser and was not the colour it claimed to be. 7.01:1 under white.
    */
-  --color-accent-hover: oklch(0.47 0.175 258);
+  --color-accent-hover: oklch(0.4 0.12 256);
   --color-accent-weak: oklch(0.965 0.016 256);
   --color-accent-fixed: oklch(0.94 0.03 256);
   --color-on-accent-fixed: var(--blue-800);
@@ -205,7 +213,7 @@
    * change to the gradient's design and not to its hue.
    */
   --color-on-accent: #ffffff;
-  --color-focus-ring: oklch(0.6 0.195 258);
+  --color-focus-ring: oklch(0.58 0.14 256);
   --color-success: var(--green-500);
   --color-warning: var(--amber-500);
   /*
@@ -306,7 +314,7 @@
    * carrying the hue, so the text on it does not have to be the accent to read
    * as current — it has to be legible. 6.84:1 light, 9.50:1 dark.
    */
-  --color-accent-ink: oklch(0.45 0.12 256);
+  --color-accent-ink: oklch(0.4 0.12 256);
   /* Secondary text on one. 5.02:1 light, 6.57:1 dark — this one is used at
      11.5px, so it is the least forgiving pairing in the set. */
   --color-accent-ink-soft: oklch(0.52 0.06 256);
@@ -359,17 +367,17 @@
    * retuned to the "Resume editor design refresh" canvas. Both surfaces read
    * these tokens, so the two properties cannot drift into two typefaces.
    *
-   * Nunito, soft and warm (#143): rounded stroke ends make the interface feel
-   * unhurried, which suits a product whose job is to take the stress out of
-   * writing a resume. `--font-display` and `--font-sans` are the same family at
+   * Plus Jakarta Sans (#153), from the approved wizard canvas: a crisp,
+   * geometric face that reads as a professional tool, in place of #143's
+   * rounded Nunito. `--font-display` and `--font-sans` are the same family at
    * different weights. The marketing site sets its own stack in `site.css`.
    */
   --font-display:
-    'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    Helvetica, Arial, sans-serif;
+    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
   --font-sans:
-    'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    Helvetica, Arial, sans-serif;
+    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
   /*
    * For DOCUMENT typography — a resume's name block and section headings.
    * Deliberately separate from the interface family: a document that looks

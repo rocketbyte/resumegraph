@@ -15,7 +15,6 @@ import {
 import { DEFAULT_TEMPLATE_ID, type CareerProfile } from '@resumegraph/core';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { BrandMark } from '@/components/BrandMark';
 import {
   Dialog,
   DialogContent,
@@ -315,17 +314,15 @@ export default function TailorWizard({
               /* A page over the app: it travels the whole width, raised by a
                  deep shadow on its leading edge and marked with a slim line
                  of the brand's blue. */
-              className="fixed inset-y-0 right-0 left-0 z-50 flex flex-col overflow-hidden border-l-[3px] border-primary bg-ground shadow-[-24px_0_60px_-12px_rgb(15_23_42/0.35),-2px_0_8px_rgb(15_23_42/0.08)]"
+              className="fixed inset-y-0 right-0 left-0 z-50 flex flex-col overflow-hidden bg-ground shadow-[-24px_0_60px_-12px_rgb(15_23_42/0.35),-2px_0_8px_rgb(15_23_42/0.08)]"
               initial={{ x: '100%' }}
               animate={{ x: 0, transition: FRAME }}
               exit={{ x: '100%', transition: FRAME_OUT }}
             >
-              <header className="relative z-10 grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 border-b bg-card px-[max(1rem,env(safe-area-inset-left))] py-3 sm:px-6">
+              <header className="relative z-10 grid h-19 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-4 px-[max(1rem,env(safe-area-inset-left))] sm:px-10">
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="size-7 shrink-0">
-                    <BrandMark />
-                  </span>
-                  <span className="truncate font-heading font-semibold max-sm:sr-only">
+                  <DocumentMark />
+                  <span className="truncate text-[0.9375rem] font-bold max-sm:sr-only">
                     {m.app_name()}
                   </span>
                 </span>
@@ -465,16 +462,16 @@ export default function TailorWizard({
 function Progress({ n, name }: { n: number; name: string }) {
   return (
     <div className="flex w-[min(15rem,40vw)] flex-col items-center gap-2">
-      <p className="text-[0.8125rem] font-semibold whitespace-nowrap text-(--color-text-muted)">
-        <span className="text-(--color-text)">{name}</span>
+      <p className="text-[0.8125rem] leading-[1.125rem] font-semibold whitespace-nowrap text-(--color-text-muted)">
+        {name}
         <span aria-hidden="true"> · </span>
         {m.wiz_step_count({ index: n, total: TOTAL })}
       </p>
-      <ol className="flex w-full gap-1.5" aria-hidden="true">
+      <ol className="grid w-full grid-cols-4 gap-1" aria-hidden="true">
         {Array.from({ length: TOTAL }, (_, i) => (
           <li
             key={i}
-            className="relative h-1 flex-1 overflow-hidden rounded-full bg-(--color-surface-3)"
+            className="relative h-1 overflow-hidden rounded-full bg-(--color-border)"
           >
             <motion.span
               className="absolute inset-0 origin-left rounded-full bg-(--color-accent)"
@@ -486,6 +483,24 @@ function Progress({ n, name }: { n: number; name: string }) {
         ))}
       </ol>
     </div>
+  );
+}
+
+/** The product's mark as the wizard shows it: a page with three lines. */
+function DocumentMark() {
+  return (
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 28 28"
+      aria-hidden="true"
+      className="shrink-0 text-(--color-accent)"
+    >
+      <rect x="5" y="3" width="18" height="22" rx="3" fill="currentColor" />
+      <rect x="9" y="9" width="10" height="2" rx="1" fill="#fff" />
+      <rect x="9" y="13" width="10" height="2" rx="1" fill="#fff" />
+      <rect x="9" y="17" width="6" height="2" rx="1" fill="#fff" />
+    </svg>
   );
 }
 
