@@ -39,6 +39,10 @@ And two breaches of the rule that every failure reaches Sentry:
   `GET /templates`, which already catches and reports a rejected read, reports it and still answers
   with the catalog. The port's comment in `libs/core` says so.
 
+- `routes/runs.ts`, 1,250 lines holding the whole paid path, is split by concern under
+  `routes/runs/` — shared helpers, documents started blank or imported, the tailoring routes, the
+  writer stream, reads, and edits — registered on the same router in the same order.
+
 No endpoint, status or success body changes. The only visible difference is the `issues` array of a
 `400 invalid_request`, which now always lists `{ path, message }`. The web app and the extension do
 not read it.
@@ -53,6 +57,6 @@ not read it.
 
 - `apps/api/src/routes/*`, `apps/api/src/app.ts`, `composition.ts`, `adapters/anthropic-llm.ts`,
   `adapters/firestore-template-config-store.ts`, the `TemplateConfigStore` comment in `libs/core`;
-  new `routes/http.ts`, `usage-log.ts`, `runtime.ts`, `uploads.ts`, `metering/release.ts`.
+  new `routes/runs/*`, `routes/http.ts`, `usage-log.ts`, `runtime.ts`, `uploads.ts`, `metering/release.ts`.
 - No adapter changes owner. No data model, retention or PII change: the issues list never held input
   values (Zod 4 does not echo them), and still does not.
