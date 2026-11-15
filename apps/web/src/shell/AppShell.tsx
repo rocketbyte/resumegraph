@@ -119,6 +119,11 @@ const Calendar = lazy(() =>
     default: m.Calendar,
   })),
 );
+const Referral = lazy(() =>
+  import('../routes/Referral.js').then((m) => ({
+    default: m.Referral,
+  })),
+);
 
 export interface AppShellProps {
   /** Injectable for tests; defaults to the real fetch-backed account client. */
@@ -577,6 +582,7 @@ function ShellLayout({
                   the board, so it can be linked and Back closes it. */}
                     <Route path="/applications" element={<Applications />} />
                     <Route path="/calendar" element={<Calendar />} />
+                    <Route path="/referral" element={<Referral />} />
                     <Route
                       path="/applications/new"
                       element={<Applications />}
