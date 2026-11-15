@@ -1772,7 +1772,7 @@
   "ref_err_unknown": "No encontramos ese código. Revísalo e inténtalo de nuevo.",
   "ref_err_invalid": "Un código de referido tiene 8 letras y números.",
   "ref_enter_title": "¿Tienes un código de referido?",
-  "ref_enter_text": "Introdúcelo para obtener hasta un {percent} de descuento en tu primer pago. Un código por cuenta.",
+  "ref_enter_text": "Introdúcelo para obtener hasta un {percent} de descuento en tu primer pago.",
   "ref_enter_cta": "Aplicar",
   "ref_how_title": "Cómo funciona",
   "ref_how_share_title": "Comparte tu código",

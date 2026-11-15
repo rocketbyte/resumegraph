@@ -1772,7 +1772,7 @@
   "ref_err_unknown": "We couldn’t find that code. Check it and try again.",
   "ref_err_invalid": "A referral code has 8 letters and numbers.",
   "ref_enter_title": "Have a referral code?",
-  "ref_enter_text": "Enter it to get up to {percent} off your first payment. One code per account.",
+  "ref_enter_text": "Enter it to get up to {percent} off your first payment.",
   "ref_enter_cta": "Apply",
   "ref_how_title": "How it works",
   "ref_how_share_title": "Share your code",
