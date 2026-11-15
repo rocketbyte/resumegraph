@@ -235,7 +235,7 @@ export function Sidebar({
       >
         {/* The toggle sits with the brand, as the header's trailing control;
             collapsed, it stacks under the mark so the icon rail keeps it. */}
-        <SidebarHeader className="flex-row items-center gap-1 p-0 pb-3 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-start group-data-[collapsible=icon]:gap-3">
+        <SidebarHeader className="flex-row items-center gap-1 p-0 pb-7 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-start group-data-[collapsible=icon]:gap-3">
           <div className="flex min-w-0 items-center gap-[11px] px-[3px]">
             <span className="flex size-[38px] shrink-0 items-center justify-center">
               <BrandMark />
