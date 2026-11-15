@@ -79,6 +79,8 @@ export * from './lib/purchase.js';
 
 // The referral program: codes, the discount, commissions, the overview (#160).
 export * from './lib/referral.js';
+// Browsers validate without `new Function`, so a strict CSP stays quiet.
+export * from './lib/schema-runtime.js';
 
 // Resume/job intake contract.
 export * from './lib/intake.js';

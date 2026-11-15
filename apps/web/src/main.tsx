@@ -10,8 +10,19 @@ import { adoptUrlLocale, applyDocumentLanguage } from './i18n';
 import { installAnalyticsFilter } from './analytics';
 import './styles.css';
 import { themeController } from '@/lib/theme';
+import { validateWithoutEval } from '@resumegraph/core';
+import { installStaleDeployReload } from './app/staleDeploy';
 
 initTelemetry();
+
+/*
+ * Before anything is validated: zod's eval probe would file a CSP violation on
+ * every page load (the policy has no 'unsafe-eval', rightly).
+ */
+validateWithoutEval();
+
+// A tab open across a deploy loads the new build instead of failing a screen.
+installStaleDeployReload();
 
 // Before the (deferred) analytics tracker runs, so its first page view is
 // already cleaned of ids and private query parameters.

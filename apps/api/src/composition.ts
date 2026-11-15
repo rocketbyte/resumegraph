@@ -342,8 +342,17 @@ function buildDocumentRenderer():
     const message =
       '[export] CVGS_RENDER_URL is not set; PDF export will report itself ' +
       'unavailable. See apps/api/.env.deploy.example.';
-    console.error(message);
-    Sentry.captureMessage(message, 'error');
+    /*
+     * Reported where it is a misconfiguration: a deployed runtime. A local API
+     * has no renderer by design, and reported this on every start (Sentry
+     * RESUME-GRAPH-API-1D), which buried the one report that would matter.
+     */
+    if (process.env['K_SERVICE'] ?? process.env['FUNCTION_TARGET']) {
+      console.error(message);
+      Sentry.captureMessage(message, 'error');
+    } else {
+      console.warn(message);
+    }
     return undefined;
   }
   const assets = loadExportAssets();
