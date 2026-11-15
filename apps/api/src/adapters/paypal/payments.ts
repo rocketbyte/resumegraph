@@ -3,6 +3,9 @@ import {
   BRAND_NAME,
   CREDITS,
   creditsAmountCents,
+  discountedCents,
+  discountPercent,
+  type DiscountTier,
   planDetails,
   planTerms,
   PaymentDeclinedError,
@@ -135,17 +138,33 @@ function decodeOrderRef(
   return { uid, quantity };
 }
 
-/** Provider plan ids are keyed by plan AND term — each term is its own PayPal plan. */
-const planKey = (plan: PlanId, term: BillingTerm): string => `${plan}:${term}`;
+/**
+ * Provider plan ids are keyed by plan AND term — each term is its own PayPal
+ * plan. A referral plan (#160) adds the discount tier: the same plan and term
+ * with a first cycle at the full (`:referral`) or half (`:referral:half`)
+ * discount, so the reverse lookup reads `plan:term` from any of them.
+ */
+const planKey = (
+  plan: PlanId,
+  term: BillingTerm,
+  tier?: DiscountTier,
+): string =>
+  `${plan}:${term}${tier === 'full' ? ':referral' : tier === 'half' ? ':referral:half' : ''}`;
 
 export function createPayPalPayments(
   client: PayPalClient,
   planIds: Record<string, string | undefined>,
 ): PaymentPort {
-  function providerPlanId(plan: PlanId, term: BillingTerm): string {
-    const id = planIds[planKey(plan, term)];
+  function providerPlanId(
+    plan: PlanId,
+    term: BillingTerm,
+    tier?: DiscountTier,
+  ): string {
+    const id = planIds[planKey(plan, term, tier)];
     if (!id) {
-      throw new Error(`no provider plan configured for ${plan} ${term}`);
+      throw new Error(
+        `no provider plan configured for ${plan} ${term}${tier ? ` referral ${tier}` : ''}`,
+      );
     }
     return id;
   }
@@ -168,6 +187,7 @@ export function createPayPalPayments(
   async function assertPriceMatches(
     plan: PlanId,
     term: BillingTerm,
+    tier?: DiscountTier,
   ): Promise<void> {
     const catalog = planDetails(plan);
     /*
@@ -179,26 +199,46 @@ export function createPayPalPayments(
       planTerms(plan)?.[term]?.billed_cents ?? catalog.price_cents;
     const remote = await client.request<PayPalPlan>(
       'GET',
-      `/v1/billing/plans/${providerPlanId(plan, term)}`,
+      `/v1/billing/plans/${providerPlanId(plan, term, tier)}`,
     );
 
-    const regular = remote.billing_cycles?.find(
-      (c) => c.tenure_type === 'REGULAR',
-    );
-    const price = regular?.pricing_scheme?.fixed_price;
-    const cents = Math.round(Number(price?.value ?? 'NaN') * 100);
-    const currency = price?.currency_code ?? 'unknown';
-
-    if (
-      !Number.isFinite(cents) ||
-      cents !== expected ||
-      currency !== catalog.currency
-    ) {
-      throw new PriceMismatchError(
-        expected,
-        Number.isFinite(cents) ? cents : -1,
-        currency,
+    const check = (tenure: 'REGULAR' | 'TRIAL', cents: number): void => {
+      const cycle = remote.billing_cycles?.find(
+        (c) => c.tenure_type === tenure,
       );
+      const price = cycle?.pricing_scheme?.fixed_price;
+      const charged = Math.round(Number(price?.value ?? 'NaN') * 100);
+      const currency = price?.currency_code ?? 'unknown';
+      if (
+        !Number.isFinite(charged) ||
+        charged !== cents ||
+        currency !== catalog.currency
+      ) {
+        throw new PriceMismatchError(
+          cents,
+          Number.isFinite(charged) ? charged : -1,
+          currency,
+        );
+      }
+    };
+
+    check('REGULAR', expected);
+    /*
+     * A referral plan's first cycle is the discount (#160). Both prices are
+     * checked: a discounted first payment on a plan that then renews at the
+     * wrong price is the same failure this guard exists for.
+     */
+    if (tier) {
+      const first = discountedCents(expected, discountPercent(term, tier));
+      check('TRIAL', first);
+      const trial = remote.billing_cycles?.find(
+        (c) => c.tenure_type === 'TRIAL',
+      );
+      // Discounted once, not for every renewal: a trial of any other length
+      // charges a price nobody advertised.
+      if (trial?.total_cycles !== 1) {
+        throw new PriceMismatchError(first, -1, catalog.currency);
+      }
     }
   }
 
@@ -360,16 +400,23 @@ export function createPayPalPayments(
   }
 
   return {
+    offersReferralDiscount(item, tier) {
+      // An order carries its amount, so credits can always be discounted.
+      if (item.kind === 'credits') return true;
+      return Boolean(planIds[planKey(item.plan, item.term, tier)]);
+    },
+
     async createCheckout(request: CheckoutRequest): Promise<Checkout> {
+      const tier = request.referral_discount;
       if (request.item.kind === 'subscription') {
         const { plan, term } = request.item;
-        await assertPriceMatches(plan, term);
+        await assertPriceMatches(plan, term, tier);
 
         const created = await client.request<{ id: string; links: Link[] }>(
           'POST',
           '/v1/billing/subscriptions',
           {
-            plan_id: providerPlanId(plan, term),
+            plan_id: providerPlanId(plan, term, tier),
             // The uid, echoed back on every notification. This is what makes a
             // pending-checkout table unnecessary.
             custom_id: request.owner_id,
@@ -388,7 +435,7 @@ export function createPayPalPayments(
             },
           },
           {
-            'PayPal-Request-Id': `sub-${request.owner_id}-${plan}-${term}-${Date.now()}`,
+            'PayPal-Request-Id': `sub-${request.owner_id}-${plan}-${term}${tier ? `-ref-${tier}` : ''}-${Date.now()}`,
           },
         );
         return {
@@ -403,7 +450,10 @@ export function createPayPalPayments(
        * client is a discount waiting to be typed by hand.
        */
       const quantity = request.item.quantity;
-      const amountCents = creditsAmountCents(quantity);
+      const full = creditsAmountCents(quantity);
+      const amountCents = tier
+        ? discountedCents(full, discountPercent('credits', tier))
+        : full;
       const created = await client.request<{ id: string; links: Link[] }>(
         'POST',
         '/v2/checkout/orders',
@@ -825,6 +875,7 @@ export function createPayPalPayments(
 interface PayPalPlan {
   billing_cycles?: {
     tenure_type?: string;
+    total_cycles?: number;
     pricing_scheme?: {
       fixed_price?: { value?: string; currency_code?: string };
     };

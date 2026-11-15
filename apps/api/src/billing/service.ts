@@ -5,11 +5,13 @@ import {
   MANUAL_PROVIDER,
   planTerms,
   PriceMismatchError,
+  referralDiscount,
   type BillingTerm,
   type Checkout,
   type CheckoutItem,
   type PaymentEvent,
   type PaymentPort,
+  type ReferralStore,
   type Subscription,
   type SubscriptionStore,
   type UsageView,
@@ -51,10 +53,14 @@ export interface BillingServiceDeps {
   usageView: (uid: string) => Promise<UsageView>;
   returnUrl: string;
   cancelUrl: string;
+  /** The referral the buyer claimed, for its first-purchase discount (#160). */
+  referrals: Pick<ReferralStore, 'get'>;
+  now?: () => Date;
 }
 
 export function createBillingService(deps: BillingServiceDeps) {
   const { port, apply, subscriptions, usageView } = deps;
+  const now = deps.now ?? (() => new Date());
 
   /** A price guard refusal, with both figures so the operator sees which drifted. */
   async function guarded<T>(
@@ -142,12 +148,21 @@ export function createBillingService(deps: BillingServiceDeps) {
         }
       }
 
+      /*
+       * The referral discount is decided HERE, never asked for: a referred
+       * account that has not paid yet, within its window, on an item the
+       * provider can charge at the discount (#160).
+       */
+      const tier = referralDiscount(await deps.referrals.get(uid), now())?.tier;
+      const discounted = tier && port.offersReferralDiscount(item, tier);
+
       const started = await guarded(() =>
         port.createCheckout({
           owner_id: uid,
           item,
           return_url: deps.returnUrl,
           cancel_url: deps.cancelUrl,
+          ...(discounted && { referral_discount: tier }),
         }),
       );
       return started.ok ? { ok: true, checkout: started.value } : started;

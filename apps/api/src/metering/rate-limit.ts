@@ -26,7 +26,8 @@ export type RateLimitedWork =
   | 'data_export'
   | 'extension_token'
   | 'assessment_prepare'
-  | 'assessment_grade';
+  | 'assessment_grade'
+  | 'referral_claim';
 
 const HOUR = 3600;
 
@@ -47,6 +48,8 @@ const DEFAULT_LIMITS: Record<RateLimitedWork, number> = {
   assessment_prepare: 60,
   // A dozen tests an hour is a keen candidate; grading is the costlier call.
   assessment_grade: 30,
+  // Entering a referral code: one is normal, a few typos fine, guessing noise (#160).
+  referral_claim: 20,
 };
 
 const ENV: Record<RateLimitedWork, string> = {
@@ -58,6 +61,7 @@ const ENV: Record<RateLimitedWork, string> = {
   extension_token: 'CVGS_LIMIT_EXTENSION_TOKEN_PER_HOUR',
   assessment_prepare: 'CVGS_LIMIT_ASSESSMENT_PREPARE_PER_HOUR',
   assessment_grade: 'CVGS_LIMIT_ASSESSMENT_GRADE_PER_HOUR',
+  referral_claim: 'CVGS_LIMIT_REFERRAL_CLAIM_PER_HOUR',
 };
 
 function limitFor(work: RateLimitedWork): number {

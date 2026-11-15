@@ -18,6 +18,7 @@ import {
 } from 'react-router-dom';
 import {
   UnauthorizedError,
+  type ReferralInvite as ReferralDiscountInvite,
   type UpdateProfileRequest,
   type UserProfile,
 } from '@resumegraph/core';
@@ -25,11 +26,13 @@ import {
   createAccountClient,
   createApplicationClient,
   createBillingClient,
+  createReferralClient,
   createShareClient,
   type AccountClient,
   type ApplicationClient,
   type BillingClient,
   type CoverLetterClient,
+  type ReferralClient,
   type ShareClient,
   type ResumeClient,
 } from '../api.js';
@@ -124,6 +127,11 @@ const Referral = lazy(() =>
     default: m.Referral,
   })),
 );
+const ReferralInvite = lazy(() =>
+  import('../routes/ReferralInvite.js').then((m) => ({
+    default: m.ReferralInvite,
+  })),
+);
 
 export interface AppShellProps {
   /** Injectable for tests; defaults to the real fetch-backed account client. */
@@ -140,6 +148,8 @@ export interface AppShellProps {
   shareClient?: ShareClient;
   /** Injectable for tests; skills assessments and their scores (#146). */
   assessmentsClient?: AssessmentsClient;
+  /** Injectable for tests; the referral program (#160). */
+  referralClient?: ReferralClient;
   /** Called when an owner-scoped request returns 401 (session expired). */
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
@@ -257,6 +267,7 @@ function ShellLayout({
   resumeClient,
   coverClient,
   assessmentsClient,
+  referralClient,
   onUnauthorized,
   signOut,
   reauthenticate = realReauthenticate,
@@ -294,6 +305,28 @@ function ShellLayout({
     () => assessmentsClient ?? createAssessmentsClient(),
     [assessmentsClient],
   );
+  const referrals = useMemo(
+    () => referralClient ?? createReferralClient(),
+    [referralClient],
+  );
+  /*
+   * The buyer's referral discount, read when checkout opens so the summary
+   * shows it on exactly what the server will discount (#160). Unknown or
+   * failed reads show none; the server still applies it.
+   */
+  const onCheckout = location.pathname === '/checkout';
+  const [invite, setInvite] = useState<ReferralDiscountInvite | null>(null);
+  useEffect(() => {
+    if (!onCheckout) return;
+    let alive = true;
+    referrals
+      .overview()
+      .then((o) => alive && setInvite(o.invited))
+      .catch(() => alive && setInvite(null));
+    return () => {
+      alive = false;
+    };
+  }, [onCheckout, referrals]);
   /*
    * The node a screen's own actions are portalled into. State rather than a
    * ref, because a portal target has to make React re-render once the node
@@ -490,6 +523,7 @@ function ShellLayout({
           return applied;
         }}
         onBack={() => navigate(-1)}
+        invite={invite}
       />
     );
   }
@@ -582,7 +616,15 @@ function ShellLayout({
                   the board, so it can be linked and Back closes it. */}
                     <Route path="/applications" element={<Applications />} />
                     <Route path="/calendar" element={<Calendar />} />
-                    <Route path="/referral" element={<Referral />} />
+                    <Route
+                      path="/referral"
+                      element={<Referral client={referrals} />}
+                    />
+                    {/* A shared referral link (#160): claimed once signed in. */}
+                    <Route
+                      path="/invite/:code"
+                      element={<ReferralInvite client={referrals} />}
+                    />
                     <Route
                       path="/applications/new"
                       element={<Applications />}

@@ -259,6 +259,113 @@ describe('checkout', () => {
   });
 });
 
+describe('the referral discount (#160)', () => {
+  const REFERRAL_IDS = {
+    ...PLAN_IDS,
+    'pro:monthly:referral': 'P-PRO-M-REF',
+    'pro:monthly:referral:half': 'P-PRO-M-REF-HALF',
+  };
+  /** $29.95 a month, the first month at $23.96 (20% off) or $26.95 (10%). */
+  const referralPlan = (trial: string) => ({
+    billing_cycles: [
+      {
+        tenure_type: 'TRIAL',
+        total_cycles: 1,
+        pricing_scheme: { fixed_price: { value: trial, currency_code: 'USD' } },
+      },
+      {
+        tenure_type: 'REGULAR',
+        total_cycles: 0,
+        pricing_scheme: {
+          fixed_price: { value: '29.95', currency_code: 'USD' },
+        },
+      },
+    ],
+  });
+  const request = {
+    owner_id: 'uid-1',
+    return_url: 'https://app.test/billing/return',
+    cancel_url: 'https://app.test/settings',
+    referral_discount: 'full' as const,
+  };
+
+  it('charges the discounted credit total and subscribes to the plan for the tier', async () => {
+    const client = fakeClient({
+      'POST /v2/checkout/orders': {
+        id: 'ORDER-2',
+        links: [{ rel: 'payer-action', href: 'https://paypal.test/pay' }],
+      },
+      'GET /v1/billing/plans/P-PRO-M-REF': referralPlan('23.96'),
+      'GET /v1/billing/plans/P-PRO-M-REF-HALF': referralPlan('26.95'),
+      'POST /v1/billing/subscriptions': {
+        id: 'I-REF',
+        links: [{ rel: 'approve', href: 'https://paypal.test/approve' }],
+      },
+    });
+    const port = createPayPalPayments(client, REFERRAL_IDS);
+
+    await port.createCheckout({
+      ...request,
+      item: { kind: 'credits', quantity: 50 },
+    });
+    const total = () =>
+      (
+        client.calls.at(-1)?.body as {
+          purchase_units: { amount: { value: string } }[];
+        }
+      ).purchase_units[0].amount.value;
+    // $30.00 less 15%.
+    expect(total()).toBe('25.50');
+    await port.createCheckout({
+      ...request,
+      referral_discount: 'half',
+      item: { kind: 'credits', quantity: 50 },
+    });
+    // $30.00 less 7.5%.
+    expect(total()).toBe('27.75');
+
+    await port.createCheckout({
+      ...request,
+      item: { kind: 'subscription', plan: 'pro', term: 'monthly' },
+    });
+    expect(client.calls.at(-1)?.body).toMatchObject({
+      plan_id: 'P-PRO-M-REF',
+    });
+    await port.createCheckout({
+      ...request,
+      referral_discount: 'half',
+      item: { kind: 'subscription', plan: 'pro', term: 'monthly' },
+    });
+    expect(client.calls.at(-1)?.body).toMatchObject({
+      plan_id: 'P-PRO-M-REF-HALF',
+    });
+    // Offered only where a referral plan is configured for that tier.
+    expect(
+      port.offersReferralDiscount(
+        { kind: 'subscription', plan: 'pro', term: 'quarterly' },
+        'full',
+      ),
+    ).toBe(false);
+  });
+
+  it('refuses a referral plan whose first cycle is not the discounted price', async () => {
+    const client = fakeClient({
+      'GET /v1/billing/plans/P-PRO-M-REF': referralPlan('19.95'),
+    });
+    const port = createPayPalPayments(client, REFERRAL_IDS);
+
+    await expect(
+      port.createCheckout({
+        ...request,
+        item: { kind: 'subscription', plan: 'pro', term: 'monthly' },
+      }),
+    ).rejects.toBeInstanceOf(PriceMismatchError);
+    expect(
+      client.calls.some((c) => c.path === '/v1/billing/subscriptions'),
+    ).toBe(false);
+  });
+});
+
 describe('webhook translation', () => {
   const headers = {
     'paypal-auth-algo': 'SHA256withRSA',

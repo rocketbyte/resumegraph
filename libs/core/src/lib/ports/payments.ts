@@ -1,4 +1,5 @@
 import type { BillingTerm, PlanId, SubscriptionStatus } from '../plans.js';
+import type { DiscountTier } from '../referral.js';
 
 /**
  * The payment provider, as the domain sees it.
@@ -37,6 +38,14 @@ export interface CheckoutRequest {
   /** Where the provider returns the buyer after approval, and after they cancel. */
   return_url: string;
   cancel_url: string;
+  /**
+   * The buyer is a referred account owed the referral discount on this, its
+   * first payment after entering a code (#160), at this tier. A tier, never a
+   * percentage or an amount: the adapter takes the figure from `REFERRAL` and
+   * the catalog, so there is no number here for anyone to choose. Set only by
+   * the server, only when `offersReferralDiscount(item, tier)` holds.
+   */
+  referral_discount?: DiscountTier;
 }
 
 /**
@@ -180,6 +189,13 @@ export type PaymentEvent =
     });
 
 export interface PaymentPort {
+  /**
+   * Whether a checkout of `item` can be charged at the referral discount (#160).
+   * False where the provider has no discounted plan configured for it — then
+   * the item is sold at its normal price and no surface promises otherwise.
+   */
+  offersReferralDiscount(item: CheckoutItem, tier: DiscountTier): boolean;
+
   /**
    * Start a checkout. Implementations MUST verify that the provider will charge
    * the catalog's price and refuse otherwise — a page advertising one amount

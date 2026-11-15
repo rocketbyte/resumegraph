@@ -15,6 +15,7 @@ import { buildDeps, type PaymentStack } from '../composition.js';
 import {
   createInMemoryPaymentState,
   createInMemoryPurchaseStore,
+  createInMemoryReferralStore,
   createInMemorySubscriptionStore,
   createInMemoryUsageCounters,
 } from '../dev/memory.js';
@@ -68,6 +69,7 @@ function build(
   );
 
   const fullPort: PaymentPort = {
+    offersReferralDiscount: () => false,
     async createCheckout(): Promise<Checkout> {
       throw new Error('not stubbed');
     },
@@ -109,6 +111,7 @@ function build(
       routing,
       subscriptionStore,
       purchaseStore,
+      referralStore: createInMemoryReferralStore(),
       payments,
       meter: createMeter(counters, subscriptionStore),
       usageView: makeUsageView(counters, subscriptionStore),

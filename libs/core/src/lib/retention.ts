@@ -298,6 +298,36 @@ export const DATA_INVENTORY = [
     ttl_field: 'expires_ttl',
   },
   {
+    store: 'referral_codes',
+    medium: 'firestore',
+    holds: 'A member’s referral code, when it expires and how many used it.',
+    category: 'operational',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'referrals',
+    medium: 'firestore',
+    holds:
+      'Which code an account entered, whose it was, and when it first paid. Ids and dates only.',
+    category: 'operational',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'commissions',
+    medium: 'firestore',
+    holds:
+      'Referral commissions: the two account ids, the amount paid, the rate, the commission and its dates.',
+    category: 'financial',
+    basis: 'legal_obligation',
+    retention: { kind: 'legal_hold', years: FINANCIAL_RECORD_RETENTION_YEARS },
+    on_account_deletion: 'legal_hold',
+    ttl_field: 'expires_ttl',
+  },
+  {
     store: 'account_deletions',
     medium: 'firestore',
     holds:
