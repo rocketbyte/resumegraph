@@ -2,7 +2,8 @@
 
 ## Why
 
-The menu stacked three uppercase section headings over six links and put the job search first,
+The menu stacked three uppercase section headings and two dividers over six links, named the resume
+library "Documents" beside "Cover letters", and put the job search first,
 though the app opens on Documents. Resume and job-search tools draw their menus as a short flat
 list: Kickresume keeps resumes and cover letters under one "My Documents" entry, Huntr hangs
 documents off its job tracker, and Teal gives one entry per tool. A referral program is planned.
@@ -10,13 +11,15 @@ Its entry point and page come first, so the program has a place before it has it
 
 ## What Changes
 
-- **Four entries, no section headings:**
-  - **Documents** opens into Resumes and Cover letters.
-  - **Job search** opens into Applications and Calendar.
-  - **Career profile** and **Assessments** stay plain links.
-- **Parents:** open by default; the reader can close one, and that is remembered on the device. A
-  closed parent highlights in place of its current page.
-- **Collapsed rail:** no room for sub-menus, so all six destinations show as icons.
+- **Three groups, Documents first, every row a link:**
+  - **Documents**: Resumes and Cover letters.
+  - **Job search**: Applications and Calendar.
+  - **Your career**: Career profile and Assessments.
+- **Group headings are quiet labels**, sentence case rather than uppercase, with no dividers.
+  They are not buttons: six destinations need no disclosure, a heading that only toggles reads
+  as a page that does not open, and an always-open menu keeps every destination one click away
+  with no state to remember.
+- **Collapsed rail:** the headings fade but keep their space, so the six icons stay grouped.
 - **Referral:** a row at the foot of the menu, just above the plan and the account, opening
   `/referral`. The page explains the program and says codes are coming soon. Nothing is
   generated, stored or charged yet.

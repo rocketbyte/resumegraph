@@ -1,11 +1,8 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  IconBriefcase,
   IconCalendar,
   IconChecklist,
-  IconChevronDown,
-  IconFiles,
   IconFileText,
   IconGift,
   IconLayoutKanban,
@@ -23,13 +20,11 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar';
 import { AccountMenu } from './AccountMenu.js';
@@ -83,31 +78,26 @@ const ROW =
 export const displayName = (email: string | undefined): string =>
   profileDisplayName({ email });
 
-interface NavParent {
+interface NavGroup {
   id: string;
   label: string;
-  icon: TablerIcon;
-  children: NavItem[];
+  items: NavItem[];
 }
 
-type NavEntry = NavItem | NavParent;
-
-const isParent = (entry: NavEntry): entry is NavParent => 'children' in entry;
-
 /*
- * Four entries and no section headings (#159), the way resume and job-search
- * tools draw it: what you make (Documents: resumes and cover letters), the
- * search you send it out for (Job search: applications and the calendar),
- * then what all of it is drawn from: the profile, and the tests of its
- * skills. Documents first, where the app opens.
+ * Three labelled groups (#159), Documents first, where the app opens: what
+ * you make (resumes and cover letters), the search you send it out for
+ * (applications and the calendar), then what all of it is drawn from (the
+ * profile, and the tests of its skills). Every row is a link and every group
+ * is always open: six destinations need no disclosure, and a heading that
+ * only toggles would read as a page that does not open.
  */
-function entries(attention = 0): NavEntry[] {
+function groups(attention = 0): NavGroup[] {
   return [
     {
       id: 'documents',
       label: m.nav_documents(),
-      icon: IconFiles,
-      children: [
+      items: [
         {
           to: '/resumes',
           label: m.nav_resumes(),
@@ -126,8 +116,7 @@ function entries(attention = 0): NavEntry[] {
     {
       id: 'job-search',
       label: m.nav_group_job_search(),
-      icon: IconBriefcase,
-      children: [
+      items: [
         {
           to: '/applications',
           label: m.nav_applications(),
@@ -144,16 +133,22 @@ function entries(attention = 0): NavEntry[] {
       ],
     },
     {
-      to: GLOBAL_RESUME_PATH,
-      label: m.nav_career_profile(),
-      icon: IconUser,
-      owns: (p) => p.startsWith(GLOBAL_RESUME_PATH),
-    },
-    {
-      to: '/assessments',
-      label: m.nav_assessments(),
-      icon: IconChecklist,
-      owns: (p) => p.startsWith('/assessments'),
+      id: 'career',
+      label: m.nav_group_career(),
+      items: [
+        {
+          to: GLOBAL_RESUME_PATH,
+          label: m.nav_career_profile(),
+          icon: IconUser,
+          owns: (p) => p.startsWith(GLOBAL_RESUME_PATH),
+        },
+        {
+          to: '/assessments',
+          label: m.nav_assessments(),
+          icon: IconChecklist,
+          owns: (p) => p.startsWith('/assessments'),
+        },
+      ],
     },
   ];
 }
@@ -165,20 +160,13 @@ const referral = (): NavItem => ({
   owns: (p) => p.startsWith(REFERRAL_PATH),
 });
 
-/* A sub-item's row: text only, on the parent's guide line. */
-const SUB_ROW =
-  'h-8 rounded-(--radius-md) px-3 text-sm font-medium text-(--color-text-muted) hover:bg-(--color-hover-tint) hover:text-(--color-text) data-active:bg-(--color-selected) data-active:font-semibold data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected)';
-
-const OPEN_KEY = 'cvgs.nav.open';
-
-/* Which parents are open: all of them until the reader closes one. */
-function readOpen(): Record<string, boolean> {
-  try {
-    return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}');
-  } catch {
-    return {};
-  }
-}
+/*
+ * A group's heading: sentence case and quiet, so it names the group without
+ * competing with the rows. On the icon rail it keeps its height, invisible,
+ * so the groups stay apart and the icons do not jump as the rail folds.
+ */
+const GROUP_LABEL =
+  'mb-1 h-6 px-3 text-xs font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:mt-0';
 
 /** Primary navigation: an icon rail when collapsed, a sheet on a phone. */
 export function Sidebar({
@@ -191,27 +179,13 @@ export function Sidebar({
   const { pathname } = useLocation();
   const { collapsed } = useSidebarCollapse();
   const attention = useAttentionCount();
-  const { setOpenMobile, isMobile } = useSidebar();
+  const { setOpenMobile } = useSidebar();
   const idBase = useId();
   const navigate = () => {
     setOpenMobile(false);
     onNavigate();
   };
-  /* The icon rail has no room for a sub-menu: every destination is an icon. */
-  const rail = collapsed && !isMobile;
-  const [open, setOpen] = useState(readOpen);
-  const toggle = (id: string) =>
-    setOpen((was) => {
-      const next = { ...was, [id]: was[id] === false };
-      try {
-        localStorage.setItem(OPEN_KEY, JSON.stringify(next));
-      } catch {
-        /* Remembered where it can be; open by default where it cannot. */
-      }
-      return next;
-    });
-
-  /* One destination's row: a top-level entry, a rail icon, or Referral. */
+  /* One destination's row, in a group or as Referral. */
   const row = (item: NavItem) => (
     <SidebarMenuItem key={item.to}>
       <SidebarMenuButton
@@ -247,8 +221,8 @@ export function Sidebar({
   return (
     // The rail as the product has always drawn it: a surface card inset from
     // the page by the app frame, the brand at the top, the one action as a
-    // pill, the destinations in three labelled groups, the plan and the person
-    // as one card at the foot.
+    // pill, the destinations in three labelled groups, then Referral, and the
+    // plan and the person as one card at the foot.
     <SidebarRoot
       variant="floating"
       collapsible="icon"
@@ -278,85 +252,23 @@ export function Sidebar({
           <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:text-(--color-text) md:inline-flex group-data-[collapsible=icon]:ml-[6px]" />
         </SidebarHeader>
 
-        <SidebarContent className="gap-0">
-          <SidebarGroup className="px-0 pt-2 pb-0">
-            <SidebarMenu className="gap-0.5">
-              {entries(attention)
-                .flatMap((entry) =>
-                  isParent(entry) && rail ? entry.children : [entry],
-                )
-                .map((entry) => {
-                  if (!isParent(entry)) return row(entry);
-                  const isOpen = open[entry.id] !== false;
-                  const holdsCurrent = entry.children.some((c) =>
-                    c.owns(pathname),
-                  );
-                  const subId = `${idBase}-${entry.id}`;
-                  return (
-                    <SidebarMenuItem key={entry.id}>
-                      {/* Closed, the parent stands in for its current page. */}
-                      <SidebarMenuButton
-                        isActive={!isOpen && holdsCurrent}
-                        className={ROW}
-                        aria-expanded={isOpen}
-                        aria-controls={subId}
-                        onClick={() => toggle(entry.id)}
-                      >
-                        <entry.icon />
-                        <span data-nav-label="" className={RAIL_FADE}>
-                          {entry.label}
-                        </span>
-                        <IconChevronDown
-                          aria-hidden="true"
-                          className={cn(
-                            'ms-auto size-4! text-(--color-text-subtle) transition-transform duration-(--dur-base)',
-                            !isOpen && '-rotate-90',
-                          )}
-                        />
-                      </SidebarMenuButton>
-                      {isOpen && (
-                        <SidebarMenuSub
-                          id={subId}
-                          className="mx-0 ms-[21px] mt-0.5 gap-0.5 border-(--color-border) py-0 ps-2.5 pe-0"
-                        >
-                          {entry.children.map((child) => (
-                            <SidebarMenuSubItem key={child.to}>
-                              <SidebarMenuSubButton
-                                isActive={child.owns(pathname)}
-                                className={SUB_ROW}
-                                render={
-                                  <Link
-                                    to={child.to}
-                                    onClick={(event) => {
-                                      if (event.detail > 0)
-                                        event.currentTarget.blur();
-                                      navigate();
-                                    }}
-                                    aria-label={
-                                      child.count
-                                        ? m.nav_with_count({
-                                            label: child.label,
-                                            count: child.count,
-                                          })
-                                        : child.label
-                                    }
-                                    aria-current={
-                                      child.owns(pathname) ? 'page' : undefined
-                                    }
-                                  />
-                                }
-                              >
-                                <span>{child.label}</span>
-                              </SidebarMenuSubButton>
-                            </SidebarMenuSubItem>
-                          ))}
-                        </SidebarMenuSub>
-                      )}
-                    </SidebarMenuItem>
-                  );
-                })}
-            </SidebarMenu>
-          </SidebarGroup>
+        <SidebarContent className="gap-4 pt-1">
+          {groups(attention).map((group) => {
+            const headingId = `${idBase}-${group.id}`;
+            return (
+              <SidebarGroup key={group.id} className="p-0">
+                <SidebarGroupLabel
+                  id={headingId}
+                  className={cn(GROUP_LABEL, RAIL_FADE)}
+                >
+                  {group.label}
+                </SidebarGroupLabel>
+                <SidebarMenu aria-labelledby={headingId} className="gap-0.5">
+                  {group.items.map(row)}
+                </SidebarMenu>
+              </SidebarGroup>
+            );
+          })}
         </SidebarContent>
 
         {/* Referral (#159): apart from the work, just above the plan and the
