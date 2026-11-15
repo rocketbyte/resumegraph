@@ -12,3 +12,17 @@ export function shotPath(name: string, lang: string): string {
   const v = SHOT_VERSIONS[name];
   return `/media/shot-${name}${v ? `-v${v}` : ''}-${lang}.webp`;
 }
+
+/**
+ * The gallery's template pages, photographed by `tools/template-previews`
+ * (`--site`). One version for the whole set, because the generator re-renders
+ * every template at once after a resumekit upgrade: bump it when you do.
+ */
+export const TEMPLATE_IMAGES_VERSION = 1;
+
+/** The image's own size: US Letter, photographed 640 pixels wide. */
+export const TEMPLATE_IMAGE_SIZE = { width: 640, height: 828 } as const;
+
+export function templateImagePath(id: string, lang: string): string {
+  return `/media/templates/${id}-${lang}-v${TEMPLATE_IMAGES_VERSION}.webp`;
+}

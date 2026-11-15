@@ -224,6 +224,54 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       },
     ],
   },
+  ivy: {
+    name: 'Daniel Whitaker',
+    role: 'Corporate Attorney',
+    contact: 'd.whitaker@example.com · (212) 555-0147 · New York, NY',
+    summary:
+      'Corporate attorney advising growth companies on financings, M&A and commercial contracts.',
+    experience: [
+      {
+        title: 'Senior Associate',
+        org: 'Hale & Morrow LLP',
+        dates: '2020-09 — Present',
+        bullets: [
+          'Led diligence on 12 acquisitions worth $900M combined.',
+          "Drafted the firm's SaaS contract playbook.",
+        ],
+      },
+      {
+        title: 'Associate',
+        org: 'Brennan Carter LLP',
+        dates: '2017-09 — 2020-08',
+        bullets: ['Closed 30+ venture financings for early-stage clients.'],
+      },
+      {
+        title: 'Law Clerk',
+        org: 'NY Court of Appeals',
+        dates: '2016-08 — 2017-08',
+        bullets: ['Drafted bench memoranda on commercial disputes.'],
+      },
+    ],
+    education: [
+      { degree: 'J.D.', school: 'Columbia Law School', dates: '2013 — 2016' },
+    ],
+    skills: [
+      { group: 'Practice', items: 'M&A · Venture financing · Contracts' },
+      { group: 'Industries', items: 'SaaS · Fintech · Health' },
+      { group: 'Languages', items: 'English · French' },
+    ],
+    links: [{ label: 'linkedin.com/in/dwhitaker', url: 'https://example.com' }],
+    certifications: ['New York Bar (2016)'],
+    custom: [
+      {
+        heading: 'Pro bono',
+        entries: [
+          { title: 'Small-business legal clinic', detail: '2018 — present' },
+        ],
+      },
+    ],
+  },
   cobalt: {
     name: 'Tomás Herrera',
     role: 'Mechanical Engineer · Product',
@@ -281,54 +329,6 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
             title: 'US 11,482,904 — Enclosure latch assembly',
             detail: 'Co-inventor, granted 2022',
           },
-        ],
-      },
-    ],
-  },
-  ivy: {
-    name: 'Daniel Whitaker',
-    role: 'Corporate Attorney',
-    contact: 'd.whitaker@example.com · (212) 555-0147 · New York, NY',
-    summary:
-      'Corporate attorney advising growth companies on financings, M&A and commercial contracts.',
-    experience: [
-      {
-        title: 'Senior Associate',
-        org: 'Hale & Morrow LLP',
-        dates: '2020-09 — Present',
-        bullets: [
-          'Led diligence on 12 acquisitions worth $900M combined.',
-          "Drafted the firm's SaaS contract playbook.",
-        ],
-      },
-      {
-        title: 'Associate',
-        org: 'Brennan Carter LLP',
-        dates: '2017-09 — 2020-08',
-        bullets: ['Closed 30+ venture financings for early-stage clients.'],
-      },
-      {
-        title: 'Law Clerk',
-        org: 'NY Court of Appeals',
-        dates: '2016-08 — 2017-08',
-        bullets: ['Drafted bench memoranda on commercial disputes.'],
-      },
-    ],
-    education: [
-      { degree: 'J.D.', school: 'Columbia Law School', dates: '2013 — 2016' },
-    ],
-    skills: [
-      { group: 'Practice', items: 'M&A · Venture financing · Contracts' },
-      { group: 'Industries', items: 'SaaS · Fintech · Health' },
-      { group: 'Languages', items: 'English · French' },
-    ],
-    links: [{ label: 'linkedin.com/in/dwhitaker', url: 'https://example.com' }],
-    certifications: ['New York Bar (2016)'],
-    custom: [
-      {
-        heading: 'Pro bono',
-        entries: [
-          { title: 'Small-business legal clinic', detail: '2018 — present' },
         ],
       },
     ],
@@ -483,52 +483,6 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       },
     ],
   },
-  modern: {
-    name: 'Ethan Park',
-    role: 'Account Executive',
-    contact: 'ethan.park@example.com · (415) 555-0126 · San Francisco, CA',
-    summary:
-      'Account executive closing mid-market deals with a consultative, data-led approach.',
-    experience: [
-      {
-        title: 'Senior Account Executive',
-        org: 'Brightpath Analytics',
-        dates: '2021-03 — Present',
-        bullets: [
-          'Closed $3.2M in new ARR, 128% of quota.',
-          'Shortened the sales cycle from 74 to 51 days.',
-        ],
-      },
-      {
-        title: 'Account Executive',
-        org: 'Nimbus CRM',
-        dates: '2018-08 — 2021-02',
-        bullets: ['Won 42 new logos in two years.'],
-      },
-      {
-        title: 'Sales Development Rep',
-        org: 'Quarry Tools',
-        dates: '2016-07 — 2018-07',
-        bullets: ['Booked 300+ qualified meetings.'],
-      },
-    ],
-    education: [
-      { degree: 'BA, Economics', school: 'UC Davis', dates: '2012 — 2016' },
-    ],
-    skills: [
-      { group: 'Sales', items: 'MEDDICC · Negotiation · Forecasting' },
-      { group: 'Tools', items: 'Salesforce · Gong · Outreach' },
-      { group: 'Markets', items: 'Mid-market · SaaS' },
-    ],
-    links: [{ label: 'linkedin.com/in/ethanpark', url: 'https://example.com' }],
-    certifications: ['MEDDICC Certified (2022)'],
-    custom: [
-      {
-        heading: 'Awards',
-        entries: [{ title: "President's Club", detail: '2022 and 2023' }],
-      },
-    ],
-  },
   stylish: {
     name: 'Leah Kim',
     role: 'UX Designer',
@@ -576,6 +530,52 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       {
         heading: 'Mentoring',
         entries: [{ title: 'ADPList mentor', detail: '2021 — present' }],
+      },
+    ],
+  },
+  modern: {
+    name: 'Ethan Park',
+    role: 'Account Executive',
+    contact: 'ethan.park@example.com · (415) 555-0126 · San Francisco, CA',
+    summary:
+      'Account executive closing mid-market deals with a consultative, data-led approach.',
+    experience: [
+      {
+        title: 'Senior Account Executive',
+        org: 'Brightpath Analytics',
+        dates: '2021-03 — Present',
+        bullets: [
+          'Closed $3.2M in new ARR, 128% of quota.',
+          'Shortened the sales cycle from 74 to 51 days.',
+        ],
+      },
+      {
+        title: 'Account Executive',
+        org: 'Nimbus CRM',
+        dates: '2018-08 — 2021-02',
+        bullets: ['Won 42 new logos in two years.'],
+      },
+      {
+        title: 'Sales Development Rep',
+        org: 'Quarry Tools',
+        dates: '2016-07 — 2018-07',
+        bullets: ['Booked 300+ qualified meetings.'],
+      },
+    ],
+    education: [
+      { degree: 'BA, Economics', school: 'UC Davis', dates: '2012 — 2016' },
+    ],
+    skills: [
+      { group: 'Sales', items: 'MEDDICC · Negotiation · Forecasting' },
+      { group: 'Tools', items: 'Salesforce · Gong · Outreach' },
+      { group: 'Markets', items: 'Mid-market · SaaS' },
+    ],
+    links: [{ label: 'linkedin.com/in/ethanpark', url: 'https://example.com' }],
+    certifications: ['MEDDICC Certified (2022)'],
+    custom: [
+      {
+        heading: 'Awards',
+        entries: [{ title: "President's Club", detail: '2022 and 2023' }],
       },
     ],
   },
@@ -681,106 +681,6 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       },
     ],
   },
-  'double-column': {
-    name: 'Rachel Moore',
-    role: 'High School Science Teacher',
-    contact: 'rachel.moore@example.com · (303) 555-0145 · Denver, CO',
-    summary:
-      'Science teacher who makes chemistry hands-on and helps every student pass.',
-    experience: [
-      {
-        title: 'Science Teacher',
-        org: 'Lincoln High School',
-        dates: '2019-08 — Present',
-        bullets: [
-          'Raised the AP Chemistry pass rate from 58% to 81%.',
-          'Started a robotics club of 35 students.',
-        ],
-      },
-      {
-        title: 'Science Teacher',
-        org: 'Aurora Middle School',
-        dates: '2016-08 — 2019-06',
-        bullets: ['Built a lab curriculum adopted district-wide.'],
-      },
-      {
-        title: 'Student Teacher',
-        org: 'Denver Public Schools',
-        dates: '2015-08 — 2016-05',
-        bullets: ['Taught 5 biology sections.'],
-      },
-    ],
-    education: [
-      {
-        degree: 'MA, Education',
-        school: 'University of Colorado',
-        dates: '2014 — 2016',
-      },
-    ],
-    skills: [
-      { group: 'Teaching', items: 'Chemistry · Biology · AP' },
-      { group: 'Classroom', items: 'Differentiation · Assessment' },
-      { group: 'Tools', items: 'Google Classroom · PhET' },
-    ],
-    links: [{ label: 'linkedin.com/in/rmoore', url: 'https://example.com' }],
-    certifications: ['Colorado Teaching License (2016)'],
-    custom: [
-      {
-        heading: 'Awards',
-        entries: [{ title: 'District Teacher of the Year', detail: '2023' }],
-      },
-    ],
-  },
-  'double-column-logos': {
-    name: 'Samuel Ortiz',
-    role: 'Clinical Pharmacist',
-    contact: 'samuel.ortiz@example.com · (602) 555-0187 · Phoenix, AZ',
-    summary:
-      'Clinical pharmacist improving medication safety across inpatient units.',
-    experience: [
-      {
-        title: 'Clinical Pharmacist',
-        org: 'Desert Valley Hospital',
-        dates: '2020-07 — Present',
-        bullets: [
-          'Cut adverse drug events 30% with a new review protocol.',
-          'Led antibiotic stewardship for 3 units.',
-        ],
-      },
-      {
-        title: 'Staff Pharmacist',
-        org: 'Canyon Health',
-        dates: '2017-07 — 2020-06',
-        bullets: ['Verified 400+ orders per shift.'],
-      },
-      {
-        title: 'Pharmacy Resident',
-        org: 'Mesa Medical Center',
-        dates: '2016-07 — 2017-06',
-        bullets: ['Rotated through ICU, oncology and ED.'],
-      },
-    ],
-    education: [
-      {
-        degree: 'PharmD',
-        school: 'University of Arizona',
-        dates: '2012 — 2016',
-      },
-    ],
-    skills: [
-      { group: 'Clinical', items: 'Stewardship, Dosing, Anticoagulation' },
-      { group: 'Safety', items: 'Med reconciliation, Audits' },
-      { group: 'Systems', items: 'Epic, Pyxis' },
-    ],
-    links: [{ label: 'linkedin.com/in/sortiz', url: 'https://example.com' }],
-    certifications: ['BCPS (2019)'],
-    custom: [
-      {
-        heading: 'Teaching',
-        entries: [{ title: 'Preceptor for 20 students', detail: '' }],
-      },
-    ],
-  },
   elegant: {
     name: 'Charlotte Hayes',
     role: 'Financial Analyst',
@@ -828,6 +728,56 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       {
         heading: 'Leadership',
         entries: [{ title: 'Women in Finance', detail: 'mentor' }],
+      },
+    ],
+  },
+  'double-column': {
+    name: 'Rachel Moore',
+    role: 'High School Science Teacher',
+    contact: 'rachel.moore@example.com · (303) 555-0145 · Denver, CO',
+    summary:
+      'Science teacher who makes chemistry hands-on and helps every student pass.',
+    experience: [
+      {
+        title: 'Science Teacher',
+        org: 'Lincoln High School',
+        dates: '2019-08 — Present',
+        bullets: [
+          'Raised the AP Chemistry pass rate from 58% to 81%.',
+          'Started a robotics club of 35 students.',
+        ],
+      },
+      {
+        title: 'Science Teacher',
+        org: 'Aurora Middle School',
+        dates: '2016-08 — 2019-06',
+        bullets: ['Built a lab curriculum adopted district-wide.'],
+      },
+      {
+        title: 'Student Teacher',
+        org: 'Denver Public Schools',
+        dates: '2015-08 — 2016-05',
+        bullets: ['Taught 5 biology sections.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'MA, Education',
+        school: 'University of Colorado',
+        dates: '2014 — 2016',
+      },
+    ],
+    skills: [
+      { group: 'Teaching', items: 'Chemistry · Biology · AP' },
+      { group: 'Classroom', items: 'Differentiation · Assessment' },
+      { group: 'Tools', items: 'Google Classroom · PhET' },
+    ],
+    links: [{ label: 'linkedin.com/in/rmoore', url: 'https://example.com' }],
+    certifications: ['Colorado Teaching License (2016)'],
+    custom: [
+      {
+        heading: 'Awards',
+        entries: [{ title: 'District Teacher of the Year', detail: '2023' }],
       },
     ],
   },
@@ -880,6 +830,56 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       {
         heading: 'Community',
         entries: [{ title: 'CS Atlanta meetup', detail: 'co-host' }],
+      },
+    ],
+  },
+  'double-column-logos': {
+    name: 'Samuel Ortiz',
+    role: 'Clinical Pharmacist',
+    contact: 'samuel.ortiz@example.com · (602) 555-0187 · Phoenix, AZ',
+    summary:
+      'Clinical pharmacist improving medication safety across inpatient units.',
+    experience: [
+      {
+        title: 'Clinical Pharmacist',
+        org: 'Desert Valley Hospital',
+        dates: '2020-07 — Present',
+        bullets: [
+          'Cut adverse drug events 30% with a new review protocol.',
+          'Led antibiotic stewardship for 3 units.',
+        ],
+      },
+      {
+        title: 'Staff Pharmacist',
+        org: 'Canyon Health',
+        dates: '2017-07 — 2020-06',
+        bullets: ['Verified 400+ orders per shift.'],
+      },
+      {
+        title: 'Pharmacy Resident',
+        org: 'Mesa Medical Center',
+        dates: '2016-07 — 2017-06',
+        bullets: ['Rotated through ICU, oncology and ED.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'PharmD',
+        school: 'University of Arizona',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      { group: 'Clinical', items: 'Stewardship, Dosing, Anticoagulation' },
+      { group: 'Safety', items: 'Med reconciliation, Audits' },
+      { group: 'Systems', items: 'Epic, Pyxis' },
+    ],
+    links: [{ label: 'linkedin.com/in/sortiz', url: 'https://example.com' }],
+    certifications: ['BCPS (2019)'],
+    custom: [
+      {
+        heading: 'Teaching',
+        entries: [{ title: 'Preceptor for 20 students', detail: '' }],
       },
     ],
   },

@@ -15,6 +15,12 @@ per-template marketing markup or CSS to write. A template that looks wrong in a 
 in the app: fix the template (its `.template.yaml` or `.css`, in resumekit — `pnpm dev:link`
 to see the fix here before it is released), not the panel.
 
+**The home page's gallery is the exception (#157):** its panels are photographs of each template's
+page, made by `pnpm exec tsx tools/template-previews/render.mts --site` (English from the picker's
+`samples.mts`, Spanish from `samples.es.mts`) under `templateImagePath` in `src/shots.ts`. Bump
+`TEMPLATE_IMAGES_VERSION` before regenerating (`/media` is immutable), regenerate after a resumekit
+upgrade, and keep each image ≤ 64 KB. Example pages and the hero still render the template live.
+
 ## Adding a template
 
 1. Add its record to `gallery/previews.en.ts` and `gallery/previews.es.ts`, keyed by catalog id.
@@ -27,9 +33,11 @@ to see the fix here before it is released), not the panel.
      - skill `items` are `·`-separated.
    - **Link its stylesheet** in `src/papers.css`: `@import '@resumekit/react/static/<id>.css';`.
    - **Never show a template whose `ats` lines say it is not built for screening systems.**
-2. `pnpm nx run-many -t build test lint typecheck --projects=marketing` and
+2. Give it a sample in `tools/template-previews/samples.mts` and `samples.es.mts`, bump
+   `TEMPLATE_IMAGES_VERSION`, and run `render.mts --site` for the gallery's photographs.
+3. `pnpm nx run-many -t build test lint typecheck --projects=marketing` and
    `pnpm nx format:check`. Read the real output.
-3. **Look at it rendered:**
+4. **Look at it rendered:**
    - a headless screenshot of `/resume-examples/` shows every paper;
    - for the gallery, extract the built section with the built stylesheets into one page.
 

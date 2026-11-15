@@ -207,6 +207,58 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
       },
     ],
   },
+  ivy: {
+    name: 'Lucía Fernández',
+    role: 'Abogada corporativa',
+    contact: 'lucia.fernandez@example.com · +34 91 555 0147 · Madrid',
+    summary:
+      'Abogada corporativa que asesora a empresas en crecimiento en rondas de inversión, fusiones y contratos.',
+    experience: [
+      {
+        title: 'Asociada sénior',
+        org: 'Ibáñez & Soler Abogados',
+        dates: '2020-09 — Actual',
+        bullets: [
+          'Dirigió la due diligence de 12 adquisiciones por 800 M€.',
+          'Redactó el manual de contratos SaaS del despacho.',
+        ],
+      },
+      {
+        title: 'Asociada',
+        org: 'Vela Legal',
+        dates: '2017-09 — 2020-08',
+        bullets: ['Cerró más de 30 rondas de inversión.'],
+      },
+      {
+        title: 'Pasante',
+        org: 'Tribunal Supremo',
+        dates: '2016-09 — 2017-08',
+        bullets: ['Preparó informes sobre litigios mercantiles.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Máster en Abogacía',
+        school: 'Universidad Complutense',
+        dates: '2014 — 2016',
+      },
+    ],
+    skills: [
+      { group: 'Práctica', items: 'Fusiones · Inversión · Contratos' },
+      { group: 'Sectores', items: 'SaaS · Fintech · Salud' },
+      { group: 'Idiomas', items: 'Español · Inglés' },
+    ],
+    links: [
+      { label: 'linkedin.com/in/luciafernandez', url: 'https://example.com' },
+    ],
+    certifications: ['Colegio de Abogados de Madrid (2016)'],
+    custom: [
+      {
+        heading: 'Pro bono',
+        entries: [{ title: 'Clínica jurídica para pymes', detail: '' }],
+      },
+    ],
+  },
   cobalt: {
     name: 'Mateo Iriarte',
     role: 'Ingeniero mecánico · Producto',
@@ -267,58 +319,6 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
             detail: 'Coinventor, concedida 2022',
           },
         ],
-      },
-    ],
-  },
-  ivy: {
-    name: 'Lucía Fernández',
-    role: 'Abogada corporativa',
-    contact: 'lucia.fernandez@example.com · +34 91 555 0147 · Madrid',
-    summary:
-      'Abogada corporativa que asesora a empresas en crecimiento en rondas de inversión, fusiones y contratos.',
-    experience: [
-      {
-        title: 'Asociada sénior',
-        org: 'Ibáñez & Soler Abogados',
-        dates: '2020-09 — Actual',
-        bullets: [
-          'Dirigió la due diligence de 12 adquisiciones por 800 M€.',
-          'Redactó el manual de contratos SaaS del despacho.',
-        ],
-      },
-      {
-        title: 'Asociada',
-        org: 'Vela Legal',
-        dates: '2017-09 — 2020-08',
-        bullets: ['Cerró más de 30 rondas de inversión.'],
-      },
-      {
-        title: 'Pasante',
-        org: 'Tribunal Supremo',
-        dates: '2016-09 — 2017-08',
-        bullets: ['Preparó informes sobre litigios mercantiles.'],
-      },
-    ],
-    education: [
-      {
-        degree: 'Máster en Abogacía',
-        school: 'Universidad Complutense',
-        dates: '2014 — 2016',
-      },
-    ],
-    skills: [
-      { group: 'Práctica', items: 'Fusiones · Inversión · Contratos' },
-      { group: 'Sectores', items: 'SaaS · Fintech · Salud' },
-      { group: 'Idiomas', items: 'Español · Inglés' },
-    ],
-    links: [
-      { label: 'linkedin.com/in/luciafernandez', url: 'https://example.com' },
-    ],
-    certifications: ['Colegio de Abogados de Madrid (2016)'],
-    custom: [
-      {
-        heading: 'Pro bono',
-        entries: [{ title: 'Clínica jurídica para pymes', detail: '' }],
       },
     ],
   },
@@ -473,6 +473,52 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
       },
     ],
   },
+  stylish: {
+    name: 'Julián Álvarez',
+    role: 'Diseñador UX',
+    contact: 'julian.alvarez@example.com · +34 93 555 0133 · Barcelona',
+    summary:
+      'Diseñador UX que convierte la investigación en flujos simples y accesibles.',
+    experience: [
+      {
+        title: 'Diseñador UX sénior',
+        org: 'Paquete & Co',
+        dates: '2021-05 — Actual',
+        bullets: [
+          'Rediseñó el pago: finalización del 61 % al 74 %.',
+          'Creó una librería de componentes accesible.',
+        ],
+      },
+      {
+        title: 'Diseñador UX',
+        org: 'Salud Bloom',
+        dates: '2018-09 — 2021-04',
+        bullets: ['Hizo 60 pruebas de usabilidad para una app de pacientes.'],
+      },
+      {
+        title: 'Diseñador UI',
+        org: 'Estudio Cometa',
+        dates: '2016-06 — 2018-08',
+        bullets: ['Diseñó apps para 12 clientes.'],
+      },
+    ],
+    education: [
+      { degree: 'Grado en Diseño', school: 'Elisava', dates: '2012 — 2016' },
+    ],
+    skills: [
+      { group: 'Diseño', items: 'Figma, Prototipado, Sistemas de diseño' },
+      { group: 'Investigación', items: 'Entrevistas, Pruebas de usabilidad' },
+      { group: 'Accesibilidad', items: 'WCAG, Lectores de pantalla' },
+    ],
+    links: [{ label: 'julianalvarez.design', url: 'https://example.com' }],
+    certifications: ['Certificación UX de NN/g (2022)'],
+    custom: [
+      {
+        heading: 'Mentoría',
+        entries: [{ title: 'Mentor en ADPList', detail: '' }],
+      },
+    ],
+  },
   modern: {
     name: 'Sofía Castillo',
     role: 'Ejecutiva de cuentas',
@@ -522,52 +568,6 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
       {
         heading: 'Premios',
         entries: [{ title: 'Club del Presidente', detail: '2022 y 2023' }],
-      },
-    ],
-  },
-  stylish: {
-    name: 'Julián Álvarez',
-    role: 'Diseñador UX',
-    contact: 'julian.alvarez@example.com · +34 93 555 0133 · Barcelona',
-    summary:
-      'Diseñador UX que convierte la investigación en flujos simples y accesibles.',
-    experience: [
-      {
-        title: 'Diseñador UX sénior',
-        org: 'Paquete & Co',
-        dates: '2021-05 — Actual',
-        bullets: [
-          'Rediseñó el pago: finalización del 61 % al 74 %.',
-          'Creó una librería de componentes accesible.',
-        ],
-      },
-      {
-        title: 'Diseñador UX',
-        org: 'Salud Bloom',
-        dates: '2018-09 — 2021-04',
-        bullets: ['Hizo 60 pruebas de usabilidad para una app de pacientes.'],
-      },
-      {
-        title: 'Diseñador UI',
-        org: 'Estudio Cometa',
-        dates: '2016-06 — 2018-08',
-        bullets: ['Diseñó apps para 12 clientes.'],
-      },
-    ],
-    education: [
-      { degree: 'Grado en Diseño', school: 'Elisava', dates: '2012 — 2016' },
-    ],
-    skills: [
-      { group: 'Diseño', items: 'Figma, Prototipado, Sistemas de diseño' },
-      { group: 'Investigación', items: 'Entrevistas, Pruebas de usabilidad' },
-      { group: 'Accesibilidad', items: 'WCAG, Lectores de pantalla' },
-    ],
-    links: [{ label: 'julianalvarez.design', url: 'https://example.com' }],
-    certifications: ['Certificación UX de NN/g (2022)'],
-    custom: [
-      {
-        heading: 'Mentoría',
-        entries: [{ title: 'Mentor en ADPList', detail: '' }],
       },
     ],
   },
@@ -676,6 +676,56 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
       },
     ],
   },
+  elegant: {
+    name: 'Gabriel Rivas',
+    role: 'Analista financiero',
+    contact: 'gabriel.rivas@example.com · +593 2 555 0112 · Quito',
+    summary:
+      'Analista financiero que construye pronósticos y modelos para la planificación de la dirección.',
+    experience: [
+      {
+        title: 'Analista financiero sénior',
+        org: 'Banco Cumbre',
+        dates: '2021-06 — Actual',
+        bullets: [
+          'Construyó el modelo a 3 años de una inversión de 120 M USD.',
+          'Redujo el cierre mensual de reportes de 8 días a 3.',
+        ],
+      },
+      {
+        title: 'Analista financiero',
+        org: 'Energía Andina',
+        dates: '2018-07 — 2021-05',
+        bullets: ['Pronosticó el capex de 14 proyectos con un 4 % de error.'],
+      },
+      {
+        title: 'Practicante de FP&A',
+        org: 'Comercial Quito',
+        dates: '2017-06 — 2017-08',
+        bullets: ['Automatizó los reportes semanales de ventas.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Ingeniería Financiera',
+        school: 'Universidad San Francisco de Quito',
+        dates: '2014 — 2018',
+      },
+    ],
+    skills: [
+      { group: 'Finanzas', items: 'FP&A · Modelos · Valoración' },
+      { group: 'Herramientas', items: 'Excel · SQL · Tableau' },
+      { group: 'Reportes', items: 'Directorio · Variaciones' },
+    ],
+    links: [{ label: 'linkedin.com/in/grivas', url: 'https://example.com' }],
+    certifications: ['CFA Nivel II (2022)'],
+    custom: [
+      {
+        heading: 'Liderazgo',
+        entries: [{ title: 'Mentor de Finanzas Jóvenes', detail: '' }],
+      },
+    ],
+  },
   'double-column': {
     name: 'Javier Torres',
     role: 'Profesor de ciencias de secundaria',
@@ -723,6 +773,58 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
       {
         heading: 'Premios',
         entries: [{ title: 'Premio a la innovación docente', detail: '2023' }],
+      },
+    ],
+  },
+  'elegant-logos': {
+    name: 'Daniela Pérez',
+    role: 'Gerente de éxito del cliente',
+    contact: 'daniela.perez@example.com · +506 2555 0164 · San José',
+    summary:
+      'Gerente de éxito del cliente que convierte la incorporación en renovaciones y crecimiento.',
+    experience: [
+      {
+        title: 'Gerente de éxito del cliente',
+        org: 'Órbita RR. HH.',
+        dates: '2021-02 — Actual',
+        bullets: [
+          'Mantuvo la retención bruta en 96 % en 70 cuentas.',
+          'Hizo crecer 41 % los ingresos por expansión.',
+        ],
+      },
+      {
+        title: 'Especialista de incorporación',
+        org: 'Pago Creciente',
+        dates: '2018-05 — 2021-01',
+        bullets: ['Bajó el tiempo al primer valor de 30 a 12 días.'],
+      },
+      {
+        title: 'Especialista de soporte',
+        org: 'Mesa Arce',
+        dates: '2016-08 — 2018-04',
+        bullets: ['Mantuvo la satisfacción por encima del 95 %.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Administración de Empresas',
+        school: 'Universidad de Costa Rica',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      { group: 'Éxito', items: 'Incorporación · Renovaciones · QBR' },
+      { group: 'Herramientas', items: 'Gainsight · Zendesk · Salesforce' },
+      { group: 'Datos', items: 'Salud de cuentas · SQL' },
+    ],
+    links: [
+      { label: 'linkedin.com/in/danielaperez', url: 'https://example.com' },
+    ],
+    certifications: ['Certified CSM, SuccessCOACHING (2021)'],
+    custom: [
+      {
+        heading: 'Comunidad',
+        entries: [{ title: 'Encuentro CS San José', detail: 'coorganizadora' }],
       },
     ],
   },
@@ -776,108 +878,6 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
       {
         heading: 'Docencia',
         entries: [{ title: 'Tutora de 20 estudiantes', detail: '' }],
-      },
-    ],
-  },
-  elegant: {
-    name: 'Gabriel Rivas',
-    role: 'Analista financiero',
-    contact: 'gabriel.rivas@example.com · +593 2 555 0112 · Quito',
-    summary:
-      'Analista financiero que construye pronósticos y modelos para la planificación de la dirección.',
-    experience: [
-      {
-        title: 'Analista financiero sénior',
-        org: 'Banco Cumbre',
-        dates: '2021-06 — Actual',
-        bullets: [
-          'Construyó el modelo a 3 años de una inversión de 120 M USD.',
-          'Redujo el cierre mensual de reportes de 8 días a 3.',
-        ],
-      },
-      {
-        title: 'Analista financiero',
-        org: 'Energía Andina',
-        dates: '2018-07 — 2021-05',
-        bullets: ['Pronosticó el capex de 14 proyectos con un 4 % de error.'],
-      },
-      {
-        title: 'Practicante de FP&A',
-        org: 'Comercial Quito',
-        dates: '2017-06 — 2017-08',
-        bullets: ['Automatizó los reportes semanales de ventas.'],
-      },
-    ],
-    education: [
-      {
-        degree: 'Ingeniería Financiera',
-        school: 'Universidad San Francisco de Quito',
-        dates: '2014 — 2018',
-      },
-    ],
-    skills: [
-      { group: 'Finanzas', items: 'FP&A · Modelos · Valoración' },
-      { group: 'Herramientas', items: 'Excel · SQL · Tableau' },
-      { group: 'Reportes', items: 'Directorio · Variaciones' },
-    ],
-    links: [{ label: 'linkedin.com/in/grivas', url: 'https://example.com' }],
-    certifications: ['CFA Nivel II (2022)'],
-    custom: [
-      {
-        heading: 'Liderazgo',
-        entries: [{ title: 'Mentor de Finanzas Jóvenes', detail: '' }],
-      },
-    ],
-  },
-  'elegant-logos': {
-    name: 'Daniela Pérez',
-    role: 'Gerente de éxito del cliente',
-    contact: 'daniela.perez@example.com · +506 2555 0164 · San José',
-    summary:
-      'Gerente de éxito del cliente que convierte la incorporación en renovaciones y crecimiento.',
-    experience: [
-      {
-        title: 'Gerente de éxito del cliente',
-        org: 'Órbita RR. HH.',
-        dates: '2021-02 — Actual',
-        bullets: [
-          'Mantuvo la retención bruta en 96 % en 70 cuentas.',
-          'Hizo crecer 41 % los ingresos por expansión.',
-        ],
-      },
-      {
-        title: 'Especialista de incorporación',
-        org: 'Pago Creciente',
-        dates: '2018-05 — 2021-01',
-        bullets: ['Bajó el tiempo al primer valor de 30 a 12 días.'],
-      },
-      {
-        title: 'Especialista de soporte',
-        org: 'Mesa Arce',
-        dates: '2016-08 — 2018-04',
-        bullets: ['Mantuvo la satisfacción por encima del 95 %.'],
-      },
-    ],
-    education: [
-      {
-        degree: 'Administración de Empresas',
-        school: 'Universidad de Costa Rica',
-        dates: '2012 — 2016',
-      },
-    ],
-    skills: [
-      { group: 'Éxito', items: 'Incorporación · Renovaciones · QBR' },
-      { group: 'Herramientas', items: 'Gainsight · Zendesk · Salesforce' },
-      { group: 'Datos', items: 'Salud de cuentas · SQL' },
-    ],
-    links: [
-      { label: 'linkedin.com/in/danielaperez', url: 'https://example.com' },
-    ],
-    certifications: ['Certified CSM, SuccessCOACHING (2021)'],
-    custom: [
-      {
-        heading: 'Comunidad',
-        entries: [{ title: 'Encuentro CS San José', detail: 'coorganizadora' }],
       },
     ],
   },

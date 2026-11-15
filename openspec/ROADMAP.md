@@ -2086,6 +2086,7 @@ search** (Applications · Calendar), above Workspace.
 | 154 | `template-preview-images`         | modifies `tailoring-ux`                                                                                          | ✅     |
 | 155 | `marketing-soft-colours`          | modifies `marketing-site`                                                                                        | ✅     |
 | 156 | `api-route-hygiene`               | modifies `api-protection`                                                                                        | ✍️     |
+| 157 | `marketing-gallery-images`        | modifies `marketing-site`                                                                                        | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
@@ -2171,6 +2172,10 @@ search** (Applications · Calendar), above Workspace.
   `routes/runs.ts` splits by concern, hot paths read less and in parallel, and a lint rule keeps
   observability SDKs out of routes and adapters. **No endpoint or success-body change; no PII
   change.**
+- `marketing-gallery-images`: the landing page's template gallery shows each template as a **photograph
+  of its page** (the template picker's generator, `--site`): filled to one US Letter page, in the
+  template's real faces, 640 px wide, in English and in Spanish, lazy and size-reserved. The example
+  pages keep the live render. **No API, data, model or PII change.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,

@@ -16,9 +16,8 @@ import {
   type PageKey,
   type SiteCopy,
 } from './locale.js';
-import type { TemplatePreview } from './content.js';
 import { esc } from './html.js';
-import { shotPath } from './shots.js';
+import { shotPath, templateImagePath, TEMPLATE_IMAGE_SIZE } from './shots.js';
 import { renderTemplatePaper } from './gallery/papers.js';
 
 export { renderTemplatePaper };
@@ -1734,7 +1733,6 @@ export function renderTemplateGallery(
     .map((id) => {
       const tpl = catalog.TEMPLATES[id];
       if (!tpl) throw new Error(`Gallery preview for unknown template ${id}`);
-      const p = g.previews[id] as TemplatePreview;
       /*
        * Opens "start a new resume" in the app with this template carried
        * through it, whether the visitor starts blank or uploads a resume.
@@ -1742,9 +1740,7 @@ export function renderTemplateGallery(
       const href = templateUrl(appUrl, id);
       return `<li class="tpl" data-template="${esc(id)}">
               <div class="tpl__frame">
-                <div class="tp tp--${esc(id)}" aria-hidden="true">
-                  ${renderTemplatePaper(id, p, copy.lang)}
-                </div>
+                <img class="tpl__img" src="${esc(templateImagePath(id, copy.lang))}" width="${TEMPLATE_IMAGE_SIZE.width}" height="${TEMPLATE_IMAGE_SIZE.height}" alt="" loading="lazy" decoding="async" />
                 <a class="tpl__pick btn btn--primary btn--sm" href="${esc(href)}"
                   >${esc(g.selectLabel)}<span class="sr-only">: ${esc(
                     tpl.name,
