@@ -63,8 +63,7 @@ prep notes or a reflection.
 
 ### Requirement: The Calendar shows the schedule by month, week or agenda
 
-The sidebar's first group, beside Documents and Applications, SHALL include **Calendar**
-(`app-menu-wizard-style`, #159). The Calendar section SHALL show the
+The sidebar's Job search group SHALL include **Calendar**. The Calendar section SHALL show the
 schedule as a month grid, a week grid or an agenda of the coming thirty days, with the view and the
 date held in the address. Each item SHALL be identified by an icon and text as well as colour.
 Opening an item SHALL show its details with actions to join (when it has a meeting link), open its

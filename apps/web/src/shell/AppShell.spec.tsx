@@ -175,7 +175,7 @@ describe('AppShell', () => {
     renderShell();
     expect(await screen.findByRole('link', { name: /Documents/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Career profile' })).toBeTruthy();
-    /* The one action heads the rail. */
+    /* The action floats in the corner of the workspace, not in the list. */
     expect(
       screen.getByRole('link', { name: 'Tailor a resume to a job' }),
     ).toBeTruthy();

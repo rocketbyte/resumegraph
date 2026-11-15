@@ -81,12 +81,6 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
 
   const used = Math.max(0, usage.limit - usage.remaining);
   const pct = usage.limit > 0 ? Math.min(100, (used / usage.limit) * 100) : 0;
-  /* The ring is what is LEFT: full with every one to spend. Drawn as what was
-     used, an untouched allowance looked like an empty one. */
-  const left =
-    usage.limit > 0
-      ? Math.max(0, Math.min(100, (usage.remaining / usage.limit) * 100))
-      : 0;
   const out = usage.remaining <= 0;
   const low = usage.remaining <= 1;
   /* A spent allowance with bought resumes behind it is not "out". */
@@ -111,51 +105,27 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   });
 
   return (
-    <div className="relative p-1.5">
+    <div className="flex items-center gap-1 rounded-(--radius-lg) bg-(--color-surface) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:bg-transparent">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
             <button
               type="button"
               aria-label={m.plan_summary_label({ plan: name, sentence })}
-              className="flex w-full min-w-0 flex-col gap-1.5 rounded-md px-1.5 py-1.5 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0"
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
             />
           }
         >
-          {/* Collapsed, the ring alone says how much is left. */}
-          <span className="hidden group-data-[collapsible=icon]:block">
-            <UsageRing pct={spendable ? 100 : left} tone={tone} />
-          </span>
-          <span
-            className={cn(
-              'flex w-full min-w-0 flex-col gap-1.5 group-data-[collapsible=icon]:hidden',
-              RAIL_FADE,
-            )}
-          >
-            <span className="flex items-baseline gap-1.5 pe-16 text-sm">
-              <strong className="font-semibold">{name}</strong>
-              <span
-                className={cn(
-                  'truncate text-xs text-muted-foreground',
-                  out && !spendable && 'text-destructive',
-                )}
-              >
-                {summary}
-              </span>
-            </span>
-            {/* What is left, as a bar: full with every one to spend. */}
+          <UsageRing pct={pct} tone={tone} />
+          <span className={cn('grid min-w-0 leading-tight', RAIL_FADE)}>
+            <strong className="truncate text-sm font-medium">{name}</strong>
             <span
-              className="block h-1 overflow-hidden rounded-full bg-(--color-border)"
-              aria-hidden="true"
+              className={cn(
+                'truncate text-xs text-muted-foreground',
+                out && !spendable && 'text-destructive',
+              )}
             >
-              <span
-                className={cn(
-                  'block h-full rounded-full bg-primary transition-[width]',
-                  tone === 'low' && 'bg-amber-500',
-                  tone === 'out' && 'bg-destructive',
-                )}
-                style={{ width: `${spendable ? 100 : left}%` }}
-              />
+              {summary}
             </span>
           </span>
         </PopoverTrigger>
@@ -222,21 +192,20 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
           </Button>
         </PopoverContent>
       </Popover>
-      {/* Straight to the plans, on a page of its own: always one click away.
-          A link in the plan's line rather than a second button beside it. */}
-      <Link
-        to="/upgrade"
+      {/* Straight to the plans, on a page of its own: always one click away. */}
+      <Button
+        size="sm"
+        variant={urgent ? 'default' : 'ghost'}
         className={cn(
-          'absolute end-3 top-3 text-xs font-semibold no-underline',
-          urgent
-            ? 'text-destructive hover:text-destructive'
-            : 'text-(--color-accent-ink) hover:text-(--color-accent)',
-          'group-data-[collapsible=icon]:hidden',
+          'shrink-0',
+          !urgent &&
+            'bg-(--color-accent-weak) text-(--color-accent-ink) hover:bg-(--color-accent-fixed) hover:text-(--color-accent-ink)',
           RAIL_FADE,
         )}
+        render={<Link to="/upgrade" />}
       >
         {m.plan_upgrade()}
-      </Link>
+      </Button>
     </div>
   );
 }
