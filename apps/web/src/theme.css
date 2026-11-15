@@ -53,7 +53,8 @@
   --series-2: #eb6834;
   /* The controls' radius (#138); the rest of the scale is derived. */
   --radius: 12px;
-  --sidebar: var(--color-surface);
+  /* The rail sits on the page's ground, as the wizard's chrome does (#159). */
+  --sidebar: var(--color-bg);
   --sidebar-foreground: var(--color-text);
   --sidebar-primary: var(--color-accent);
   --sidebar-primary-foreground: var(--color-on-accent);

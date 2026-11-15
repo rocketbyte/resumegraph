@@ -411,7 +411,6 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
           <EmptyState
             icon={IconFileText}
             title={m.lib_empty_first_title()}
-            tailors
             steps={[
               m.lib_empty_first_step_1(),
               m.lib_empty_first_step_2(),

@@ -81,11 +81,14 @@ export function AccountMenu({
             {initials(who)}
           </AvatarFallback>
         </Avatar>
-        <span className={cn('grid flex-1 text-left leading-tight', RAIL_FADE)}>
-          <span className="truncate font-medium">{name}</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {email ?? m.nav_signed_in()}
-          </span>
+        {/* The name alone: the email is in the menu this opens. */}
+        <span
+          className={cn(
+            'min-w-0 flex-1 truncate text-left font-medium',
+            RAIL_FADE,
+          )}
+        >
+          {name}
         </span>
         <IconSelector className={cn('ml-auto', RAIL_FADE)} />
       </DropdownMenuTrigger>

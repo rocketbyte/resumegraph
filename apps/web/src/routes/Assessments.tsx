@@ -90,7 +90,6 @@ function Topics({ list }: { list: AssessmentList }) {
       <EmptyState
         icon={IconChecklist}
         title={m.asm_no_profile_title()}
-        tailors
         steps={[
           m.asm_no_profile_step_1(),
           m.asm_no_profile_step_2(),

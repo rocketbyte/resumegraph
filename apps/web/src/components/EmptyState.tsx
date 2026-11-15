@@ -22,8 +22,6 @@ export interface EmptyStateProps {
   /** The way out of it. */
   action?: ReactNode;
   footnote?: ReactNode;
-  /** Its action is tailoring, so the floating button stands down. */
-  tailors?: boolean;
   /** `h1` when the empty state is the whole screen. */
   as?: 'h1' | 'h2';
   className?: string;
@@ -37,7 +35,6 @@ export function EmptyState({
   steps,
   action,
   footnote,
-  tailors,
   as: Title = 'h2',
   className,
 }: EmptyStateProps) {
@@ -45,7 +42,6 @@ export function EmptyState({
     <Empty
       // Half the shell's extra start padding, so it centres on the page.
       className={cn('md:-translate-x-2.5', className)}
-      {...(tailors && { 'data-tailors': '' })}
     >
       <EmptyHeader>
         {Icon && (
