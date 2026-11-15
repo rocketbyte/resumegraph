@@ -84,6 +84,11 @@ function build() {
       meter: createMeter(counters, subscriptionStore),
       usageView: makeUsageView(counters, subscriptionStore),
       owner: (c) => c.req.header('x-test-owner') ?? 'nobody',
+      // Public reads fail closed without an address key; the test names one.
+      publicLimitConfig: {
+        addressKey: 'test-key',
+        perHour: { public_read: 100, public_view: 100 },
+      },
     }),
   );
 
