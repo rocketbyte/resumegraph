@@ -3,6 +3,9 @@ import {
   CREDITS,
   creditsAmountCents,
   creditUnitPriceCents,
+  discountedCents,
+  discountItemOf,
+  discountPercent,
   formatPrice,
   moreCreditsForTheSame,
   isValidCreditQuantity,
@@ -10,6 +13,7 @@ import {
   planDetails,
   type BillingTerm,
   type CheckoutItem,
+  type DiscountTier,
 } from '@resumegraph/core';
 import { cn } from '@/lib/utils';
 
@@ -52,6 +56,8 @@ export interface OrderSummaryLabels {
   moreForSame: (count: number, price: string) => string;
   takeMore: (count: number) => string;
   price: (cents: number) => string;
+  /** The referral discount's row (#160). */
+  referralDiscount: (percent: number) => string;
 }
 
 export const ORDER_SUMMARY_LABELS: OrderSummaryLabels = {
@@ -76,6 +82,7 @@ export const ORDER_SUMMARY_LABELS: OrderSummaryLabels = {
   moreForSame: (count, price) => `${count} resumes cost the same: ${price}.`,
   takeMore: (count) => `Get ${count} instead`,
   price: (cents) => formatPrice(cents),
+  referralDiscount: (percent) => `Referral discount (${percent}%)`,
 };
 
 export interface OrderSummaryProps {
@@ -105,6 +112,12 @@ export interface OrderSummaryProps {
    */
   action?: ReactNode;
   labels?: OrderSummaryLabels;
+  /**
+   * The buyer is owed the referral discount on this purchase, at this tier
+   * (#160). A tier, not an amount — the figure comes from `REFERRAL` and the
+   * catalog like every other one here, and the server applies the same rule.
+   */
+  referralDiscount?: DiscountTier | null;
 }
 
 /**
@@ -121,7 +134,11 @@ export function OrderSummary({
   onPurchasable,
   action,
   labels: t = ORDER_SUMMARY_LABELS,
+  referralDiscount = null,
 }: OrderSummaryProps) {
+  const percent = referralDiscount
+    ? discountPercent(discountItemOf(item), referralDiscount)
+    : null;
   return (
     <section
       className="grid gap-(--space-3) rounded-(--radius-2xl) border border-(--color-border) bg-(--color-surface) p-(--space-5) shadow-(--shadow-md)"
@@ -139,9 +156,15 @@ export function OrderSummary({
         {t.title}
       </h2>
       {item.kind === 'subscription' ? (
-        <SubscriptionLines plan={item.plan} term={item.term} t={t} />
+        <SubscriptionLines
+          plan={item.plan}
+          term={item.term}
+          t={t}
+          percent={percent}
+        />
       ) : (
         <CreditLines
+          percent={percent}
           quantity={item.quantity}
           onQuantity={onQuantity}
           onPurchasable={onPurchasable}
@@ -153,12 +176,34 @@ export function OrderSummary({
   );
 }
 
+/** The discount's row: what comes off, stated before the total it changes. */
+function DiscountRow({
+  t,
+  cents,
+  percent,
+}: {
+  t: OrderSummaryLabels;
+  cents: number;
+  percent: number;
+}) {
+  return (
+    <Row
+      label={t.referralDiscount(percent)}
+      value={`−${t.price(cents - discountedCents(cents, percent))}`}
+      tone="accent"
+    />
+  );
+}
+
 function SubscriptionLines({
   plan,
   term,
   t,
+  percent,
 }: {
   t: OrderSummaryLabels;
+  /** The referral discount's percentage, or null when none applies. */
+  percent: number | null;
   plan: Extract<CheckoutItem, { kind: 'subscription' }>['plan'];
   term: BillingTerm;
 }) {
@@ -189,11 +234,19 @@ function SubscriptionLines({
        * The number that appears on the statement, at the same size as the rate
        * above it. Not a footnote — see the component doc.
        */}
+      {percent !== null && (
+        <DiscountRow t={t} cents={details.billed_cents} percent={percent} />
+      )}
       <Row
         label={t.chargedToday}
-        value={t.price(details.billed_cents)}
+        value={t.price(
+          percent !== null
+            ? discountedCents(details.billed_cents, percent)
+            : details.billed_cents,
+        )}
         emphasis
       />
+      {/* Renewals are at the full price: only the first payment is discounted. */}
       <p className="text-(length:--text-xs) text-(--color-text-muted)">
         {t.renews(t.price(details.billed_cents), term)}
       </p>
@@ -206,8 +259,10 @@ function CreditLines({
   onQuantity,
   onPurchasable,
   t,
+  percent,
 }: {
   t: OrderSummaryLabels;
+  percent: number | null;
   quantity: number;
   onQuantity?: (quantity: number) => void;
   onPurchasable?: (purchasable: boolean) => void;
@@ -256,7 +311,18 @@ function CreditLines({
       />
 
       {valid ? (
-        <Row label={t.total} value={t.price(total)} emphasis />
+        <>
+          {percent !== null && (
+            <DiscountRow t={t} cents={total} percent={percent} />
+          )}
+          <Row
+            label={t.total}
+            value={t.price(
+              percent !== null ? discountedCents(total, percent) : total,
+            )}
+            emphasis
+          />
+        </>
       ) : (
         /*
          * Refused, never clamped. Clamping would show — and then charge — a
@@ -300,10 +366,12 @@ function Row({
   label,
   value,
   emphasis,
+  tone,
 }: {
   label: string;
   value: string;
   emphasis?: boolean;
+  tone?: 'accent';
 }) {
   return (
     <div
@@ -324,6 +392,7 @@ function Row({
       <span
         className={cn(
           'text-right font-semibold text-(--color-text) tabular-nums',
+          tone === 'accent' && 'text-(--color-accent-ink)',
           emphasis &&
             'text-(length:--text-xl) font-bold tracking-(--tracking-tight)',
         )}

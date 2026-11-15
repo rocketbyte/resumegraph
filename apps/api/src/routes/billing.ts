@@ -122,6 +122,7 @@ export function billingRoutes(deps: ApiDeps): Hono {
       usageView: deps.usageView,
       returnUrl: deps.payments.returnUrl,
       cancelUrl: deps.payments.cancelUrl,
+      referrals: deps.referralStore,
     });
   }
 

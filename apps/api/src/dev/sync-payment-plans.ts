@@ -14,6 +14,10 @@
  */
 import {
   BRAND_NAME,
+  discountedCents,
+  discountPercent,
+  DiscountTierSchema,
+  type DiscountTier,
   formatPrice,
   planTerms,
   PLANS,
@@ -214,6 +218,134 @@ async function syncPlan(
   console.log(`  ${envVar(planId, term)}=${created.id}`);
 }
 
+/*
+ * Referral plans (#160): the same plan and term, whose FIRST cycle is the
+ * referral discount and whose later cycles are the catalog price. Their own
+ * name (the match key, as above) and their own env var.
+ */
+const referralPlanName = (
+  id: PlanId,
+  term: BillingTerm,
+  tier: DiscountTier,
+): string => `${planName(id, term)} referral${tier === 'half' ? ' half' : ''}`;
+const referralEnvVar = (
+  id: PlanId,
+  term: BillingTerm,
+  tier: DiscountTier,
+): string => `${envVar(id, term)}_REFERRAL${tier === 'half' ? '_HALF' : ''}`;
+
+/** The two prices of a referral plan, in cents, or null when unreadable. */
+async function referralPricesOf(
+  client: PayPalClient,
+  planId: string,
+): Promise<{ trial: number; regular: number } | null> {
+  const plan = await client.request<PayPalPlan>(
+    'GET',
+    `/v1/billing/plans/${planId}`,
+  );
+  const cents = (tenure: string): number | null => {
+    const value = plan.billing_cycles?.find((c) => c.tenure_type === tenure)
+      ?.pricing_scheme?.fixed_price?.value;
+    if (value === undefined) return null;
+    const n = Math.round(Number(value) * 100);
+    return Number.isFinite(n) ? n : null;
+  };
+  const trial = cents('TRIAL');
+  const regular = cents('REGULAR');
+  return trial === null || regular === null ? null : { trial, regular };
+}
+
+async function syncReferralPlan(
+  client: PayPalClient,
+  productId: string,
+  planId: PlanId,
+  term: BillingTerm,
+  tier: DiscountTier,
+  existing: PayPalPlan[],
+): Promise<void> {
+  const catalog = PLANS[planId];
+  const { months, billed } = cycle(planId, term);
+  const percent = discountPercent(term, tier);
+  const first = discountedCents(billed, percent);
+  const name = referralPlanName(planId, term, tier);
+  const match = existing.find((p) => p.name === name);
+  const label = `${planId} ${term} referral ${tier}`;
+  const money = (cents: number) => ({
+    value: (cents / 100).toFixed(2),
+    currency_code: catalog.currency,
+  });
+
+  if (match) {
+    const current = await referralPricesOf(client, match.id);
+    if (current && current.trial === first && current.regular === billed) {
+      console.log(`${label}: ${match.id} (unchanged)`);
+    } else if (!current) {
+      console.log(
+        `${label}: ${match.id} (prices unreadable — left alone; check it in the dashboard)`,
+      );
+    } else {
+      await client.request(
+        'POST',
+        `/v1/billing/plans/${match.id}/update-pricing-schemes`,
+        {
+          pricing_schemes: [
+            {
+              billing_cycle_sequence: 1,
+              pricing_scheme: { fixed_price: money(first) },
+            },
+            {
+              billing_cycle_sequence: 2,
+              pricing_scheme: { fixed_price: money(billed) },
+            },
+          ],
+        },
+      );
+      console.log(
+        `${label}: ${match.id} (repriced to ${formatPrice(first)} then ${formatPrice(billed)})`,
+      );
+    }
+    console.log(`  ${referralEnvVar(planId, term, tier)}=${match.id}`);
+    return;
+  }
+
+  const created = await client.request<{ id: string }>(
+    'POST',
+    '/v1/billing/plans',
+    {
+      product_id: productId,
+      name,
+      description: `${catalog.includes[0]} — ${percent}% off the first payment`,
+      status: 'ACTIVE',
+      billing_cycles: [
+        {
+          frequency: { interval_unit: 'MONTH', interval_count: months },
+          tenure_type: 'TRIAL',
+          sequence: 1,
+          // Once: only the first payment is discounted.
+          total_cycles: 1,
+          pricing_scheme: { fixed_price: money(first) },
+        },
+        {
+          frequency: { interval_unit: 'MONTH', interval_count: months },
+          tenure_type: 'REGULAR',
+          sequence: 2,
+          total_cycles: 0,
+          pricing_scheme: { fixed_price: money(billed) },
+        },
+      ],
+      payment_preferences: {
+        auto_bill_outstanding: true,
+        setup_fee_failure_action: 'CANCEL',
+        payment_failure_threshold: 3,
+      },
+    },
+  );
+  console.log(
+    `${label}: ${created.id} (created, ${formatPrice(first)} then ${formatPrice(billed)})`,
+  );
+  console.log(`  ${referralEnvVar(planId, term, tier)}=${created.id}`);
+}
+
 async function main(): Promise<void> {
   const config = readPayPalConfig();
   if (!config) {
@@ -234,6 +366,9 @@ async function main(): Promise<void> {
 
   for (const { plan, term } of plansToProvision()) {
     await syncPlan(client, productId, plan, term, existing);
+    for (const tier of DiscountTierSchema.options) {
+      await syncReferralPlan(client, productId, plan, term, tier, existing);
+    }
   }
 
   const skipped = plansLeftAlone();

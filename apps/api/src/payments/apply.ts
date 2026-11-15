@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
+  commissionFor,
   CREDITS,
   isSubscriptionEvent,
   termForAmount,
@@ -13,6 +14,29 @@ import type {
   PaymentStateChange,
   PaymentStateSnapshot,
 } from './state.js';
+
+/**
+ * Adds what a newly recorded purchase owes a referrer (#160): its commission,
+ * and the referral's first payment when this is it. Part of the same change as
+ * the purchase, so the two are written together or not at all — a commission
+ * exists exactly when its purchase does.
+ */
+function withCommission(
+  change: PaymentStateChange,
+  current: PaymentStateSnapshot,
+): PaymentStateChange {
+  const purchase = change.purchase;
+  const referral = current.referral;
+  if (!purchase || !referral) return change;
+  const commission = commissionFor(referral, purchase);
+  return {
+    ...change,
+    ...(commission && { commission }),
+    ...(!referral.first_paid_at && {
+      referral: { ...referral, first_paid_at: purchase.created_at },
+    }),
+  };
+}
 
 /**
  * The single place entitlement state changes.
@@ -73,7 +97,7 @@ export function makeApplyPaymentEvent(
         created_at: at,
       };
     }
-    return change;
+    return withCommission(change, current);
   }
 
   return async function applyPaymentEvent(
@@ -94,7 +118,8 @@ export function makeApplyPaymentEvent(
 
     switch (event.kind) {
       case 'credits_purchased':
-        return state.applyOnce(event.event_id, event.owner_id, ({ usage }) => {
+        return state.applyOnce(event.event_id, event.owner_id, (current) => {
+          const { usage } = current;
           const purchase: Purchase = {
             id: randomUUID(),
             owner_id: event.owner_id,
@@ -106,24 +131,39 @@ export function makeApplyPaymentEvent(
             provider_reference: event.provider_reference,
             created_at: at,
           };
-          return {
-            usage: {
-              ...usage,
-              credit_balance: usage.credit_balance + event.credits,
+          return withCommission(
+            {
+              usage: {
+                ...usage,
+                credit_balance: usage.credit_balance + event.credits,
+              },
+              purchase,
             },
-            purchase,
-          };
+            current,
+          );
         });
 
       case 'payment_refunded':
         return state.applyOnce(
           event.event_id,
           event.owner_id,
-          ({ usage, purchase }) => {
+          ({ usage, purchase, commission }) => {
             if (!purchase || purchase.status === 'refunded') return {};
             const change: PaymentStateChange = {
               updated_purchase: { ...purchase, status: 'refunded' },
             };
+            /*
+             * Money we did not keep earns nothing (#160). Reversed in the same
+             * write as the refund; one already paid out stays paid and is taken
+             * from the next payout.
+             */
+            if (commission && commission.status !== 'reversed') {
+              change.commission = {
+                ...commission,
+                status: 'reversed',
+                reversed_at: at,
+              };
+            }
             // Reverse only what a refund can reverse. Clamped at zero: a user who
             // already spent the credit is not pushed into a negative balance that
             // would silently eat their next allowance.

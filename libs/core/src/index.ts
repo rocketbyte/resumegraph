@@ -77,6 +77,9 @@ export * from './lib/checkout-intent.js';
 // Purchase records (no payment instrument data — see the schema's note).
 export * from './lib/purchase.js';
 
+// The referral program: codes, the discount, commissions, the overview (#160).
+export * from './lib/referral.js';
+
 // Resume/job intake contract.
 export * from './lib/intake.js';
 

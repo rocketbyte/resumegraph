@@ -3,9 +3,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
   creditsAmountCents,
+  discountedCents,
   formatPrice,
   orderedTerms,
   planDetails,
+  planTerms,
 } from '@resumegraph/core';
 import { Checkout } from './Checkout.js';
 
@@ -34,7 +36,10 @@ vi.mock('@paypal/react-paypal-js', () => ({
   usePayPalCardFields: () => ({ cardFieldsForm: cardFieldsFormStub }),
 }));
 
-function renderCheckout(path: string) {
+function renderCheckout(
+  path: string,
+  invite: Parameters<typeof Checkout>[0]['invite'] = null,
+) {
   const onStartCheckout = vi.fn(async () => ({
     reference: 'REF-1',
     approval_url: 'https://paypal.test/approve',
@@ -47,6 +52,7 @@ function renderCheckout(path: string) {
         onStartCheckout={onStartCheckout}
         onConfirm={onConfirm}
         onBack={onBack}
+        invite={invite}
       />
     </MemoryRouter>,
   );
@@ -99,6 +105,38 @@ describe('the link names the selection', () => {
       'value',
       '42',
     );
+  });
+});
+
+describe('a referred buyer (#160)', () => {
+  // Past day 30: the half tier — 10% off monthly instead of 20%.
+  const invite = {
+    tier: 'half' as const,
+    until: '2099-01-01T00:00:00Z',
+    ends: '2099-01-01T00:00:00Z',
+    offers: [
+      { key: 'pro:monthly', item: 'monthly' as const, percent: 10 },
+      { key: 'credits', item: 'credits' as const, percent: 7.5 },
+    ],
+  };
+  const monthly = planTerms('pro')?.monthly ?? { billed_cents: NaN };
+
+  it('is charged the first payment at the tier it is owed, then the full price', () => {
+    renderCheckout('/checkout?plan=pro&term=monthly', invite);
+    expect(screen.getByText(/referral discount \(10%\)/i)).toBeTruthy();
+    expect(
+      screen.getByText(formatPrice(discountedCents(monthly.billed_cents, 10))),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        new RegExp(`then \\${formatPrice(monthly.billed_cents)}`, 'i'),
+      ),
+    ).toBeTruthy();
+  });
+
+  it('sees no discount on a term the provider cannot discount', () => {
+    renderCheckout('/checkout?plan=pro&term=quarterly', invite);
+    expect(screen.queryByText(/referral discount/i)).toBeNull();
   });
 });
 

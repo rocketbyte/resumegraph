@@ -11,6 +11,7 @@ import {
 } from '../guest/session.js';
 import { LaunchScreen } from '../guest/LaunchScreen.js';
 import { AuthPage } from '../features/auth/AuthPage.js';
+import { inviteCodeOf } from '../features/referral/inviteCode.js';
 import { AppShell } from '../shell/AppShell.js';
 import type { AccountClient } from '../api.js';
 import { Alert } from '@/components/ui/alert';
@@ -38,6 +39,8 @@ const GUEST_MODE = import.meta.env.VITE_GUEST_MODE === '1';
 
 /* Guest pages are their own chunk: an account never downloads them. */
 const GuestApp = lazy(() => import('../guest/GuestApp.js'));
+/* A referral invite seen signed out (#160): its own chunk too. */
+const PublicInvite = lazy(() => import('../features/referral/PublicInvite.js'));
 
 export interface AppRootProps {
   /** Injectable for tests; defaults to the real Firebase auth helpers. */
@@ -100,6 +103,8 @@ export function AppRoot({
   /* Set once the guest pages have been shown: an account made from there opens
      the app where the visitor already is, not where the visit began. */
   const servedGuest = useRef(false);
+  /* A visitor on an invite link who chose to sign up or sign in. */
+  const [toSignIn, setToSignIn] = useState(false);
   useEffect(() => auth.onGuestChange?.(rerender), [auth]);
 
   useEffect(() => {
@@ -158,6 +163,20 @@ export function AppRoot({
           </Suspense>
         </TemplateLocaleProvider>
       </BrowserRouter>
+    );
+  }
+
+  /*
+   * An invite link signed out (#160) shows the invite first: who shared it and
+   * the discount. Continuing opens sign-in; the destination is still the
+   * invite, so the account lands back on it to apply the code.
+   */
+  const inviteCode = inviteCodeOf(requested.current);
+  if ((!signedIn || guest) && inviteCode && !toSignIn) {
+    return (
+      <Suspense fallback={<LoadingState label={m.common_loading()} />}>
+        <PublicInvite code={inviteCode} onContinue={() => setToSignIn(true)} />
+      </Suspense>
     );
   }
 

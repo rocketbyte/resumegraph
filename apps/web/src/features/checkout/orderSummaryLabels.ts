@@ -2,6 +2,7 @@ import type { BillingTerm } from '@resumegraph/core';
 import type { OrderSummaryLabels } from './OrderSummary.js';
 import { m } from '../../i18n/index.js';
 import { creditGrants, formatMoney } from '../../i18n/core-text.js';
+import { percentText } from '../referral/format.js';
 
 const TERM: Record<BillingTerm, () => string> = {
   monthly: m.order_term_monthly,
@@ -38,5 +39,7 @@ export function orderSummaryLabels(): OrderSummaryLabels {
       m.plans_more_for_same({ count, total: price }),
     takeMore: (count) => m.plans_take_more({ count }),
     price: (cents) => formatMoney(cents),
+    referralDiscount: (percent) =>
+      m.order_referral_discount({ percent: percentText(percent) }),
   };
 }

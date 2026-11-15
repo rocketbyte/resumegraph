@@ -141,6 +141,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "commissions",
+      "fieldPath": "expires_ttl",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "payment_events",
       "fieldPath": "expires_ttl",
       "ttl": true,

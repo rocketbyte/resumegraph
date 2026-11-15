@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  inviteTier,
   parseCheckoutIntent,
+  type ReferralInvite,
   type Checkout as StartedCheckout,
   type CheckoutItem,
 } from '@resumegraph/core';
@@ -29,6 +31,11 @@ export interface CheckoutProps {
   onConfirm: (reference: string) => Promise<boolean>;
   /** Injected for tests; how leaving the page happens. */
   onBack?: () => void;
+  /**
+   * The buyer's referral discount, when they have one (#160). The summary shows
+   * it on exactly the items the server will discount.
+   */
+  invite?: ReferralInvite | null;
 }
 
 /**
@@ -58,6 +65,7 @@ export function Checkout({
   onStartCheckout,
   onConfirm,
   onBack,
+  invite,
 }: CheckoutProps) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -190,6 +198,7 @@ export function Checkout({
             <OrderSummary
               item={item}
               labels={orderSummaryLabels()}
+              referralDiscount={inviteTier(invite, item)}
               onQuantity={setQuantity}
               onPurchasable={setPurchasable}
               action={

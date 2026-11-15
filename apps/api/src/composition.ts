@@ -31,6 +31,7 @@ import type {
   TemplateConfigStore,
   PurchaseStore,
   RateLimiter,
+  ReferralStore,
   FailureLog,
   ResumeExtractor,
   ResumeFileStore,
@@ -111,7 +112,10 @@ import {
   createInMemoryResumeVersionStore,
   createInMemorySharedResumeStore,
   createInMemoryAssessmentResultStore,
+  createInMemoryReferralStore,
+  type InMemoryReferralData,
 } from './dev/memory.js';
+import { createFirestoreReferralStore } from './adapters/firestore-referral-store.js';
 import { createFirestoreRateLimiter } from './adapters/firestore-rate-limiter.js';
 import { createFirebaseIdentityDirectory } from './adapters/firebase-identity-directory.js';
 import { createFirestoreGuestSessionStore } from './adapters/firestore-guest-session-store.js';
@@ -221,6 +225,8 @@ export interface ApiDeps {
   usageView: (uid: string) => Promise<UsageView>;
   subscriptionStore: SubscriptionStore;
   purchaseStore: PurchaseStore;
+  /** Referral codes, claims and commissions (#160). */
+  referralStore: ReferralStore;
   payments?: PaymentStack;
   owner: OwnerResolver;
   /** Refuses an account's request over its hourly limit for costly unmetered work. */
@@ -297,6 +303,7 @@ export interface DepOverrides {
   usageView?: (uid: string) => Promise<UsageView>;
   subscriptionStore?: SubscriptionStore;
   purchaseStore?: PurchaseStore;
+  referralStore?: ReferralStore;
   payments?: PaymentStack;
   owner?: OwnerResolver;
   identity?: IdentityResolver;
@@ -469,6 +476,8 @@ function buildPayments(
   purchases: PurchaseStore,
   counters: ReturnType<typeof createFirestoreUsageCounters>,
   memory: boolean,
+  /** The in-memory referral data, so a dev payment can earn a commission. */
+  referralData?: InMemoryReferralData,
 ): PaymentStack | undefined {
   const config = readPayPalConfig();
   if (!config) return undefined;
@@ -484,7 +493,13 @@ function buildPayments(
   }
 
   const state = memory
-    ? createInMemoryPaymentState(subscriptions, purchases, counters)
+    ? createInMemoryPaymentState(
+        subscriptions,
+        purchases,
+        counters,
+        undefined,
+        referralData,
+      )
     : createFirestorePaymentState();
 
   return {
@@ -574,9 +589,23 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
     overrides.purchaseStore ??
     (memory ? createInMemoryPurchaseStore() : createFirestorePurchaseStore());
 
+  const memoryReferrals = memory ? createInMemoryReferralStore() : undefined;
+  const referralStore = traceStore(
+    'referrals',
+    overrides.referralStore ??
+      memoryReferrals ??
+      createFirestoreReferralStore(),
+  );
+
   const payments =
     overrides.payments ??
-    buildPayments(subscriptionStore, purchaseStore, counters, memory);
+    buildPayments(
+      subscriptionStore,
+      purchaseStore,
+      counters,
+      memory,
+      memoryReferrals?.data,
+    );
   /*
    * Observability is applied HERE, as a decorator around a dependency at the one
    * place that dependency is already being chosen — not written into the
@@ -741,6 +770,8 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
     usage: async (uid) => ((await counters.remove(uid)) ? 1 : 0),
     users: async (uid) => ((await profileStore.remove(uid)) ? 1 : 0),
     guest_sessions: async (uid) => ((await guestSessions.remove(uid)) ? 1 : 0),
+    referral_codes: (uid) => referralStore.removeCodes(uid),
+    referrals: (uid) => referralStore.removeReferral(uid),
   };
 
   const accountDeletion = makeAccountDeletion({
@@ -893,6 +924,7 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
           ),
       ),
     subscriptionStore: traceStore('subscriptions', subscriptionStore),
+    referralStore,
     purchaseStore: traceStore('purchases', purchaseStore),
     payments,
     owner: withOwnerReporting(
