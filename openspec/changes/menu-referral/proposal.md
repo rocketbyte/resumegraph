@@ -2,16 +2,21 @@
 
 ## Why
 
-The menu put the job search first, though the app opens on Documents, and spent height on a rule
-between groups that their labels already separate. A referral program is planned. Its entry
-point and page come first, so the program has a place before it has its features.
+The menu stacked three uppercase section headings over six links and put the job search first,
+though the app opens on Documents. Resume and job-search tools draw their menus as a short flat
+list: Kickresume keeps resumes and cover letters under one "My Documents" entry, Huntr hangs
+documents off its job tracker, and Teal gives one entry per tool. A referral program is planned.
+Its entry point and page come first, so the program has a place before it has its features.
 
 ## What Changes
 
-- **Order:** Workspace (Documents, Cover letters) first, where the app opens; then Job search
-  (Applications, Calendar); then Your career (Career profile, Assessments).
-- **Space:** no rule between groups, and the header, labels and rows are tighter. The look is
-  otherwise unchanged.
+- **Four entries, no section headings:**
+  - **Documents** opens into Resumes and Cover letters.
+  - **Job search** opens into Applications and Calendar.
+  - **Career profile** and **Assessments** stay plain links.
+- **Parents:** open by default; the reader can close one, and that is remembered on the device. A
+  closed parent highlights in place of its current page.
+- **Collapsed rail:** no room for sub-menus, so all six destinations show as icons.
 - **Referral:** a row at the foot of the menu, just above the plan and the account, opening
   `/referral`. The page explains the program and says codes are coming soon. Nothing is
   generated, stored or charged yet.
@@ -30,11 +35,12 @@ point and page come first, so the program has a place before it has its features
 
 ## Capabilities
 
-None. The menu's destinations are unchanged apart from the new page, and `app-shell` already
+None. The menu's destinations are unchanged apart from the new page; Calendar stays under Job
+search, as `interview-schedule` requires; and `app-shell` already
 requires that the menu links only to pages that exist.
 
 ## Impact
 
 - `apps/web`: `shell/Sidebar.tsx`, `shell/AppShell.tsx` (route), `routes/Referral.tsx`,
-  `messages/{en,es}.json`.
+  `messages/{en,es}.json`, and two shell tests that named the library link (now "Resumes").
 - **No API, data, model or PII change.**
