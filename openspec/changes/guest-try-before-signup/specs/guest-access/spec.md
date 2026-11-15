@@ -28,11 +28,13 @@ equivalent (tailoring, or "start a new resume").
 ### Requirement: A guest uses the app's own screens, standalone
 
 A guest SHALL be shown the app's own tailoring, preview and editor screens at the app's own
-addresses, outside the app's shell, in a guest layout that adds only a floating bar (tailor, new
-resume, save) and the account prompt. A guest SHALL NEVER be shown the app's shell: a guest who opens
+addresses, outside the app's shell, in a guest layout that adds only a header in the wizard's
+style (the product's mark; tailor, new resume, save; `guest-pages-wizard-style`, #158) and the
+account prompt. The header SHALL sit above the screen and SHALL NOT cover it. A guest SHALL NEVER be shown the app's shell: a guest who opens
 any address other than a guest page (an entry, tailoring, or a document's preview, editor or
 interview) SHALL be shown sign-in, and a link inside the guest pages to any other address SHALL
-reopen their newest resume. A guest SHALL NOT be shown usage counts or quotas.
+reopen their newest resume. A guest SHALL NOT be shown usage counts or quotas, and SHALL be offered
+an account where a signed-in user would be offered the career profile.
 
 #### Scenario: The editor's links work unchanged
 
@@ -48,6 +50,12 @@ reopen their newest resume. A guest SHALL NOT be shown usage counts or quotas.
 
 - **WHEN** a guest uses any guest screen
 - **THEN** no allowance count, quota or plan meter is shown
+
+#### Scenario: A guest's preview offers an account, not a limit
+
+- **WHEN** a guest opens the preview of a tailored resume
+- **THEN** the side column offers to create a free account to keep it
+- **AND** no career-profile limit is shown
 
 ### Requirement: The server allows a guest only an explicit list of operations
 

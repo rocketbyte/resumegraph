@@ -116,7 +116,8 @@ describe('choosing how to start, from "Build a resume with AI"', () => {
         </Routes>
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(choice) }));
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(choice) }));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
     expect(screen.getByTestId('where').textContent).toBe(to);
   });
 });

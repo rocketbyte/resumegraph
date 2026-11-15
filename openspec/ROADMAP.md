@@ -2087,6 +2087,7 @@ search** (Applications · Calendar), above Workspace.
 | 155 | `marketing-soft-colours`          | modifies `marketing-site`                                                                                        | ✅     |
 | 156 | `api-route-hygiene`               | modifies `api-protection`                                                                                        | ✍️     |
 | 157 | `marketing-gallery-images`        | modifies `marketing-site`                                                                                        | ✍️     |
+| 158 | `guest-pages-wizard-style`        | modifies `guest-access`                                                                                          | ✍️     |
 
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
