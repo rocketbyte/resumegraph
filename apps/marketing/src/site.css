@@ -2866,7 +2866,7 @@ a.proof__panel:hover {
   width: 100%;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   align-items: stretch;
-  /* The featured card lifts, so the row needs headroom for it to lift into. */
+  /* Headroom for the flags, which sit half outside their cards. */
   padding-top: var(--space-3);
 }
 .plan {
@@ -2895,24 +2895,12 @@ a.proof__panel:hover {
   }
 }
 /*
- * The recommended card is marked, not inverted.
- *
- * It used to be a near-black slab, which made it the heaviest object on a page
- * built to stay light — and it forced a whole family of overrides to make its
- * own text legible again. A brand-coloured edge says "this one" with one
- * declaration and leaves the three cards comparable, which is the only thing a
- * pricing row has to do.
+ * The recommended card is marked by its colour alone (`.plan--featured` in the
+ * colour section below). Not lifted: a raised card put its flag and its name a
+ * few pixels above the others', and cards that do not line up read as a layout
+ * fault rather than as emphasis. No inset outline either: the card turns
+ * `--m-brand` white, so the outline drew a white ring inside the indigo edge.
  */
-.plan--featured {
-  border-color: var(--m-brand);
-  box-shadow: inset 0 0 0 1px var(--m-brand);
-  transform: translateY(-6px);
-}
-@media (hover: hover) {
-  .plan--featured:hover {
-    transform: translateY(-8px);
-  }
-}
 /* The quantity, lifted out of the muted prose around it. Mirrors plans.css. */
 .plan__figure {
   color: var(--m-ink);
@@ -3078,8 +3066,11 @@ a.proof__panel:hover {
   outline-offset: 2px;
 }
 @media (hover: hover) {
+  /* A tint of the card's own brand, not `--m-page`: on the indigo card the
+     label is white, and a white hover hid it. */
   .plan__term:hover:not(:has(.plan__term-input:checked)) {
-    background: var(--m-page);
+    background: color-mix(in srgb, var(--m-brand) 14%, transparent);
+    color: var(--m-ink);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3179,8 +3170,12 @@ a.proof__panel:hover {
   color: var(--m-ink);
   font-weight: var(--weight-semibold);
 }
-/* A tinted disc behind the check — the smallest possible softening, and the
-   one that stops a list of ticks reading as a compliance checklist. */
+/*
+ * A tinted disc behind the check — the smallest possible softening, and the
+ * one that stops a list of ticks reading as a compliance checklist. In the
+ * card's own brand, not green: indigo on the light cards, white on the indigo
+ * one, so the ticks belong to the page instead of to a traffic light.
+ */
 .plan__includes svg {
   box-sizing: content-box;
   width: 0.8rem;
@@ -3188,8 +3183,8 @@ a.proof__panel:hover {
   padding: 0.27rem;
   margin-top: 0.05em;
   border-radius: var(--radius-full);
-  background: var(--m-match-soft);
-  color: var(--m-match);
+  background: color-mix(in srgb, var(--m-brand) 12%, transparent);
+  color: var(--m-brand);
 }
 .fineprint {
   max-width: var(--measure);
@@ -4746,6 +4741,8 @@ a.proof__panel:hover {
 .story__head {
   margin-inline: auto;
   padding-inline: clamp(1.25rem, 5vw, 2rem);
+  /* `.section__head` places its items at the start; centre them, as `.section--center` does. */
+  justify-items: center;
   text-align: center;
 }
 .section__head.story__head h2 {
