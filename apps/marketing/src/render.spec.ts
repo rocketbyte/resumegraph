@@ -65,6 +65,7 @@ import {
   renderSubscribe,
 } from './render.js';
 import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
+import { templateImagePath, TEMPLATE_IMAGE_SIZE } from './shots.js';
 import {
   EXAMPLES_COPY,
   exampleMeta,
@@ -2129,48 +2130,30 @@ describe('the template gallery', () => {
   });
 
   /*
-   * The panel must read as a DOCUMENT, not an empty frame. This is the
-   * assertion that catches the failure mode the static renderer must never
-   * have: server-rendering the editor yields "a document of exactly the right
-   * shape with every field `undefined`" — correct structure, no content.
+   * Each panel is the template's own page, photographed full by
+   * `tools/template-previews --site` in the page's language. A name bumped in
+   * `shots.ts` without its file, or a template added with no picture, is a
+   * broken image on the home page; an image heavier than this slows the band.
    */
-  it.each(locales)('fills every panel with a resume (%s)', (l) => {
-    const previews = LOCALES[l].templateGallery.previews;
+  it.each(locales)('shows each template as its own page (%s)', (l) => {
     const html = galleryFor(l);
+    const media = new URL('../public', import.meta.url);
     for (const id of ids) {
-      const p = previews[id];
-      expect(html).toContain(inPaper(p.name));
-      for (const part of p.contact.split(' · '))
-        expect(html).toContain(inPaper(part));
-      expect(html).toContain(inPaper(p.summary));
-      for (const e of p.experience.slice(0, 2)) {
-        expect(html).toContain(inPaper(e.org.split(' · ')[0]));
-        expect(e.dates).toMatch(/\d{4}-\d{2}/);
-        expect(html).toContain(inPaper(e.bullets[0]));
-      }
-      for (const item of skillItems(p.skills[0])) {
-        expect(html).toContain(inPaper(item));
-      }
+      const src = templateImagePath(id, l);
+      expect(html).toContain(`src="${src}"`);
+      const file = new URL(`.${src}`, `${media.href}/`);
+      expect(statSync(file).size / 1024, src).toBeLessThanOrEqual(64);
     }
-  });
-
-  /*
-   * The panel draws the WHOLE record. A panel that stopped early left half the
-   * paper white, which reads as an empty resume — the opposite of the point.
-   */
-  it.each(locales)('draws the whole record in the panel (%s)', (l) => {
-    const previews = LOCALES[l].templateGallery.previews;
-    const html = galleryFor(l);
-    for (const id of ids) {
-      const p = previews[id];
-      for (const e of p.experience)
-        expect(html).toContain(inPaper(e.org.split(' · ')[0]));
-      for (const ed of p.education) expect(html).toContain(inPaper(ed.school));
-      for (const g of p.skills)
-        for (const item of skillItems(g)) expect(html).toContain(inPaper(item));
-      expect(html).toContain(inPaper(p.certifications[0]));
-      expect(html).toContain(inPaper(p.custom[0].heading));
-      expect(html).toContain(inPaper(p.links[0].label));
+    /* Reserved size, so nothing shifts; decorative, the card's name says it. */
+    const imgs = [...html.matchAll(/<img class="tpl__img"[^>]*>/g)].map(
+      (m) => m[0],
+    );
+    expect(imgs).toHaveLength(ids.length);
+    for (const img of imgs) {
+      expect(img).toContain(`width="${TEMPLATE_IMAGE_SIZE.width}"`);
+      expect(img).toContain(`height="${TEMPLATE_IMAGE_SIZE.height}"`);
+      expect(img).toContain('alt=""');
+      expect(img).toContain('loading="lazy"');
     }
   });
 
@@ -2276,19 +2259,6 @@ describe('the template gallery', () => {
     for (const id of ids) {
       expect(html).toContain(esc(TEMPLATES[id as keyof typeof TEMPLATES].name));
     }
-  });
-
-  /* Seventeen different templates, each in the panel's language. */
-  it.each(locales)('draws each template as itself (%s)', (l) => {
-    const html = galleryFor(l);
-    const roots = [
-      ...html.matchAll(/<article class="(tpl-[a-z-]+)"[^>]*\slang="([a-z]+)"/g),
-    ];
-    expect(roots).toHaveLength(ids.length);
-    expect(new Set(roots.map((m) => m[1])).size).toBe(ids.length);
-    for (const m of roots) expect(m[2]).toBe(l);
-    /* Cobalt's crest, from the template's own hand-written piece. */
-    expect(html).toContain('27.18,0.92 79.82,0.92 106.13,46.5');
   });
 
   it.each(locales)('draws papers with no live links (%s)', (l) => {
@@ -2417,12 +2387,11 @@ describe('the template gallery', () => {
     expect(hoverRules).toBeGreaterThan(mediaGuard);
   });
 
-  it('introduces no inline style, script or image', () => {
+  it('introduces no inline style or script', () => {
     for (const l of locales) {
       const html = galleryFor(l);
       expect(html).not.toContain('<script');
       expect(html).not.toContain('<style');
-      expect(html).not.toContain('<img');
       expect(html).not.toMatch(/\sstyle="/);
     }
   });

@@ -4006,6 +4006,21 @@ a.proof__panel:hover {
   box-shadow: var(--m-shadow);
 }
 
+/*
+ * The gallery's page: a photograph of the template, filled to one US Letter
+ * page (`tools/template-previews --site`). The frame has the page's aspect, so
+ * it fills edge to edge.
+ */
+.tpl__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition:
+    filter 0.18s ease,
+    opacity 0.18s ease;
+}
+
 /* The paper: the template's page at its real 8.5in width, zoomed to the frame (19rem / 816px). */
 .tp {
   display: block;
@@ -4139,8 +4154,8 @@ a.proof__panel:hover {
       opacity 0.18s ease,
       transform 0.18s ease;
   }
-  .tpl__frame:hover .tp,
-  .tpl__frame:focus-within .tp {
+  .tpl__frame:hover :is(.tp, .tpl__img),
+  .tpl__frame:focus-within :is(.tp, .tpl__img) {
     filter: blur(2px);
     opacity: 0.5;
   }
