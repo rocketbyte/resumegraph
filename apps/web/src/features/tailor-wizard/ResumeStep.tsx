@@ -1,4 +1,3 @@
-import type { CSSProperties, ReactNode } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import {
   IconCheck,
@@ -10,10 +9,9 @@ import {
 import type { ResumeObject } from '@resumegraph/core';
 import { Button } from '@/components/ui/button';
 import { Dropzone } from '@/components/Dropzone';
-import { cn } from '@/lib/utils';
 import { ResumeBuilder } from '../../components/ResumeBuilder.js';
 import { m } from '../../i18n/index.js';
-import { Scene, SceneCard } from './Scene.js';
+import { Scene, SceneCard, SceneChoice } from './Scene.js';
 import { SETTLE } from './motion.js';
 import { sourceReady, type Source, type SourceKind } from './source.js';
 
@@ -92,9 +90,10 @@ export function ResumeStep({
           className="divide-y"
         >
           {choices.map((c) => (
-            <Choice
+            <SceneChoice
               key={c.kind}
-              kind={c.kind}
+              name="wizard-source"
+              hue={HUE[c.kind]}
               icon={c.icon}
               title={c.title}
               hint={c.hint}
@@ -168,71 +167,6 @@ export function ResumeStep({
 
 /**
  * Each source has its own hue from one cool family — blue, teal, indigo — so
- * the rows read as a set rather than three unrelated colours. A tile is a soft
- * tint at rest and fills with its hue when chosen.
+ * the rows read as a set rather than three unrelated colours.
  */
 const HUE: Record<SourceKind, number> = { record: 256, file: 205, built: 285 };
-
-const TILE =
-  'grid size-10 shrink-0 place-items-center rounded-xl transition-[background,color,box-shadow] duration-(--dur-fast) ' +
-  'bg-[linear-gradient(145deg,oklch(0.975_0.018_var(--h)),oklch(0.93_0.045_var(--h)))] text-[oklch(0.45_0.12_var(--h))] shadow-[inset_0_0_0_1px_oklch(0.6_0.1_var(--h)/0.16)] ' +
-  'dark:bg-[linear-gradient(145deg,oklch(0.34_0.06_var(--h)),oklch(0.28_0.05_var(--h)))] dark:text-[oklch(0.85_0.09_var(--h))] dark:shadow-[inset_0_0_0_1px_oklch(0.7_0.1_var(--h)/0.22)]';
-
-const TILE_ON =
-  'bg-[linear-gradient(145deg,oklch(0.58_0.13_var(--h)),oklch(0.46_0.13_var(--h)))] text-white shadow-[0_4px_12px_-4px_oklch(0.48_0.13_var(--h)/0.55)] ' +
-  'dark:bg-[linear-gradient(145deg,oklch(0.66_0.12_var(--h)),oklch(0.54_0.12_var(--h)))] dark:text-white dark:shadow-none';
-
-function Choice({
-  kind,
-  icon: Icon,
-  title,
-  hint,
-  selected,
-  onSelect,
-}: {
-  kind: SourceKind;
-  icon: TablerIcon;
-  title: string;
-  hint: ReactNode;
-  selected: boolean;
-  onSelect(): void;
-}) {
-  return (
-    <label
-      className={cn(
-        'flex cursor-pointer items-center gap-4 px-5 py-4 transition-colors duration-(--dur-fast) hover:bg-(--color-surface-2) has-focus-visible:bg-(--color-surface-2) has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-(--color-focus-ring)',
-        selected &&
-          'bg-(--color-accent-surface) hover:bg-(--color-accent-surface)',
-      )}
-    >
-      <input
-        type="radio"
-        name="wizard-source"
-        className="sr-only"
-        checked={selected}
-        onChange={onSelect}
-      />
-      <span
-        aria-hidden="true"
-        className={cn(TILE, selected && TILE_ON)}
-        style={{ '--h': HUE[kind] } as CSSProperties}
-      >
-        <Icon size={20} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="font-semibold">{title}</span>
-        <span className="text-sm text-(--color-text-muted)">{hint}</span>
-      </span>
-      <span
-        aria-hidden="true"
-        className={cn(
-          'grid size-5.5 shrink-0 place-items-center rounded-full border-2 border-(--color-border-strong)',
-          selected &&
-            'border-(--color-accent) bg-(--color-accent) text-(--color-on-accent)',
-        )}
-      >
-        {selected && <IconCheck size={13} stroke={3} />}
-      </span>
-    </label>
-  );
-}

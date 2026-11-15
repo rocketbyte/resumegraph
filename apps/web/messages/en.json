@@ -1036,6 +1036,8 @@
   "saved_still_not_evidenced": "Still not shown",
   "saved_title_resume": "Resume",
   "saved_title_tailored": "Tailored resume",
+  "saved_guest_keep_title": "Keep this resume",
+  "saved_guest_keep_text": "Create a free account to keep it, download it, and start your next resume from everything you told us.",
   "saved_updated": "updated {when}",
   "saved_whats_missing": "What’s missing",
   "saved_working": "We’re still working on this resume. It will appear here when it’s ready.",

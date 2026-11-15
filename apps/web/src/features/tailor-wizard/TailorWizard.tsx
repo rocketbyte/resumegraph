@@ -49,6 +49,7 @@ import { TemplateStep } from './TemplateStep.js';
 import { Leaving } from './Leaving.js';
 import { FRAME, FRAME_OUT, STEP, stepVariants } from './motion.js';
 import { NO_SOURCE, intakeOf, type Source } from './source.js';
+import { DocumentMark } from '@/components/DocumentMark';
 
 export type WizardStep =
   'resume' | 'job' | 'analysis' | 'coaching' | 'building' | 'template';
@@ -477,24 +478,6 @@ function Progress({ n, name }: { n: number; name: string }) {
         ))}
       </ol>
     </div>
-  );
-}
-
-/** The product's mark as the wizard shows it: a page with three lines. */
-function DocumentMark() {
-  return (
-    <svg
-      width="38"
-      height="38"
-      viewBox="0 0 28 28"
-      aria-hidden="true"
-      className="shrink-0 text-(--color-accent)"
-    >
-      <rect x="5" y="3" width="18" height="22" rx="3" fill="currentColor" />
-      <rect x="9" y="9" width="10" height="2" rx="1" fill="#fff" />
-      <rect x="9" y="13" width="10" height="2" rx="1" fill="#fff" />
-      <rect x="9" y="17" width="6" height="2" rx="1" fill="#fff" />
-    </svg>
   );
 }
 
