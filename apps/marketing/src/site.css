@@ -5689,9 +5689,13 @@ a.proof__panel:hover {
     align-content: center;
     /* Up to the top of the screen, behind the floating masthead. */
     margin-top: -6rem;
+    /* The slant reaches back into the gap beside the tabs at its foot, so the
+       top edge stays put and the content does not move. */
+    --slant: clamp(2rem, 9vw - 3rem, 6rem);
+    margin-left: calc(-1 * var(--slant));
     min-height: min(100svh, 52rem);
-    padding: 9rem 2.5rem 2.5rem 4rem;
-    clip-path: polygon(3rem 0, 100% 0, 100% 100%, 0 100%);
+    padding: 9rem 2.5rem 2.5rem calc(4rem + var(--slant));
+    clip-path: polygon(calc(3rem + var(--slant)) 0, 100% 0, 100% 100%, 0 100%);
   }
   .hero-panel__chip {
     right: -1rem;
