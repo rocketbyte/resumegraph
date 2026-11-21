@@ -488,6 +488,9 @@ export interface SiteCopy {
      * next person cannot put a number back here by hand.
      */
     heroTrust: string;
+    /** Under the hero's call to action; `heroProofFigure` is set in bold. */
+    heroProof: string;
+    heroProofFigure: string;
   };
   affiliate: {
     /* Written as functions of the terms, so repricing a rate or changing a
@@ -605,6 +608,8 @@ const EN_COPY: SiteCopy = {
     langSwitchLabel: 'Ver en español',
     heroTrust:
       'No credit card · About 10 minutes · Built from your own experience · Your data never trains AI',
+    heroProof: 'Join 17K+ job seekers',
+    heroProofFigure: '17K+',
   },
   affiliate: {
     rateTitle: (purchase) =>

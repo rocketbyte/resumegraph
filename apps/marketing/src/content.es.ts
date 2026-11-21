@@ -979,6 +979,8 @@ export const ES: SiteCopy = {
     langSwitchLabel: 'View in English',
     heroTrust:
       'Sin tarjeta · Unos 10 minutos · Hecho con tu propia experiencia · Tus datos no entrenan ninguna IA',
+    heroProof: 'Únete a más de 17 mil candidatos',
+    heroProofFigure: 'más de 17 mil',
   },
   affiliate: {
     rateTitle: (purchase) =>
