@@ -13,7 +13,9 @@ import type {
  *
  * `cancel_at_period_end` and `status` are separate on purpose. A cancelled
  * subscription keeps its plan in force until `current_period_end`, because
- * somebody who cancels on day 2 paid for day 30. Only `ended` drops the account.
+ * somebody who cancels on day 2 paid for day 30 — but its monthly allowance
+ * stops renewing: what is left this month, and any purchased credits, are
+ * what remain. Only `ended` (or the period's end) drops the account.
  *
  * Not PII: an account id, a provider reference, a plan, and dates. No payer name,
  * no contact detail, no payment instrument — the provider holds those and this
@@ -46,6 +48,13 @@ export interface Subscription {
    * amount applies it; a cancellation discards it.
    */
   pending_term?: PendingTerm;
+  /**
+   * ISO-8601 — when the cancellation was first recorded. From then the plan's
+   * monthly allowance no longer renews (`allowanceEnded`); the plan itself
+   * holds to `current_period_end`. Absent on records cancelled before it
+   * existed, which fall back to `updated_at`.
+   */
+  cancelled_at?: string;
   /** ISO-8601 — the provider's next attempt while `past_due`. */
   payment_retry_at?: string;
   /** Increments on every applied change. Absent on records predating it. */

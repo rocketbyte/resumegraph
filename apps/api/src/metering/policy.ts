@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import {
+  allowanceEnded,
+  allowanceRenews,
   allowanceUsed,
   decideReservation,
   entitledPlan,
+  planRenews,
   MANUAL_PROVIDER,
   planAssessments,
   planLimit,
@@ -28,6 +31,8 @@ import type { UsageCounters } from './counters.js';
  *
  * - `reserve`: atomically take from the plan's allowance — the month's, or
  *   Free's one-time grant — else from the purchased credit balance, else refuse.
+ *   A cancelled plan's allowance stops at the end of the month it was
+ *   cancelled in (`allowanceEnded`); after that only credits are drawn.
  * - `release`: atomically refund to whichever bucket the reservation drew from.
  *
  * There is no `commit`. It existed only to report a metered run to Stripe; the
@@ -35,10 +40,33 @@ import type { UsageCounters } from './counters.js';
  * nothing to report. A reservation is spent unless it is released.
  */
 
+/** Re-reads a stale record from the provider (`createReconciler`). */
+export type Reconcile = (
+  subscription: Subscription,
+) => Promise<Subscription | null>;
+
+/**
+ * The subscription as the meter should judge it: re-read from the provider
+ * when it is past its period end, so a lost renewal or cancellation is caught
+ * by the code that enforces the plan, not only by the account screen.
+ * Best-effort: a provider outage falls back to what is stored.
+ */
+async function currentSubscription(
+  subscriptions: SubscriptionStore,
+  uid: string,
+  now: Date,
+  reconcile?: Reconcile,
+): Promise<Subscription | null> {
+  const stored = await subscriptions.get(uid);
+  if (!reconcile || !stored || !isStale(stored, now)) return stored;
+  return reconcile(stored).catch(() => stored);
+}
+
 export function createMeter(
   counters: UsageCounters,
   subscriptions: SubscriptionStore,
   now: () => Date = () => new Date(),
+  reconcile?: Reconcile,
 ): UsageMeter {
   return {
     async reserve(
@@ -53,7 +81,15 @@ export function createMeter(
        * abstraction would buy nothing against that — the provider's webhook is
        * already seconds behind the user's click.
        */
-      const plan = entitledPlan(await subscriptions.get(uid), now());
+      const at = now();
+      const subscription = await currentSubscription(
+        subscriptions,
+        uid,
+        at,
+        reconcile,
+      );
+      const plan = entitledPlan(subscription, at);
+      const ended = allowanceEnded(subscription, at);
 
       return counters.withUsage<Reservation | null>(uid, (current) => {
         // Stamp the entitled plan onto the counter, so the stored record and the
@@ -78,6 +114,7 @@ export function createMeter(
             credit_balance: usage.credit_balance,
           },
           operation,
+          !ended,
         );
         if (!decision) return { next: usage, value: null };
         return {
@@ -186,19 +223,25 @@ function isStale(subscription: Subscription | null, now: Date): boolean {
 export function makeUsageView(
   counters: UsageCounters,
   subscriptions: SubscriptionStore,
-  reconcile?: (subscription: Subscription) => Promise<Subscription | null>,
+  reconcile?: Reconcile,
   now: () => Date = () => new Date(),
 ) {
   return async (uid: string): Promise<UsageView> => {
+    const at = now();
     const usage = await counters.read(uid);
-    let subscription = await subscriptions.get(uid);
+    // Best-effort: a provider outage must not take down the account screen.
+    const subscription = await currentSubscription(
+      subscriptions,
+      uid,
+      at,
+      reconcile,
+    );
 
-    if (reconcile && subscription && isStale(subscription, now())) {
-      // Best-effort: a provider outage must not take down the account screen.
-      subscription = await reconcile(subscription).catch(() => subscription);
-    }
-
-    const plan = entitledPlan(subscription, now());
+    const plan = entitledPlan(subscription, at);
+    /* A cancelled plan's allowance, once over, has nothing left in it. */
+    const ended = allowanceEnded(subscription, at);
+    const left = (limit: number, used: number) =>
+      ended ? 0 : Math.max(0, limit - used);
     const counted = allowanceUsed(plan, usage);
     const limit = planLimit(plan);
     const sourceLimit = planSourceAdditions(plan);
@@ -211,19 +254,21 @@ export function makeUsageView(
       plan,
       limit,
       used: counted.count,
-      remaining: Math.max(0, limit - counted.count),
+      remaining: left(limit, counted.count),
       source_additions_limit: sourceLimit,
       source_additions_used: sourcesUsed,
-      source_additions_remaining: Math.max(0, sourceLimit - sourcesUsed),
+      source_additions_remaining: left(sourceLimit, sourcesUsed),
       translations_limit: translationLimit,
       translations_used: translationsUsed,
-      translations_remaining: Math.max(0, translationLimit - translationsUsed),
+      translations_remaining: left(translationLimit, translationsUsed),
       assessments_limit: assessmentLimit,
       assessments_used: assessmentsUsed,
       ...(assessmentLimit !== null && {
-        assessments_remaining: Math.max(0, assessmentLimit - assessmentsUsed),
+        assessments_remaining: left(assessmentLimit, assessmentsUsed),
       }),
       period: usage.period,
+      renews: planRenews(plan) && allowanceRenews(subscription),
+      ...(ended && { allowance_ended: true }),
       credits: usage.credit_balance,
       subscription: toView(subscription),
     };

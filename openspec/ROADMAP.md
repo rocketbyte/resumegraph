@@ -2090,7 +2090,15 @@ search** (Applications · Calendar), above Workspace.
 | 158 | `guest-pages-wizard-style`        | modifies `guest-access`                                                                                          | ✍️     |
 | 159 | `menu-referral`                   | visual only (shell)                                                                                              | ✍️     |
 | 160 | `referral-program`                | `referrals` (modifies `payments`, `data-retention`)                                                              | 🔨     |
+| 161 | `cancelled-plan-allowance`        | modifies `usage-metering`, `payments`                                                                            | 🔨     |
 
+- `cancelled-plan-allowance`: a cancelled plan kept renewing its monthly allowance on every month
+  boundary until its paid period ended. Now the allowance lasts the **month it was cancelled in**;
+  after that only **purchased credits** are drawn, while the plan's features hold to the period
+  end, then free. A cancelled record with no period end is free; an active record **16 days past
+  its period end** with no renewal is free (manual grants exempt); the **meter reconciles** a stale
+  record with the provider, like the usage view. `GET /usage` adds `renews` and `allowance_ended`.
+  **Zero LLM spend; no PII.**
 - `referral-program`: the referral page had a place and no program. A member now makes **one shared
   code** that anyone can use, valid for **60 days**, then makes a new one. A person who enters it
   (from the `/invite/CODE` page, which names the referrer and the discount even signed out — a new

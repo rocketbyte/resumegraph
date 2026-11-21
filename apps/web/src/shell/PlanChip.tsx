@@ -176,12 +176,16 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
             {out
               ? credits > 0
                 ? m.plan_bought_used_next()
-                : planRenews(usage.plan)
-                  ? m.plan_returns_next_month()
-                  : m.plan_free_get_more()
-              : planRenews(usage.plan)
-                ? m.plan_refresh_monthly()
-                : m.plan_free_keep()}
+                : !planRenews(usage.plan)
+                  ? m.plan_free_get_more()
+                  : usage.renews === false
+                    ? m.plan_cancelled_no_renew()
+                    : m.plan_returns_next_month()
+              : !planRenews(usage.plan)
+                ? m.plan_free_keep()
+                : usage.renews === false
+                  ? m.plan_cancelled_keep()
+                  : m.plan_refresh_monthly()}
           </p>
           <Button
             size="sm"

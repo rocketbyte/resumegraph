@@ -137,16 +137,51 @@ describe('the enforced plan comes from the subscription', () => {
   });
 
   it('keeps the plan in force while cancellation is pending', async () => {
-    // Cancelling on day 2 does not forfeit day 30 — only `ended` drops the cap.
+    // Cancelling on day 2 does not forfeit day 30 of the month it was paid for.
     const metering = createTestMetering({
+      now: () => new Date(Date.UTC(2026, 6, 15)),
       subscription: subscriptionOn('pro', {
         status: 'cancelled',
         cancel_at_period_end: true,
+        cancelled_at: '2026-07-02T00:00:00.000Z',
+        current_period_end: '2026-07-31T00:00:00.000Z',
       }),
     });
     for (let i = 0; i < PLAN_LIMITS.free + 1; i++) {
       expect(await metering.meter.reserve('u1')).not.toBeNull();
     }
+  });
+
+  it("does not renew a cancelled plan's allowance; purchased credits still work", async () => {
+    // A quarterly plan cancelled in July, paid to the end of September.
+    let month = 6;
+    const metering = createTestMetering({
+      now: () => new Date(Date.UTC(2026, month, 15)),
+      subscription: subscriptionOn('pro', {
+        term: 'quarterly',
+        status: 'cancelled',
+        cancel_at_period_end: true,
+        cancelled_at: '2026-07-10T00:00:00.000Z',
+        current_period_end: '2026-09-30T00:00:00.000Z',
+      }),
+    });
+    // What is left of July's allowance is still there.
+    expect(await metering.meter.reserve('u1')).not.toBeNull();
+
+    month = 7; // August: the plan holds, its allowance does not come back.
+    expect(await metering.meter.reserve('u1')).toBeNull();
+    const view = await metering.usageView('u1');
+    expect(view).toMatchObject({
+      plan: 'pro',
+      remaining: 0,
+      renews: false,
+      allowance_ended: true,
+    });
+
+    await giveCredits(metering, 'u1', 2);
+    expect((await metering.meter.reserve('u1'))?.source).toBe('credit');
+    expect((await metering.meter.reserve('u1'))?.source).toBe('credit');
+    expect(await metering.meter.reserve('u1')).toBeNull();
   });
 
   it('shows a hand-granted plan as complimentary, and a bought one not', async () => {
