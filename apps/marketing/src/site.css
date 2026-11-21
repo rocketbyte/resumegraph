@@ -518,6 +518,42 @@ svg:not(:where(.tp *)) {
   background: oklch(0.42 0.12 256);
   color: #fff;
 }
+/* A soft light passes over it now and then, to catch the eye without a new
+   colour or a pulse. */
+.btn--ai {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn--ai::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgb(255 255 255 / 0.28) 50%,
+    transparent 65%
+  );
+  transform: translateX(-100%);
+  animation: btn-sheen 6s ease-in-out 1.5s infinite;
+}
+@keyframes btn-sheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  20%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn--ai::after {
+    animation: none;
+    opacity: 0;
+  }
+}
 .btn--loud:active {
   transform: scale(0.97);
 }
