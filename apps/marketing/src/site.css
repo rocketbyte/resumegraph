@@ -519,13 +519,19 @@ svg:not(:where(.tp *)) {
   color: #fff;
 }
 /* A soft light passes over it now and then, to catch the eye without a new
-   colour or a pulse. */
-.btn--ai {
+   colour or a pulse. The recommended plan's button shares it. */
+.btn--ai,
+.plan--featured .btn {
+  --sheen: rgb(255 255 255 / 0.28);
   position: relative;
   overflow: hidden;
   isolation: isolate;
 }
-.btn--ai::after {
+.plan--featured .btn {
+  --sheen: oklch(0.48 0.13 256 / 0.16);
+}
+.btn--ai::after,
+.plan--featured .btn::after {
   content: '';
   position: absolute;
   z-index: -1;
@@ -533,7 +539,7 @@ svg:not(:where(.tp *)) {
   background: linear-gradient(
     105deg,
     transparent 35%,
-    rgb(255 255 255 / 0.28) 50%,
+    var(--sheen) 50%,
     transparent 65%
   );
   transform: translateX(-100%);
@@ -549,7 +555,8 @@ svg:not(:where(.tp *)) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .btn--ai::after {
+  .btn--ai::after,
+  .plan--featured .btn::after {
     animation: none;
     opacity: 0;
   }
@@ -2914,13 +2921,21 @@ a.proof__panel:hover {
   background: var(--m-page);
   border: 1px solid var(--m-line);
   border-radius: var(--m-r-card);
+  box-shadow:
+    0 1px 2px rgb(16 20 24 / 0.04),
+    0 18px 40px -28px oklch(0.38 0.09 256 / 0.45);
   transition:
-    transform 160ms ease,
-    box-shadow 160ms ease;
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
 }
 @media (hover: hover) {
   .plan:hover {
-    border-color: var(--m-brand);
+    border-color: color-mix(in srgb, var(--m-brand) 45%, transparent);
+    transform: translateY(-4px);
+    box-shadow:
+      0 1px 2px rgb(16 20 24 / 0.04),
+      0 26px 48px -26px oklch(0.38 0.09 256 / 0.55);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2954,8 +2969,9 @@ a.proof__panel:hover {
  * card simply dissolved into the section and the price floated on the ground.
  */
 .plan--oneoff {
-  background: var(--m-panel);
-  border-color: transparent;
+  background: rgb(255 255 255 / 0.55);
+  border: 1px dashed oklch(0.48 0.13 256 / 0.35);
+  box-shadow: none;
 }
 .plan__flag {
   position: absolute;
@@ -5853,9 +5869,42 @@ a.proof__panel:hover {
   --m-match: #a6f0c6;
   --m-panel: rgb(255 255 255 / 0.14);
   --m-line: rgb(255 255 255 / 0.25);
-  border-color: var(--m-indigo);
-  background: var(--m-indigo);
+  border-color: transparent;
+  /* The hero panel's blue deepening to indigo, its teal and violet glows, and
+     the same faint grid, so the plan to choose looks like the product. */
+  background:
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px) 0 0 / 2rem
+      2rem,
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px) 0 0 /
+      2rem 2rem,
+    radial-gradient(
+      ellipse 70% 35% at 0% 100%,
+      oklch(0.6 0.1 200 / 0.35),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 70% 40% at 100% 0%,
+      oklch(0.55 0.14 295 / 0.4),
+      transparent 70%
+    ),
+    linear-gradient(
+      160deg,
+      oklch(0.46 0.13 256) 0%,
+      oklch(0.37 0.11 264) 55%,
+      oklch(0.31 0.09 278) 100%
+    );
   color: var(--m-ink);
+  box-shadow:
+    0 2px 4px rgb(16 20 24 / 0.08),
+    0 30px 60px -28px oklch(0.37 0.11 264 / 0.75);
+}
+.plan--featured:hover {
+  box-shadow:
+    0 2px 4px rgb(16 20 24 / 0.08),
+    0 38px 70px -28px oklch(0.37 0.11 264 / 0.85);
+}
+.plan--featured .plan__flag {
+  box-shadow: 0 6px 16px -6px oklch(0.31 0.09 278 / 0.6);
 }
 
 .closing,
