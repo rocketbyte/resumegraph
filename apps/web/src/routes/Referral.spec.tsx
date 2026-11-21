@@ -11,6 +11,7 @@ import { ReferralClaimError, type ReferralClient } from '../api/referral.js';
 import { Referral } from './Referral.js';
 import { ReferralInvite } from './ReferralInvite.js';
 import { PublicInvite } from '../features/referral/PublicInvite.js';
+import { rememberInvite } from '../features/referral/inviteCode.js';
 
 const EMPTY: ReferralSummary = {
   people: { total: 0, paying: 0, free: 0, ended: 0 },
@@ -47,6 +48,7 @@ const PREVIEW: ReferralPreview = {
 };
 
 const INVITED: Invite = {
+  code: 'K7QM4XRD',
   tier: 'full',
   until: '2026-12-15T00:00:00Z',
   ends: '2027-01-14T00:00:00Z',
@@ -142,9 +144,7 @@ describe('the referral page (#160)', () => {
       name: /estimated earnings/i,
     });
     expect(within(earnings).getByText('$109.08')).toBeTruthy();
-    expect(
-      within(earnings).getByText(/\$10\.19 earned so far \+ \$98\.89 expected/),
-    ).toBeTruthy();
+    expect(within(earnings).getByText(/\$10\.19 earned so far/)).toBeTruthy();
 
     const list = screen.getByRole('region', {
       name: /people who used your code/i,
@@ -177,7 +177,7 @@ describe('the referral page (#160)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(
-      await screen.findByText(/up to 20% off your first payment until/i),
+      await screen.findByText(/up to 20% off your first payment/i),
     ).toBeTruthy();
     expect(claim).toHaveBeenLastCalledWith('k7qm-4xrd');
   });
@@ -192,32 +192,41 @@ describe('an invite link (#160)', () => {
             path="/invite/:code"
             element={<ReferralInvite client={client} />}
           />
+          <Route path="/upgrade" element={<h1>Plans</h1>} />
         </Routes>
       </MemoryRouter>,
     );
 
-  it('names the referrer and the discount per plan, and applies the code only when asked', async () => {
+  it('names the referrer and the discount per plan, and applying it opens the plans', async () => {
     const claim = vi.fn(async () => ({ invited: INVITED }));
-    const client = fakeClient(
-      [overview({ can_claim: true }), overview({ invited: INVITED })],
-      claim,
-    );
+    const client = fakeClient([overview({ can_claim: true })], claim);
     visit(client);
 
     expect(
       await screen.findByRole('heading', { name: /ana g\. invited you/i }),
     ).toBeTruthy();
-    // Full in the first 30 days, half until day 60.
-    const quarterly = screen.getByRole('row', { name: /quarterly/i });
-    expect(within(quarterly).getByText('−25%')).toBeTruthy();
-    expect(within(quarterly).getByText('−12.5%')).toBeTruthy();
-    // Opening the link applies nothing.
+    expect(screen.getByText(/your code: K7QM-4XRD/i)).toBeTruthy();
+    const offers = screen.getByRole('list', { name: /your discount/i });
+    expect(
+      within(offers)
+        .getByText(/quarterly/i)
+        .closest('li')?.textContent,
+    ).toMatch(/25% off/);
+    // Opening a link while signed in binds the account to nobody.
     expect(claim).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: /apply code/i }));
-    expect(await screen.findByText(/your discount is ready/i)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Plans' })).toBeTruthy();
     expect(claim).toHaveBeenCalledExactlyOnceWith('K7QM4XRD');
-    expect(screen.getByRole('link', { name: /see plans/i })).toBeTruthy();
+  });
+
+  it('applies the code for an account that signed up from the invite, and opens the plans', async () => {
+    const claim = vi.fn(async () => ({ invited: INVITED }));
+    rememberInvite('K7QM4XRD');
+    visit(fakeClient([overview({ can_claim: true })], claim));
+
+    expect(await screen.findByRole('heading', { name: 'Plans' })).toBeTruthy();
+    expect(claim).toHaveBeenCalledExactlyOnceWith('K7QM4XRD');
   });
 
   it('says why a code cannot be applied', async () => {
@@ -234,7 +243,9 @@ describe('an invite link (#160)', () => {
 
   it('offers nothing to apply on a paid plan or after a code was used', async () => {
     visit(fakeClient([overview({ can_claim: false })]));
-    expect(await screen.findByText(/free plan/i)).toBeTruthy();
+    expect(
+      await screen.findByText(/without an active subscription/i),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /apply code/i })).toBeNull();
   });
 

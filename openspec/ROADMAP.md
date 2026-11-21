@@ -2093,8 +2093,9 @@ search** (Applications · Calendar), above Workspace.
 
 - `referral-program`: the referral page had a place and no program. A member now makes **one shared
   code** that anyone can use, valid for **60 days**, then makes a new one. A person who enters it
-  (from the `/invite/CODE` page, which names the referrer and the discount even signed out, or by
-  hand; free-plan accounts only, one code each) gets **a discount on their first payment: 20%
+  (from the `/invite/CODE` page, which names the referrer and the discount even signed out — a new
+  account made from it has the code applied and lands on the **plans priced with the discount** — or
+  by hand; free-plan accounts only, one code each) gets **a discount on their first payment: 20%
   monthly, 25% quarterly, 30% annual, 15% credits within 30 days of applying it, half to day 60**,
   and the member earns
   **30% of monthly payments, 20% of quarterly and annual ones and 25% of credits** for 12 months
@@ -2103,6 +2104,8 @@ search** (Applications · Calendar), above Workspace.
   refund or reversal reverses it the same way. No new webhook and no scheduled job: "payable" is a
   commission older than the 30-day hold, worked out when it is read. The page shows how many people
   use the code and the **estimated earnings** (earned so far plus the renewals still to come). The
+  copy **sells the benefit ("up to 30%") and never explains the mechanics** (windows, half tier,
+  hold, threshold, per-term rates); a screen that needs a figure shows the exact one charged. The
   discount on a plan is a paid first cycle on a separate referral provider plan per tier; on credits, a lower
   order total. Payouts are made by hand. **Zero LLM spend**; PII: a first name and initial shown to
   the referrer, read from the profile, never stored again.

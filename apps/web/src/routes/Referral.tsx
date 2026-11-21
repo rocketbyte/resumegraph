@@ -56,11 +56,19 @@ const referralLink = (code: string): string =>
 /** The biggest discount there is: what "up to" means everywhere here. */
 const UP_TO = percentText(topPercent());
 
+/** The highest commission rate: what "you earn up to" means. */
+const TOP_RATE = Math.max(...Object.values(REFERRAL.rates));
+
 /**
  * The referral page (`referral-program`, #160): the member's shared code, how
  * many people use it, and the estimated earnings — what has been earned plus
  * what the renewals still due would earn. Every figure is the server's; the
  * page only lays it out.
+ *
+ * The copy sells the program and stops there: what a friend gets, what the
+ * member earns, "up to". The mechanics behind those figures (discount windows,
+ * holds, payout thresholds, the rate per term) are the program's rules, applied
+ * by the server, not reading matter for the people using it.
  */
 export function Referral({ client: injected }: { client?: ReferralClient }) {
   const [client] = useState(() => injected ?? createReferralClient());
@@ -230,11 +238,7 @@ function StartCard({
           {m.ref_start_title()}
         </h2>
         <p className="m-0 mt-0.5 text-(length:--text-sm) text-pretty text-(--color-accent-ink-soft)">
-          {m.ref_start_text({
-            discount: UP_TO,
-            rate: REFERRAL.rates.monthly,
-            days: REFERRAL.code_valid_days,
-          })}
+          {m.ref_start_text({ discount: UP_TO, rate: TOP_RATE })}
         </p>
       </div>
       <Button loading={busy} onClick={() => void create()}>
@@ -252,7 +256,6 @@ function InvitedBanner({ invite }: { invite: ReferralInvite }) {
       <span className="min-w-0 flex-1">
         {m.ref_invited_banner({
           percent: percentText(topPercent(invite.offers)),
-          date: formatDate(invite.until, { dateStyle: 'long' }),
         })}
       </span>
       <Link to="/upgrade" className={buttonVariants({ size: 'sm' })}>
@@ -308,11 +311,6 @@ function EarningsStat({
   earnings: ReferralOverview['summary']['earnings'];
 }) {
   const money = (cents: number) => formatMoney(cents, earnings.currency);
-  const parts: [string, number][] = [
-    [m.ref_pending(), earnings.pending_cents],
-    [m.ref_payable(), earnings.payable_cents],
-    [m.ref_paid(), earnings.paid_cents],
-  ];
   return (
     <section aria-labelledby="ref-earnings-stat" className={STAT}>
       <div className="flex items-center gap-(--space-2)">
@@ -328,23 +326,8 @@ function EarningsStat({
       </div>
       <p className={STAT_FIGURE}>{money(earnings.estimated_cents)}</p>
       <p className="m-0 text-(length:--text-sm) text-(--color-text-muted)">
-        {m.ref_earnings_breakdown({
-          earned: money(earnings.earned_cents),
-          expected: money(earnings.expected_cents),
-        })}
+        {m.ref_earnings_breakdown({ earned: money(earnings.earned_cents) })}
       </p>
-      <dl className="m-0 mt-(--space-1) grid grid-cols-3 gap-(--space-2) border-t border-(--color-border) pt-(--space-3)">
-        {parts.map(([label, cents]) => (
-          <div key={label} className="min-w-0">
-            <dt className="text-(length:--text-xs) text-(--color-text-muted)">
-              {label}
-            </dt>
-            <dd className="m-0 text-(length:--text-sm) font-semibold tabular-nums">
-              {money(cents)}
-            </dd>
-          </div>
-        ))}
-      </dl>
     </section>
   );
 }
@@ -515,25 +498,17 @@ function HowItWorks() {
     {
       icon: IconShare3,
       title: m.ref_how_share_title(),
-      text: m.ref_how_share_text({ days: REFERRAL.code_valid_days }),
+      text: m.ref_how_share_text(),
     },
     {
       icon: IconDiscount2,
       title: m.ref_how_save_title({ percent: UP_TO }),
-      text: m.ref_how_save_text({
-        full: REFERRAL.full_discount_days,
-        days: REFERRAL.purchase_within_days,
-      }),
+      text: m.ref_how_save_text(),
     },
     {
       icon: IconCash,
-      title: m.ref_how_earn_title({ rate: REFERRAL.rates.monthly }),
-      text: m.ref_how_earn_text({
-        monthly: REFERRAL.rates.monthly,
-        longer: REFERRAL.rates.longer,
-        credits: REFERRAL.rates.credits,
-        months: REFERRAL.commission_months,
-      }),
+      title: m.ref_how_earn_title({ rate: TOP_RATE }),
+      text: m.ref_how_earn_text(),
     },
   ];
   return (
@@ -567,10 +542,7 @@ function HowItWorks() {
         ))}
       </ol>
       <p className="m-0 mt-(--space-3) border-t border-(--color-border) pt-(--space-3) text-(length:--text-xs) text-pretty text-(--color-text-muted)">
-        {m.ref_terms({
-          hold: REFERRAL.hold_days,
-          minimum: formatMoney(REFERRAL.minimum_payout_cents),
-        })}
+        {m.ref_terms()}
       </p>
     </section>
   );

@@ -9,8 +9,9 @@ export function claimRefusalText(code: string): string {
       return m.ref_err_own();
     case 'already_referred':
       return m.ref_err_already_referred();
-    case 'paid_plan':
-      return m.ref_err_paid_plan();
+    case 'has_subscription':
+    case 'paid_plan': // the code's name before #160 was revised; kept for a stale API
+      return m.ref_err_has_subscription();
     case 'unknown_code':
       return m.ref_err_unknown();
     default:

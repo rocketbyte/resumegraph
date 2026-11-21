@@ -13,6 +13,7 @@ import { CheckoutPayment } from '../features/checkout/CheckoutPayment.js';
 import { FlowStatus } from '../features/checkout/FlowStatus.js';
 import { PaymentMarks } from '../features/checkout/PaymentMarks.js';
 import { PlanInclusions } from '../features/checkout/PlanInclusions.js';
+import { ReferralCodeField } from '../features/checkout/ReferralCodeField.js';
 import { orderSummaryLabels } from '../features/checkout/orderSummaryLabels.js';
 import { m, rich } from '../i18n/index.js';
 import { IconArrowLeft } from '@tabler/icons-react';
@@ -36,6 +37,10 @@ export interface CheckoutProps {
    * it on exactly the items the server will discount.
    */
   invite?: ReferralInvite | null;
+  /** The buyer may still apply a referral code here (none used, no running subscription). */
+  canApplyCode?: boolean;
+  /** Applies a referral code; the summary shows its discount once `invite` follows. */
+  onApplyCode?: (code: string) => Promise<void>;
 }
 
 /**
@@ -65,7 +70,9 @@ export function Checkout({
   onStartCheckout,
   onConfirm,
   onBack,
-  invite,
+  invite = null,
+  canApplyCode = false,
+  onApplyCode,
 }: CheckoutProps) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -209,6 +216,16 @@ export function Checkout({
                   onConfirm={onConfirm}
                 />
               }
+            />
+            {/*
+             * Under the money it changes: applying a code here re-prices the
+             * summary above before anything is charged.
+             */}
+            <ReferralCodeField
+              item={item}
+              invite={invite}
+              canApply={canApplyCode}
+              onApply={onApplyCode}
             />
             {/*
              * The design places an "agree to our Terms and Refund policy" line

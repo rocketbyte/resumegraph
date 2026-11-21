@@ -22,11 +22,14 @@ webhook, no scheduled job that can fail to run.
 - **The invite link.** A code is shared as `/invite/CODE`, a page of its own (`/r/` is a shared
   resume). It shows, even signed out, **who invited you** (first name and last initial) and the
   discount on the first payment for each plan and for credits. Signed out, it leads to sign-up and
-  back; signed in, the person presses **Apply code**. Opening the link applies nothing.
+  back, and the new account has the code **applied on arrival** and lands on the **plans with the
+  discount already on them**. Signed in, someone who just opens a link presses **Apply code**, which
+  leads to the same plans; opening a link alone binds no account to a referrer.
 - **Using a code.** It is applied from the invite page or typed on the referral page. A code is
-  claimed **once per account and never changes**, and **only by an account on the free plan**. It is
-  refused when it is the person's own, when the account is on a paid plan or already used a code, or
-  when the code is unknown or expired.
+  claimed **once per account and never changes**, and **only by an account with no subscription
+  running** (active, past due, or cancelled with paid time left). It is refused when it is the
+  person's own, when the account has a running subscription or already used a code, or when the code
+  is unknown or expired. **Making** a code is open to every member, free plan included.
 - **The discount.** It is bigger on longer terms and halves with time:
 
   | First payment | Within 30 days of applying | Days 31–60 | After 60 |
@@ -43,9 +46,15 @@ webhook, no scheduled job that can fail to run.
     are at the catalog price. The price check refuses a checkout when the provider's two prices
     differ from the catalog.
 
-  Checkout shows the discount wherever it will be charged. Where no referral plan is configured,
-  checkout says nothing about a discount and charges the normal price, so nothing is promised that
-  cannot be honoured.
+  The plans page and checkout show the discounted first payment wherever it will be charged, and
+  the normal price of every renewal after it. Where no referral plan is configured, they say
+  nothing about a discount and charge the normal price, so nothing is promised that cannot be
+  honoured.
+
+- **The copy sells the program; it does not explain its mechanics.** People read "up to 30% off
+  your first payment" and "you earn up to 30% of what they pay". The discount windows, the half
+  tier, the refund hold, the payout threshold and the per-term rates are rules the server applies,
+  and appear in no screen's copy; where a figure matters, the screen shows the exact one charged.
 
 - **The commission.** The member earns, on what the person actually paid:
   - **30%** of monthly plan payments;
@@ -67,10 +76,10 @@ webhook, no scheduled job that can fail to run.
   next payout.
 - **The referral page**, in the app's style, shows:
   - the code, its invite link, a copy button and how long the code has left;
-  - for an account on the free plan that has not used a code, a field to enter one;
+  - for an account with no running subscription that has not used a code, a field to enter one;
   - **how many people use the code**: paying, free and ended;
-  - **estimated earnings**: earned so far (pending, payable, paid) plus the expected commission on
-    the renewals still due within each person's 12 months;
+  - **estimated earnings**: earned so far plus the expected commission on the renewals still due
+    within each person's 12 months, as one figure with what has been earned under it;
   - one row per person: first name and last initial, the date they joined, their status and what
     they have earned.
 - **No new webhook.** The events that already arrive (subscription payment, credits captured,
@@ -125,7 +134,9 @@ webhook, no scheduled job that can fail to run.
   - Account deletion erases codes and referrals and puts commissions on hold.
 - **apps/web**:
   - the Referral page;
-  - the `/invite/:code` page, signed out (before sign-in, in `AppRoot`) and signed in (in the shell);
+  - the `/invite/:code` page, signed out (before sign-in, in `AppRoot`) and signed in (in the shell),
+    applying the code on arrival for an account that continued from it;
+  - the plans page priced at the discount (`referralPrice` in `libs/core`);
   - the discount line in the order summary;
   - `ReferralClient`;
   - English and Spanish copy.

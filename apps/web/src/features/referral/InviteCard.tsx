@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { IconGift, IconTicketOff } from '@tabler/icons-react';
-import { REFERRAL, type ReferralPreview } from '@resumegraph/core';
-import { formatDate, m } from '../../i18n/index.js';
+import { formatReferralCode, type ReferralPreview } from '@resumegraph/core';
+import { m } from '../../i18n/index.js';
 import { cn } from '@/lib/utils';
 import { EYEBROW, HEADING } from '../assessments/stage.js';
 import { offerLabel, percentText, topPercent } from './format.js';
@@ -11,9 +11,10 @@ const CARD =
 
 /**
  * What an invite link shows (#160): who shared it, and the discount on a first
- * payment for each thing that can be bought — full for the first 30 days after
- * the code is applied, half until day 60. The same card signed out (with a way
- * to sign up) and signed in (with "Apply code"); `children` are the actions.
+ * payment for each thing that can be bought. It sells; it does not explain the
+ * program's mechanics — the plans page shows the exact price the account will
+ * pay. The same card signed out (with a way to sign up) and signed in;
+ * `children` are the actions.
  */
 export function InviteCard({
   preview,
@@ -63,16 +64,12 @@ export function InviteCard({
             percent: percentText(topPercent(preview.offers)),
           })}
         </p>
+        <p className="m-0 rounded-(--radius-full) border border-dashed border-(--color-accent-line) bg-(--color-surface) px-(--space-4) py-(--space-1) font-mono text-(length:--text-sm) font-semibold tracking-[0.12em] text-(--color-accent-ink)">
+          {m.ref_invite_code({ code: formatReferralCode(preview.code) })}
+        </p>
       </div>
 
-      {preview.offers.length > 0 && <DiscountTable preview={preview} />}
-
-      <p className="m-0 text-center text-(length:--text-xs) text-pretty text-(--color-accent-ink-soft)">
-        {m.ref_invite_how()}{' '}
-        {m.ref_invite_valid({
-          date: formatDate(preview.expires_at, { dateStyle: 'long' }),
-        })}
-      </p>
+      {preview.offers.length > 0 && <DiscountList preview={preview} />}
 
       {children && (
         <div className="flex flex-col items-center gap-(--space-2)">
@@ -83,60 +80,25 @@ export function InviteCard({
   );
 }
 
-function DiscountTable({ preview }: { preview: ReferralPreview }) {
-  const head =
-    'px-(--space-4) py-(--space-2) text-(length:--text-xs) font-semibold text-(--color-text-muted)';
-  const cell = 'px-(--space-4) py-(--space-3)';
+/** What each thing costs less on the first payment: the selling, no fine print. */
+function DiscountList({ preview }: { preview: ReferralPreview }) {
   return (
-    <div className="overflow-hidden rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) shadow-(--shadow-sm)">
-      <table className="w-full border-collapse text-(length:--text-sm)">
-        <caption className="sr-only">{m.ref_invite_table()}</caption>
-        <thead className="bg-(--color-surface-2)">
-          <tr>
-            <th scope="col" className={cn(head, 'text-start')}>
-              {m.ref_invite_col_item()}
-            </th>
-            <th scope="col" className={cn(head, 'text-end')}>
-              {m.ref_invite_col_full({ days: REFERRAL.full_discount_days })}
-            </th>
-            <th scope="col" className={cn(head, 'text-end')}>
-              {m.ref_invite_col_half({
-                from: REFERRAL.full_discount_days + 1,
-                to: REFERRAL.purchase_within_days,
-              })}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {preview.offers.map((offer) => (
-            <tr
-              key={offer.key}
-              className="border-t border-(--color-border) first:border-t-0"
-            >
-              <th scope="row" className={cn(cell, 'text-start font-medium')}>
-                {offerLabel(offer)}
-              </th>
-              <td
-                className={cn(
-                  cell,
-                  'text-end font-heading text-(length:--text-lg) font-bold text-(--color-accent-ink) tabular-nums',
-                )}
-              >
-                −{percentText(offer.percent)}
-              </td>
-              <td
-                className={cn(
-                  cell,
-                  'text-end text-(--color-text-muted) tabular-nums',
-                )}
-              >
-                −{percentText(offer.percent / 2)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul
+      aria-label={m.ref_invite_table()}
+      className="m-0 list-none divide-y divide-(--color-border) overflow-hidden rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface) p-0 text-(length:--text-sm) shadow-(--shadow-sm)"
+    >
+      {preview.offers.map((offer) => (
+        <li
+          key={offer.key}
+          className="flex items-center justify-between gap-(--space-3) px-(--space-4) py-(--space-3)"
+        >
+          <span className="font-medium">{offerLabel(offer)}</span>
+          <span className="font-heading text-(length:--text-lg) font-bold text-(--color-accent-ink) tabular-nums">
+            {m.ref_invite_off({ percent: percentText(offer.percent) })}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

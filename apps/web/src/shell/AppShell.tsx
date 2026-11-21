@@ -310,23 +310,34 @@ function ShellLayout({
     [referralClient],
   );
   /*
-   * The buyer's referral discount, read when checkout opens so the summary
-   * shows it on exactly what the server will discount (#160). Unknown or
-   * failed reads show none; the server still applies it.
+   * The buyer's referral discount, read when the plans or checkout open so
+   * both price exactly what the server will discount (#160). Unknown or failed
+   * reads show none; the server still applies it.
    */
-  const onCheckout = location.pathname === '/checkout';
+  const buying =
+    location.pathname === '/checkout' || location.pathname === '/upgrade';
   const [invite, setInvite] = useState<ReferralDiscountInvite | null>(null);
+  /* Whether checkout may offer the referral code field (#160). */
+  const [canApplyCode, setCanApplyCode] = useState(false);
   useEffect(() => {
-    if (!onCheckout) return;
+    if (!buying) return;
     let alive = true;
     referrals
       .overview()
-      .then((o) => alive && setInvite(o.invited))
-      .catch(() => alive && setInvite(null));
+      .then((o) => {
+        if (!alive) return;
+        setInvite(o.invited);
+        setCanApplyCode(o.can_claim);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setInvite(null);
+        setCanApplyCode(false);
+      });
     return () => {
       alive = false;
     };
-  }, [onCheckout, referrals]);
+  }, [buying, referrals]);
   /*
    * The node a screen's own actions are portalled into. State rather than a
    * ref, because a portal target has to make React re-render once the node
@@ -485,6 +496,7 @@ function ShellLayout({
         onStart={(item) => navigate(checkoutPath(item))}
         onSwitchTerm={billing.switchTerm}
         onBack={() => navigate(-1)}
+        invite={invite}
       />
     );
   }
@@ -524,6 +536,12 @@ function ShellLayout({
         }}
         onBack={() => navigate(-1)}
         invite={invite}
+        canApplyCode={canApplyCode}
+        onApplyCode={async (code) => {
+          const { invited } = await referrals.claim(code);
+          setInvite(invited);
+          setCanApplyCode(false);
+        }}
       />
     );
   }

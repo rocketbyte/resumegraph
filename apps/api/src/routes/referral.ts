@@ -3,11 +3,10 @@ import { Hono } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import {
   codeIsLive,
-  DEFAULT_PLAN,
   discountItemOf,
   discountPercent,
-  entitledPlan,
   generateReferralCode,
+  holdsLiveSubscription,
   maskedName,
   newReferralCode,
   normalizeReferralCode,
@@ -21,6 +20,7 @@ import {
   type CheckoutItem,
   type ClaimRefusal,
   type DiscountTier,
+  type Referral,
   type ReferralCode,
   type ReferralInvite,
   type ReferralOffer,
@@ -45,7 +45,7 @@ const CLAIM_STATUS: Record<
   code_expired: 410,
   own_code: 409,
   already_referred: 409,
-  paid_plan: 409,
+  has_subscription: 409,
 };
 
 /**
@@ -87,28 +87,30 @@ export function referralRoutes(deps: ApiDeps): Hono {
   }
 
   /** The caller's own discount at this moment, or null. */
-  function invite(
-    discount: ReturnType<typeof referralDiscount>,
-  ): ReferralInvite | null {
-    if (!discount) return null;
-    return { ...discount, offers: offers(discount.tier) };
+  function invite(referral: Referral | null, at: Date): ReferralInvite | null {
+    const discount = referralDiscount(referral, at);
+    if (!referral || !discount) return null;
+    return { code: referral.code, ...discount, offers: offers(discount.tier) };
   }
 
-  /** Codes are for accounts on the free plan: a paying member is already a customer. */
-  async function onPaidPlan(uid: string, at: Date): Promise<boolean> {
-    const subscription = await deps.subscriptionStore.get(uid);
-    return entitledPlan(subscription, at) !== DEFAULT_PLAN;
+  /**
+   * Codes are only for an account with no subscription running: the discount
+   * is on a first payment. Making a code needs no such check — any member,
+   * free plan included, can share one.
+   */
+  async function hasSubscription(uid: string, at: Date): Promise<boolean> {
+    return holdsLiveSubscription(await deps.subscriptionStore.get(uid), at);
   }
 
   r.get('/referral', async (c) => {
     const uid = await deps.owner(c);
     const at = now();
-    const [code, referrals, commissions, own, paid] = await Promise.all([
+    const [code, referrals, commissions, own, subscribed] = await Promise.all([
       store.liveCode(uid, at),
       store.listByReferrer(uid),
       store.listCommissions(uid),
       store.get(uid),
-      onPaidPlan(uid, at),
+      hasSubscription(uid, at),
     ]);
 
     /*
@@ -140,8 +142,8 @@ export function referralRoutes(deps: ApiDeps): Hono {
         uses: code.uses,
       },
       summary,
-      invited: invite(referralDiscount(own, at)),
-      can_claim: !own && !paid,
+      invited: invite(own, at),
+      can_claim: !own && !subscribed,
     };
     return c.json(overview);
   });
@@ -183,14 +185,14 @@ export function referralRoutes(deps: ApiDeps): Hono {
     const result = await store.claim({
       referred_id: uid,
       code,
-      on_paid_plan: await onPaidPlan(uid, at),
+      has_subscription: await hasSubscription(uid, at),
       now: at,
     });
     if (!result.ok) {
       return c.json({ error: result.reason }, CLAIM_STATUS[result.reason]);
     }
     return c.json({
-      invited: invite(referralDiscount(result.referral, at)),
+      invited: invite(result.referral, at),
     });
   });
 

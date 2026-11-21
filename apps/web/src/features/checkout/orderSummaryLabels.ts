@@ -16,6 +16,13 @@ const RENEWS: Record<BillingTerm, (p: { price: string }) => string> = {
   annual: m.order_renews_annual,
 };
 
+/** The discount row per term: which payment of the plan it takes off. */
+const REFERRAL_ROW: Record<BillingTerm, (p: { percent: string }) => string> = {
+  monthly: m.order_referral_discount_monthly,
+  quarterly: m.order_referral_discount_quarterly,
+  annual: m.order_referral_discount_annual,
+};
+
 /** The order summary's words in the reader's language. */
 export function orderSummaryLabels(): OrderSummaryLabels {
   return {
@@ -39,7 +46,9 @@ export function orderSummaryLabels(): OrderSummaryLabels {
       m.plans_more_for_same({ count, total: price }),
     takeMore: (count) => m.plans_take_more({ count }),
     price: (cents) => formatMoney(cents),
-    referralDiscount: (percent) =>
-      m.order_referral_discount({ percent: percentText(percent) }),
+    referralDiscount: (percent, term) =>
+      (term ? REFERRAL_ROW[term] : m.order_referral_discount)({
+        percent: percentText(percent),
+      }),
   };
 }

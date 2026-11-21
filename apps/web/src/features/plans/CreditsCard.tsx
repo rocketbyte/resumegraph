@@ -1,8 +1,10 @@
 import {
   creditsAmountCents,
+  referralPrice,
   type BillingTerm,
   type CheckoutItem,
   type PlanId,
+  type ReferralInvite,
 } from '@resumegraph/core';
 import { OnDemand } from './OnDemand.js';
 import { PlanLine } from './PlanLine.js';
@@ -30,6 +32,8 @@ export interface CreditsCardProps {
    * upgrade page says something sharper.
    */
   audience?: string;
+  /** The buyer's referral discount (#160): the total is shown at it. */
+  invite?: ReferralInvite | null;
 }
 
 /**
@@ -52,7 +56,13 @@ export function CreditsCard({
   term,
   onStart,
   audience,
+  invite = null,
 }: CreditsCardProps) {
+  const referral = referralPrice(
+    invite,
+    { kind: 'credits', quantity },
+    creditsAmountCents(quantity),
+  );
   return (
     <article className={planCard()}>
       <header className="grid gap-(--space-1)">
@@ -94,6 +104,7 @@ export function CreditsCard({
         onQuantity={onQuantity}
         plan={plan}
         term={term}
+        referral={referral}
       />
 
       <ul className="m-0 grid list-none content-start gap-(--space-2) p-0 text-[length:calc((var(--text-xs)+var(--text-sm))/2)] text-(--color-text-muted)">
@@ -115,7 +126,7 @@ export function CreditsCard({
         /* Names what it buys and for how much, not a bare verb. */ aria-label={m.plans_buy_credits_label(
           {
             count: quantity,
-            price: formatMoney(creditsAmountCents(quantity)),
+            price: formatMoney(referral?.cents ?? creditsAmountCents(quantity)),
           },
         )}
         onClick={() => onStart({ kind: 'credits', quantity })}

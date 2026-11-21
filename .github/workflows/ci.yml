@@ -196,6 +196,9 @@ jobs:
   #     Variable PAYPAL_PLAN_ID_PRO_MONTHLY    ditto — each TERM is its own
   #     Variable PAYPAL_PLAN_ID_PRO_QUARTERLY  PayPal plan, because a plan there
   #     Variable PAYPAL_PLAN_ID_PRO_ANNUAL     carries its own interval + amount
+  #     Variable PAYPAL_PLAN_ID_PRO_{MONTHLY,QUARTERLY,ANNUAL}_REFERRAL[_HALF]
+  #                                         referral plans (#160), printed by the
+  #                                         same sync; unset, no plan discount
   #     Variable CVGS_APP_URL               where PayPal returns the buyer; the
   #                                         SPA origin, since /billing/return is
   #                                         an apps/web route (defaults to
@@ -398,6 +401,15 @@ jobs:
           PAYPAL_PLAN_ID_PRO_MONTHLY: ${{ vars.PAYPAL_PLAN_ID_PRO_MONTHLY }}
           PAYPAL_PLAN_ID_PRO_QUARTERLY: ${{ vars.PAYPAL_PLAN_ID_PRO_QUARTERLY }}
           PAYPAL_PLAN_ID_PRO_ANNUAL: ${{ vars.PAYPAL_PLAN_ID_PRO_ANNUAL }}
+          # Referral plans (#160): the same terms with a discounted first cycle,
+          # at the full and the half discount. Unset, that term is sold with no
+          # referral discount and the plans page shows none for it.
+          PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL: ${{ vars.PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL }}
+          PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL: ${{ vars.PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL }}
+          PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL: ${{ vars.PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL }}
+          PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL_HALF: ${{ vars.PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL_HALF }}
+          PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL_HALF: ${{ vars.PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL_HALF }}
+          PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL_HALF: ${{ vars.PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL_HALF }}
           CVGS_APP_URL: ${{ vars.CVGS_APP_URL || 'https://app.resumegraph.io' }}
           # PDF export. Defaults are the deployed renderer, so a deploy from a
           # fresh clone still exports rather than silently reporting itself
@@ -445,6 +457,12 @@ jobs:
             echo "PAYPAL_PLAN_ID_PRO_MONTHLY=${PAYPAL_PLAN_ID_PRO_MONTHLY}"
             echo "PAYPAL_PLAN_ID_PRO_QUARTERLY=${PAYPAL_PLAN_ID_PRO_QUARTERLY}"
             echo "PAYPAL_PLAN_ID_PRO_ANNUAL=${PAYPAL_PLAN_ID_PRO_ANNUAL}"
+            echo "PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL=${PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL}"
+            echo "PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL=${PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL}"
+            echo "PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL=${PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL}"
+            echo "PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL_HALF=${PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL_HALF}"
+            echo "PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL_HALF=${PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL_HALF}"
+            echo "PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL_HALF=${PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL_HALF}"
             echo "CVGS_APP_URL=${CVGS_APP_URL}"
             echo "CVGS_RENDER_URL=${CVGS_RENDER_URL}"
             echo "CVGS_RENDER_IMAGE_DIGEST=${CVGS_RENDER_IMAGE_DIGEST}"
