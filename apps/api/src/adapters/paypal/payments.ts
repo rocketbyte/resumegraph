@@ -644,13 +644,13 @@ export function createPayPalPayments(
 
     async syncSubscription(
       providerSubscriptionId: string,
-    ): Promise<PaymentEvent[]> {
+    ): Promise<PaymentEvent[] | null> {
       let sub: PayPalSubscription;
       try {
         sub = await getSubscription(providerSubscriptionId);
       } catch (error) {
-        // Unknown to the provider: nothing to reconcile against.
-        if (error instanceof PayPalError && error.status === 404) return [];
+        // Unknown to the provider: the caller reports it.
+        if (error instanceof PayPalError && error.status === 404) return null;
         throw error;
       }
       const state = syncEvent(sub);

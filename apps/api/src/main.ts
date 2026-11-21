@@ -247,11 +247,21 @@ export const paymentReconcileSweep = onSchedule(
     if (!deps.reconcileSweep) return;
     try {
       const result = await deps.reconcileSweep();
-      console.info('payment reconcile sweep', {
+      const summary = {
         checked: result.checked,
         failed: result.failed,
         gaps: result.gaps.length,
-      });
+      };
+      /*
+       * Logged at error level when anything needs a look, so the log-based
+       * alert (`tools/setup-monitoring.sh`) fires without depending on Sentry.
+       * Each problem is already reported; this line is the heartbeat.
+       */
+      if (summary.failed > 0 || summary.gaps > 0) {
+        console.error('payment reconcile sweep found problems', summary);
+      } else {
+        console.info('payment reconcile sweep', summary);
+      }
     } catch (error) {
       await deps.reportFailure(error, {
         process: 'payment.reconcile',

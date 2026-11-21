@@ -25,7 +25,7 @@ const stale: Subscription = {
   updated_at: '2026-07-01T00:00:00Z',
 };
 
-function setup(snapshot: PaymentEvent[], gaps: string[] = []) {
+function setup(snapshot: PaymentEvent[] | null, gaps: string[] = []) {
   const subscriptions = createInMemorySubscriptionStore();
   const purchases = createInMemoryPurchaseStore();
   const state = createInMemoryPaymentState(
@@ -125,5 +125,14 @@ describe('the reconcile sweep', () => {
     );
     expect(await s.purchases.listByOwner('u1')).toHaveLength(1);
     expect(s.reported.map((r) => r.step)).toContain('notification_setup:1');
+  });
+
+  it('reports a record the provider does not know, instead of skipping it', async () => {
+    // A sandbox subscription left in a live deployment: nothing can keep it current.
+    const s = setup(null);
+    await s.subscriptions.upsert(stale);
+
+    expect((await s.sweep()).failed).toBe(1);
+    expect(s.reported.map((r) => r.step)).toContain('unknown_to_provider');
   });
 });

@@ -168,6 +168,23 @@ export class UnmappedPaymentNotificationError extends Error {
 }
 
 /**
+ * A stored subscription the provider cannot reconcile:
+ *
+ * - `unknown_to_provider`: the provider does not know it — made against another
+ *   environment (sandbox records in a live deployment), or purged;
+ * - `owner_mismatch`: the provider says it belongs to another account.
+ *
+ * Either way the record cannot be kept current, so it is reported every time
+ * it is met rather than skipped. Not a `DomainError`: someone must look at it.
+ */
+export class SubscriptionReconcileError extends Error {
+  constructor(readonly reason: 'unknown_to_provider' | 'owner_mismatch') {
+    super(`subscription could not be reconciled: ${reason}`);
+    this.name = 'SubscriptionReconcileError';
+  }
+}
+
+/**
  * The provider would charge an amount other than the one the catalog advertises.
  *
  * Refusing here is deliberate: provider plan ids are configuration, so the

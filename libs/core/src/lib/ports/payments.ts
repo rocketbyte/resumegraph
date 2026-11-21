@@ -235,10 +235,13 @@ export interface PaymentPort {
    * The subscription's current state at the provider, for reconciling a record
    * whose notifications were missed: its state first, then every completed
    * payment on it, so a missed renewal is recorded as a purchase too. Applying
-   * them is idempotent — a payment already recorded changes nothing. Empty when
-   * the provider no longer knows it.
+   * them is idempotent — a payment already recorded changes nothing. Null when
+   * the provider does not know it — a record made against another provider
+   * environment, or one it has purged — which the caller reports.
    */
-  syncSubscription(providerSubscriptionId: string): Promise<PaymentEvent[]>;
+  syncSubscription(
+    providerSubscriptionId: string,
+  ): Promise<PaymentEvent[] | null>;
 
   /**
    * What is wrong with the provider's notification setup, as short codes

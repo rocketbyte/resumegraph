@@ -322,6 +322,10 @@ completed payments, so a lost notification is recorded within one sweep.
 
 - **The sweep reports a gap** (`payment.reconcile`, step `notification_setup:<n>`) when the
   registered webhook is missing an event type or `PAYPAL_WEBHOOK_ID` is not registered.
+- **A subscription that cannot be reconciled is reported**, every sweep (`unknown_to_provider`,
+  `owner_mismatch`): a record from another PayPal environment, or another account's.
+- **Alerts** (`tools/setup-monitoring.sh`): a failed scheduled job, a sweep that logged an error,
+  and the payment sweep not finishing for 13 hours, beside the uptime and 5xx alerts.
 - **A notification that cannot be applied is reported, never dropped**
   (`UnmappedPaymentNotificationError`). An unknown provider plan answers 500 so PayPal redelivers
   it once configuration is fixed; one with no account reference is acknowledged.
