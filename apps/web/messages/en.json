@@ -2233,5 +2233,11 @@
   "checkout_ref_title": "Referral code",
   "checkout_ref_apply": "Apply",
   "checkout_ref_applied": "{code} applied",
-  "checkout_ref_not_this": "Your code doesn’t apply to this option. Pick another on the plans page to use it."
+  "checkout_ref_not_this": "Your code doesn’t apply to this option. Pick another on the plans page to use it.",
+  "gate_ended_run": "Your plan is cancelled, so your monthly tailored resumes don’t renew. You can {more}.",
+  "gate_ended_import": "Your plan is cancelled, so your monthly allowance doesn’t renew. {plans}.",
+  "plan_cancelled_no_renew": "Your plan is cancelled, so your resumes won’t renew.",
+  "plan_cancelled_keep": "Your plan is cancelled. Use what’s left this month; it won’t renew.",
+  "upgrade_ctx_ended": "Your plan is cancelled, so your monthly allowance has ended.",
+  "upgrade_ctx_no_renew": "Your plan is cancelled, so they won’t renew."
 }

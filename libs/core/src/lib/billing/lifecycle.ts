@@ -1,5 +1,7 @@
 import {
+  currentPeriod,
   DEFAULT_PLAN,
+  MANUAL_PROVIDER,
   planTerms,
   type BillingTerm,
   type PlanId,
@@ -16,7 +18,8 @@ import type { Subscription } from '../ports/subscription-store.js';
  *   past_due  ── payment_received ───────▶ active
  *   past_due  ── suspended ──────────────▶ suspended
  *   suspended ── activated | paid ───────▶ active
- *   any live  ── cancelled ──────────────▶ cancelled   (plan kept to period end)
+ *   any live  ── cancelled ──────────────▶ cancelled   (plan kept to period end,
+ *                                                       allowance not renewed)
  *   any live  ── ended ──────────────────▶ ended       (terminal)
  *
  * Pure and synchronous, so every edge is a table row in a test, and the
@@ -81,12 +84,37 @@ export function termForAmount(plan: PlanId, cents: number): BillingTerm | null {
 }
 
 /**
+ * How long an active or past-due record may sit past its period end with no
+ * renewal recorded before it stops granting the plan. Longer than the
+ * provider's own retry window (three attempts, days apart), so a card being
+ * retried keeps its plan; short enough that a renewal or cancellation whose
+ * notification was lost — and that reconciliation could not reach — cannot
+ * leave an account on a paid plan, renewing monthly, for good.
+ */
+export const LAPSE_GRACE_DAYS = 16;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The record's period end as a time, or null when absent or unreadable. */
+function periodEnd(subscription: Subscription): number | null {
+  if (!subscription.current_period_end) return null;
+  const end = Date.parse(subscription.current_period_end);
+  return Number.isFinite(end) ? end : null;
+}
+
+/**
  * The plan an account is entitled to at `now`.
  *
  * `past_due` keeps the plan: the provider is still retrying, and cutting access
  * on the first decline punishes somebody whose card merely expired. A
  * cancellation keeps it until the period it paid for ends — and not after,
- * whether or not the provider's "ended" notification ever arrives.
+ * whether or not the provider's "ended" notification ever arrives. A cancelled
+ * record with no readable period end has nothing left to honour and is free.
+ *
+ * A record still `active` long after its period end, with no renewal recorded
+ * (`LAPSE_GRACE_DAYS`), is free too: the provider would have charged by now,
+ * so its silence is a missed notification, not a paid plan. A plan granted by
+ * hand (`MANUAL_PROVIDER`) is not billed and is exempt.
  */
 export function entitledPlan(
   subscription: Subscription | null,
@@ -95,20 +123,49 @@ export function entitledPlan(
   if (!subscription) return DEFAULT_PLAN;
   switch (subscription.status) {
     case 'active':
-    case 'past_due':
-      return subscription.plan;
-    case 'cancelled':
-      return periodOpen(subscription, now) ? subscription.plan : DEFAULT_PLAN;
+    case 'past_due': {
+      const end = periodEnd(subscription);
+      const lapsed =
+        subscription.provider !== MANUAL_PROVIDER &&
+        end !== null &&
+        now.getTime() > end + LAPSE_GRACE_DAYS * DAY_MS;
+      return lapsed ? DEFAULT_PLAN : subscription.plan;
+    }
+    case 'cancelled': {
+      const end = periodEnd(subscription);
+      return end !== null && end > now.getTime()
+        ? subscription.plan
+        : DEFAULT_PLAN;
+    }
     case 'suspended':
     case 'ended':
       return DEFAULT_PLAN;
   }
 }
 
-function periodOpen(subscription: Subscription, now: Date): boolean {
-  if (!subscription.current_period_end) return true;
-  const end = Date.parse(subscription.current_period_end);
-  return !Number.isFinite(end) || end > now.getTime();
+/**
+ * Whether the plan's monthly allowance still comes back each month: not once
+ * the subscription is cancelled. The plan holds to its period end; the
+ * allowance does not renew in the meantime.
+ */
+export function allowanceRenews(subscription: Subscription | null): boolean {
+  return subscription?.status !== 'cancelled';
+}
+
+/**
+ * Whether a cancelled subscription's allowance is over at `now`: it was
+ * cancelled in an earlier calendar month than this one. Through the month it
+ * was cancelled in, what was left of that month's allowance can still be used;
+ * after it, only purchased credits (and, once the plan ends, Free's grant).
+ */
+export function allowanceEnded(
+  subscription: Subscription | null,
+  now: Date = new Date(),
+): boolean {
+  if (!subscription || allowanceRenews(subscription)) return false;
+  const at = Date.parse(subscription.cancelled_at ?? subscription.updated_at);
+  if (!Number.isFinite(at)) return true;
+  return currentPeriod(new Date(at)) !== currentPeriod(now);
 }
 
 const laterOf = (a?: string, b?: string): string | undefined => {
@@ -272,6 +329,8 @@ function candidate(
           ...without(current, 'pending_term', 'payment_retry_at'),
           status: 'cancelled',
           cancel_at_period_end: true,
+          // The first record of it wins: a redelivery must not move it later.
+          cancelled_at: current.cancelled_at ?? ctx.at,
           current_period_end: event.effective_at ?? current.current_period_end,
         },
       };
@@ -304,6 +363,9 @@ function candidate(
           ...(status === 'past_due' ? base : without(base, 'payment_retry_at')),
           status,
           cancel_at_period_end: status === 'cancelled',
+          ...(status === 'cancelled' && {
+            cancelled_at: current.cancelled_at ?? ctx.at,
+          }),
           current_period_end: laterOf(
             current.current_period_end,
             event.current_period_end,

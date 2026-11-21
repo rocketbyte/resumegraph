@@ -88,6 +88,22 @@ export function UsageGate({
       </Alert>
     );
   }
+  /* A cancelled plan: its allowance does not come back, so nothing says it will. */
+  if (availability.reason === 'allowance_ended') {
+    return (
+      <Alert className={GATE}>
+        <span>
+          {operation === 'run'
+            ? rich(m.gate_ended_run, {
+                more: <Link to="/upgrade">{m.gate_get_more()}</Link>,
+              })
+            : rich(m.gate_ended_import, {
+                plans: <Link to="/upgrade">{m.plan_see_plans()}</Link>,
+              })}
+        </span>
+      </Alert>
+    );
+  }
   return (
     <Alert className={GATE}>
       <span>

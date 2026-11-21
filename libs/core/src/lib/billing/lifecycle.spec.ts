@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  allowanceEnded,
   entitledPlan,
   termForAmount,
   transitionSubscription,
@@ -209,6 +210,59 @@ describe('entitlement', () => {
     expect(entitledPlan(cancelled, now)).toBe('pro');
     expect(entitledPlan(cancelled, new Date('2026-10-02T00:00:00Z'))).toBe(
       'free',
+    );
+  });
+
+  it('gives a cancelled record with no period end nothing to honour', () => {
+    const cancelled = held({ status: 'cancelled' });
+    delete cancelled.current_period_end;
+    expect(entitledPlan(cancelled, now)).toBe('free');
+  });
+
+  it('drops an active record left far past its period end with no renewal', () => {
+    // Period end Oct 1; the provider retries for days, then would have said so.
+    expect(entitledPlan(held(), new Date('2026-10-10T00:00:00Z'))).toBe('pro');
+    expect(entitledPlan(held(), new Date('2026-10-30T00:00:00Z'))).toBe('free');
+    // A plan granted by hand is not billed, so no renewal is owed.
+    expect(
+      entitledPlan(
+        held({ provider: 'manual' }),
+        new Date('2026-10-30T00:00:00Z'),
+      ),
+    ).toBe('pro');
+  });
+});
+
+describe("a cancelled plan's allowance", () => {
+  it('is recorded as cancelled once, and a redelivery does not move it', () => {
+    const first = transitionSubscription(held(), ev.cancelled(), ctx);
+    expect(first.applied && first.next.cancelled_at).toBe(ctx.at);
+    const again = transitionSubscription(
+      first.applied ? first.next : null,
+      {
+        ...base,
+        kind: 'subscription_synced',
+        status: 'cancelled',
+      },
+      { ...ctx, at: '2026-11-02T00:00:00Z' },
+    );
+    expect(again.applied ? again.next.cancelled_at : ctx.at).toBe(ctx.at);
+  });
+
+  it('lasts the month it was cancelled in, and does not renew after', () => {
+    const cancelled = held({
+      status: 'cancelled',
+      cancelled_at: '2026-09-18T00:00:00Z',
+      current_period_end: '2026-12-01T00:00:00Z',
+    });
+    expect(allowanceEnded(cancelled, new Date('2026-09-30T00:00:00Z'))).toBe(
+      false,
+    );
+    expect(allowanceEnded(cancelled, new Date('2026-10-01T00:00:00Z'))).toBe(
+      true,
+    );
+    expect(allowanceEnded(held(), new Date('2026-10-01T00:00:00Z'))).toBe(
+      false,
     );
   });
 });

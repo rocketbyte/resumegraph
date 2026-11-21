@@ -897,6 +897,14 @@ export const UsageViewSchema = z.object({
   assessments_used: z.int().optional(),
   assessments_remaining: z.int().optional(),
   period: z.string(),
+  /**
+   * Whether the allowance comes back next month: false on Free (a one-time
+   * grant) and on a cancelled plan. Absent from older servers: read as the
+   * plan's own `renews`.
+   */
+  renews: z.boolean().optional(),
+  /** True once a cancelled plan's allowance is over: only credits remain. */
+  allowance_ended: z.boolean().optional(),
   credits: z.int().min(0),
   subscription: SubscriptionViewSchema.nullable(),
   /**

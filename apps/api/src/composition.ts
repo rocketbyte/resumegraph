@@ -633,6 +633,22 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
   );
   const reportFailure = makeReportFailure(failureLog);
 
+  /*
+   * One reconciler for the meter and the usage view, so its per-account
+   * throttle bounds provider calls across both. A stale record (past its
+   * period end) is re-read before it is enforced or shown.
+   */
+  const reconcile =
+    payments &&
+    reportingFailures(
+      createReconciler(payments.port, payments.apply, subscriptionStore),
+      (error) =>
+        void reportFailure(error, {
+          process: 'store.read',
+          step: 'subscription_reconcile',
+        }),
+    );
+
   const runStore = traceStore(
     'runs',
     overrides.runStore ??
@@ -914,24 +930,14 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
       'usage',
       overrides.meter ??
         (process.env['CVGS_LOAD_TEST'] === '1'
-          ? neverRefusing(createMeter(counters, subscriptionStore))
-          : createMeter(counters, subscriptionStore)),
+          ? neverRefusing(
+              createMeter(counters, subscriptionStore, undefined, reconcile),
+            )
+          : createMeter(counters, subscriptionStore, undefined, reconcile)),
     ),
     usageView:
       overrides.usageView ??
-      makeUsageView(
-        counters,
-        subscriptionStore,
-        payments &&
-          reportingFailures(
-            createReconciler(payments.port, payments.apply, subscriptionStore),
-            (error) =>
-              void reportFailure(error, {
-                process: 'store.read',
-                step: 'subscription_reconcile',
-              }),
-          ),
-      ),
+      makeUsageView(counters, subscriptionStore, reconcile),
     subscriptionStore: traceStore('subscriptions', subscriptionStore),
     referralStore,
     purchaseStore: traceStore('purchases', purchaseStore),

@@ -28,6 +28,11 @@ export function decideReservation(
   > &
     Partial<Pick<Usage, 'assessments'>>,
   operation: MeteredOperation,
+  /**
+   * False once a cancelled plan's allowance is over (`allowanceEnded`): the
+   * plan's own allowance is skipped and only purchased credits are drawn.
+   */
+  allowanceOpen = true,
 ): { source: ReservationSource } | null {
   const used =
     operation === 'run'
@@ -37,7 +42,7 @@ export function decideReservation(
         : operation === 'assessment'
           ? (usage.assessments ?? 0)
           : (usage.source_additions ?? 0);
-  if (used < planAllowance(plan, operation))
+  if (allowanceOpen && used < planAllowance(plan, operation))
     return { source: planRenews(plan) ? 'allowance' : 'grant' };
   if (operation === 'run' && usage.credit_balance > 0) {
     return { source: 'credit' };
@@ -61,8 +66,13 @@ export type Availability =
        * `account_required`: a guest (#117) has made what a guest may make; an
        * account is how they continue.
        */
+      /**
+       * `allowance_ended`: the paid plan is cancelled, so its allowance does
+       * not come back next month; credits, or a new plan, are the way on.
+       */
       reason:
         | 'allowance_spent'
+        | 'allowance_ended'
         | 'grant_spent'
         | 'plan_suspended'
         | 'account_required';
@@ -89,6 +99,7 @@ export function availability(
       credit_balance: view.credits,
     },
     operation,
+    view.allowance_ended !== true,
   );
   if (decision) return { allowed: true, source: decision.source };
   return {
@@ -96,8 +107,10 @@ export function availability(
     reason:
       view.subscription?.status === 'suspended'
         ? 'plan_suspended'
-        : planRenews(view.plan)
-          ? 'allowance_spent'
-          : 'grant_spent',
+        : !planRenews(view.plan)
+          ? 'grant_spent'
+          : view.renews === false
+            ? 'allowance_ended'
+            : 'allowance_spent',
   };
 }

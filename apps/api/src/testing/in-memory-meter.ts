@@ -49,7 +49,8 @@ export function createTestMetering(
   return {
     counters,
     subscriptions,
-    meter: createMeter(counters, subscriptions),
-    usageView: makeUsageView(counters, subscriptions),
+    // One clock for counters, meter and view, so a test can move a month.
+    meter: createMeter(counters, subscriptions, options.now),
+    usageView: makeUsageView(counters, subscriptions, undefined, options.now),
   };
 }
