@@ -5,13 +5,15 @@
  * closed to clients. Codes are printed once and stored as hashes, so keep the
  * output; a lost code cannot be read back.
  *
- *   pnpm nx run api:create-coupons -- --project resume-graph-stack [--count 10]
+ *   pnpm coupons        one code
+ *   pnpm coupons 10     ten codes
  *
- * Outside the emulator `--project` is required: `.env` names the demo project,
- * and an admin write should never land on whichever project the shell implies.
- * Needs application-default credentials (`gcloud auth application-default login`).
+ * Writes to `.firebaserc`'s `prod` project unless `--project <id>` names
+ * another, never to whatever `.env` implies. Needs application-default
+ * credentials (`gcloud auth application-default login`).
  */
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { initializeApp } from 'firebase-admin/app';
 import {
   COUPON,
@@ -26,19 +28,27 @@ const ATTEMPTS = 5;
 const args = process.argv.slice(2);
 const option = (name: string) =>
   args.includes(name) ? args[args.indexOf(name) + 1] : undefined;
-const count = Number(option('--count') ?? '1');
-const project = option('--project');
+const count = Number(
+  option('--count') ?? args.find((arg) => /^\d+$/.test(arg)) ?? '1',
+);
+const project =
+  option('--project') ??
+  (
+    JSON.parse(readFileSync('.firebaserc', 'utf8')) as {
+      projects: Record<string, string>;
+    }
+  ).projects['prod'];
 
 async function main(): Promise<void> {
   if (!Number.isInteger(count) || count < 1 || count > MAX_COUNT) {
-    console.error(`--count must be a whole number from 1 to ${MAX_COUNT}.`);
+    console.error(`The count must be a whole number from 1 to ${MAX_COUNT}.`);
     process.exitCode = 1;
     return;
   }
   const emulator = process.env['FIRESTORE_EMULATOR_HOST'];
   if (!emulator && (!project || project.startsWith('demo-'))) {
     console.error(
-      '--project <id> is required, and a demo- project exists only in the emulator.',
+      'No project to write to: a demo- project exists only in the emulator.',
     );
     process.exitCode = 1;
     return;
