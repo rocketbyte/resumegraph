@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatCode, generateCode, normalizeCode } from './codes.js';
 import { planTerms, TERM_MONTHS, type BillingTerm } from './plans.js';
 import type { CheckoutItem } from './ports/payments.js';
 import type { Subscription } from './ports/subscription-store.js';
@@ -42,48 +43,18 @@ export const REFERRAL = {
 export type CommissionBasis = keyof typeof REFERRAL.rates;
 export const CommissionBasisSchema = z.enum(['monthly', 'longer', 'credits']);
 
-/*
- * Crockford's base32: digits and capitals without I, L, O and U, so a code read
- * aloud or copied by hand cannot be mistyped into another one.
- */
-const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-
-/**
- * A new code from `bytes` random bytes (at least `code_length`). Each byte
- * picks a symbol by its low five bits; 256 is a multiple of 32, so every symbol
- * is equally likely.
- */
+/** A new code from `bytes` random bytes (at least `code_length`). */
 export function generateReferralCode(bytes: Uint8Array): string {
-  if (bytes.length < REFERRAL.code_length) {
-    throw new Error('not enough randomness for a referral code');
-  }
-  let code = '';
-  for (let i = 0; i < REFERRAL.code_length; i++) {
-    code += ALPHABET[bytes[i] & 31];
-  }
-  return code;
+  return generateCode(bytes, REFERRAL.code_length);
 }
 
-/**
- * A typed or linked code in its stored form, or null when it cannot be one.
- * Case, spaces and dashes do not matter, and the letters people confuse with
- * digits are read as those digits.
- */
+/** A typed or linked code in its stored form, or null when it cannot be one. */
 export function normalizeReferralCode(input: string): string | null {
-  const code = input
-    .toUpperCase()
-    .replace(/[\s-]/g, '')
-    .replace(/[IL]/g, '1')
-    .replace(/O/g, '0');
-  if (code.length !== REFERRAL.code_length) return null;
-  for (const symbol of code) if (!ALPHABET.includes(symbol)) return null;
-  return code;
+  return normalizeCode(input, REFERRAL.code_length);
 }
 
 /** `K7QM4XRD` → `K7QM-4XRD`, for reading. */
-export function formatReferralCode(code: string): string {
-  return `${code.slice(0, 4)}-${code.slice(4)}`;
-}
+export const formatReferralCode = formatCode;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -183,7 +154,8 @@ export type ClaimRefusal =
  * while making and sharing a code is open to every member, free plan included.
  */
 export function holdsLiveSubscription(
-  subscription: Subscription | null,
+  subscription:
+    Pick<Subscription, 'status' | 'current_period_end'> | null | undefined,
   now: Date,
 ): boolean {
   if (!subscription) return false;

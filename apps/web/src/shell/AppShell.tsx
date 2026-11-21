@@ -17,6 +17,8 @@ import {
   useParams,
 } from 'react-router-dom';
 import {
+  holdsLiveSubscription,
+  parseCheckoutCode,
   UnauthorizedError,
   type ReferralInvite as ReferralDiscountInvite,
   type UpdateProfileRequest,
@@ -26,11 +28,13 @@ import {
   createAccountClient,
   createApplicationClient,
   createBillingClient,
+  createCouponClient,
   createReferralClient,
   createShareClient,
   type AccountClient,
   type ApplicationClient,
   type BillingClient,
+  type CouponClient,
   type CoverLetterClient,
   type ReferralClient,
   type ShareClient,
@@ -148,6 +152,8 @@ export interface AppShellProps {
   assessmentsClient?: AssessmentsClient;
   /** Injectable for tests; the referral program (#160). */
   referralClient?: ReferralClient;
+  /** Injectable for tests; redeeming a coupon (#164). */
+  couponClient?: CouponClient;
   /** Called when an owner-scoped request returns 401 (session expired). */
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
@@ -266,6 +272,7 @@ function ShellLayout({
   coverClient,
   assessmentsClient,
   referralClient,
+  couponClient,
   onUnauthorized,
   signOut,
   reauthenticate = realReauthenticate,
@@ -306,6 +313,10 @@ function ShellLayout({
   const referrals = useMemo(
     () => referralClient ?? createReferralClient(),
     [referralClient],
+  );
+  const coupons = useMemo(
+    () => couponClient ?? createCouponClient(),
+    [couponClient],
   );
   /*
    * The buyer's referral discount, read when the plans or checkout open so
@@ -520,6 +531,14 @@ function ShellLayout({
   }
 
   if (location.pathname === '/checkout') {
+    const held = usage?.subscription;
+    /* A coupon's own condition (#164); the server decides again on redeem. */
+    const canRedeemCoupon =
+      usage !== null && !holdsLiveSubscription(held, new Date());
+    const freeForever =
+      held?.complimentary === true &&
+      held.status === 'active' &&
+      !held.current_period_end;
     return (
       <Checkout
         onStartCheckout={async (item) => {
@@ -534,12 +553,18 @@ function ShellLayout({
         }}
         onBack={() => navigate(-1)}
         invite={invite}
-        canApplyCode={canApplyCode}
-        onApplyCode={async (code) => {
-          const { invited } = await referrals.claim(code);
+        canApplyCode={canApplyCode || canRedeemCoupon}
+        onApplyCode={async (input) => {
+          if (parseCheckoutCode(input)?.kind === 'coupon') {
+            await coupons.redeem(input);
+            await billing.refresh();
+            return;
+          }
+          const { invited } = await referrals.claim(input);
           setInvite(invited);
           setCanApplyCode(false);
         }}
+        freeForever={freeForever}
       />
     );
   }

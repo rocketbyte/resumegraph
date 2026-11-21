@@ -61,6 +61,9 @@ export interface OrderSummaryLabels {
    * month, 3 months or year of a plan's term, or a credits order.
    */
   referralDiscount: (percent: number, term?: BillingTerm) => string;
+  /** The coupon's row (#164): the whole price off. */
+  coupon: string;
+  freeNote: (plan: string) => string;
 }
 
 export const ORDER_SUMMARY_LABELS: OrderSummaryLabels = {
@@ -93,6 +96,9 @@ export const ORDER_SUMMARY_LABELS: OrderSummaryLabels = {
         : term === 'annual'
           ? `Referral discount, first year (${percent}%)`
           : `Referral discount (${percent}%)`,
+  coupon: 'Coupon, free forever',
+  freeNote: (plan) =>
+    `No card needed. ${plan} stays free for as long as you keep your account.`,
 };
 
 export interface OrderSummaryProps {
@@ -128,6 +134,8 @@ export interface OrderSummaryProps {
    * catalog like every other one here, and the server applies the same rule.
    */
   referralDiscount?: DiscountTier | null;
+  /** A coupon made this plan free, forever (#164): nothing is charged. */
+  free?: boolean;
 }
 
 /**
@@ -145,6 +153,7 @@ export function OrderSummary({
   action,
   labels: t = ORDER_SUMMARY_LABELS,
   referralDiscount = null,
+  free = false,
 }: OrderSummaryProps) {
   const percent = referralDiscount
     ? discountPercent(discountItemOf(item), referralDiscount)
@@ -171,6 +180,7 @@ export function OrderSummary({
           term={item.term}
           t={t}
           percent={percent}
+          free={free}
         />
       ) : (
         <CreditLines
@@ -213,8 +223,10 @@ function SubscriptionLines({
   term,
   t,
   percent,
+  free,
 }: {
   t: OrderSummaryLabels;
+  free: boolean;
   /** The referral discount's percentage, or null when none applies. */
   percent: number | null;
   plan: Extract<CheckoutItem, { kind: 'subscription' }>['plan'];
@@ -232,6 +244,23 @@ function SubscriptionLines({
       >
         {t.unavailable(name)}
       </p>
+    );
+  }
+
+  if (free) {
+    return (
+      <>
+        <Row label={t.plan} value={name} />
+        <Row
+          label={t.coupon}
+          value={`−${t.price(details.billed_cents)}`}
+          tone="accent"
+        />
+        <Row label={t.chargedToday} value={t.price(0)} emphasis />
+        <p className="text-(length:--text-xs) text-(--color-text-muted)">
+          {t.freeNote(name)}
+        </p>
+      </>
     );
   }
 

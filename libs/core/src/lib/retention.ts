@@ -317,6 +317,16 @@ export const DATA_INVENTORY = [
     on_account_deletion: 'erase',
   },
   {
+    store: 'coupons',
+    medium: 'firestore',
+    holds:
+      'A coupon code’s hash, when it was made, and when and by which account it was redeemed.',
+    category: 'operational',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
     store: 'commissions',
     medium: 'firestore',
     holds:

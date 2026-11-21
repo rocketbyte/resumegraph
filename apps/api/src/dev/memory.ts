@@ -47,6 +47,9 @@ import {
   type Reminder,
   type ReminderStore,
   claimRefusal,
+  redeemCoupon,
+  type Coupon,
+  type CouponStore,
   codeIsLive,
   type Commission,
   type Referral,
@@ -1174,6 +1177,47 @@ export function createInMemoryReferralStore(
     },
     async removeReferral(referred_id) {
       return data.referrals.delete(referred_id) ? 1 : 0;
+    },
+  };
+}
+
+/**
+ * In-memory `CouponStore` over the given subscription store. The coupon is
+ * read and spent with no await in between, so one code cannot be redeemed twice.
+ */
+export function createInMemoryCouponStore(
+  subscriptions: SubscriptionStore,
+): CouponStore {
+  const coupons = new Map<string, Coupon>();
+  return {
+    async create(code, coupon) {
+      if (coupons.has(code)) return false;
+      coupons.set(code, { ...coupon });
+      return true;
+    },
+    async redeem({ code, uid, now }) {
+      const subscription = await subscriptions.get(uid);
+      const result = redeemCoupon({
+        coupon: coupons.get(code) ?? null,
+        uid,
+        subscription,
+        now,
+      });
+      if (!result.ok) return result;
+      if (result.writes) {
+        coupons.set(code, result.writes.coupon);
+        await subscriptions.upsert(result.writes.subscription);
+      }
+      return { ok: true };
+    },
+    async removeRedeemedBy(uid) {
+      let removed = 0;
+      for (const [code, coupon] of coupons) {
+        if (coupon.redeemed_by !== uid) continue;
+        coupons.delete(code);
+        removed += 1;
+      }
+      return removed;
     },
   };
 }

@@ -32,6 +32,7 @@ import type {
   PurchaseStore,
   RateLimiter,
   ReferralStore,
+  CouponStore,
   FailureLog,
   ResumeExtractor,
   ResumeFileStore,
@@ -121,9 +122,11 @@ import {
   createInMemorySharedResumeStore,
   createInMemoryAssessmentResultStore,
   createInMemoryReferralStore,
+  createInMemoryCouponStore,
   type InMemoryReferralData,
 } from './dev/memory.js';
 import { createFirestoreReferralStore } from './adapters/firestore-referral-store.js';
+import { createFirestoreCouponStore } from './adapters/firestore-coupon-store.js';
 import { createFirestoreRateLimiter } from './adapters/firestore-rate-limiter.js';
 import { createFirebaseIdentityDirectory } from './adapters/firebase-identity-directory.js';
 import { createFirestoreGuestSessionStore } from './adapters/firestore-guest-session-store.js';
@@ -235,6 +238,8 @@ export interface ApiDeps {
   purchaseStore: PurchaseStore;
   /** Referral codes, claims and commissions (#160). */
   referralStore: ReferralStore;
+  /** One-use coupons for a complimentary plan (#164). */
+  couponStore: CouponStore;
   payments?: PaymentStack;
   owner: OwnerResolver;
   /** Refuses an account's request over its hourly limit for costly unmetered work. */
@@ -317,6 +322,7 @@ export interface DepOverrides {
   subscriptionStore?: SubscriptionStore;
   purchaseStore?: PurchaseStore;
   referralStore?: ReferralStore;
+  couponStore?: CouponStore;
   payments?: PaymentStack;
   owner?: OwnerResolver;
   identity?: IdentityResolver;
@@ -637,6 +643,14 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
       createFirestoreReferralStore(),
   );
 
+  const couponStore = traceStore(
+    'coupons',
+    overrides.couponStore ??
+      (memory
+        ? createInMemoryCouponStore(subscriptionStore)
+        : createFirestoreCouponStore()),
+  );
+
   const payments =
     overrides.payments ??
     buildPayments(
@@ -828,6 +842,7 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
     guest_sessions: async (uid) => ((await guestSessions.remove(uid)) ? 1 : 0),
     referral_codes: (uid) => referralStore.removeCodes(uid),
     referrals: (uid) => referralStore.removeReferral(uid),
+    coupons: (uid) => couponStore.removeRedeemedBy(uid),
   };
 
   const accountDeletion = makeAccountDeletion({
@@ -971,6 +986,7 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
       makeUsageView(counters, subscriptionStore, reconcile),
     subscriptionStore: traceStore('subscriptions', subscriptionStore),
     referralStore,
+    couponStore,
     purchaseStore: traceStore('purchases', purchaseStore),
     payments,
     owner: withOwnerReporting(
