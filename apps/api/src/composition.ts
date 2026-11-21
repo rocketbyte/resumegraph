@@ -76,7 +76,11 @@ import {
 } from './adapters/paypal/client.js';
 import { createPayPalPayments, PAYPAL } from './adapters/paypal/payments.js';
 import { createFirestorePaymentState } from './payments/state.js';
-import { createReconciler } from './billing/reconcile.js';
+import {
+  createReconciler,
+  makeReconcileSweep,
+  type ReconcileSweep,
+} from './billing/reconcile.js';
 import {
   makeApplyPaymentEvent,
   type ApplyPaymentEvent,
@@ -270,6 +274,11 @@ export interface ApiDeps {
   rendererVersion?: string;
   /** Deleting the caller's account, and finishing deletions that failed (#28). */
   accountDeletion: AccountDeletion;
+  /**
+   * Re-reads every subscription the provider may still bill, and checks the
+   * notification setup (`paymentReconcileSweep`). Absent without payments.
+   */
+  reconcileSweep?: ReconcileSweep;
   /** Everything held about the caller, as their copy (#28). */
   personalDataExport: (uid: string) => Promise<PersonalDataExport>;
   /** Whether requests must carry an App Check token, and how to verify one (#98). */
@@ -990,6 +999,15 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
     documentRenderer: overrides.documentRenderer ?? rendering?.renderer,
     rendererVersion: overrides.rendererVersion ?? rendering?.version,
     accountDeletion,
+    ...(payments && {
+      reconcileSweep: makeReconcileSweep({
+        port: payments.port,
+        apply: payments.apply,
+        subscriptions: subscriptionStore,
+        reportFailure,
+        resolveFailure: makeResolveFailure(failureLog, reportFailure),
+      }),
+    }),
     appCheck,
     personalDataExport: (uid) =>
       buildPersonalDataExport(

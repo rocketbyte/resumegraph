@@ -233,11 +233,20 @@ export interface PaymentPort {
 
   /**
    * The subscription's current state at the provider, for reconciling a record
-   * whose notifications were missed. Null when the provider no longer knows it.
+   * whose notifications were missed: its state first, then every completed
+   * payment on it, so a missed renewal is recorded as a purchase too. Applying
+   * them is idempotent — a payment already recorded changes nothing. Empty when
+   * the provider no longer knows it.
    */
-  syncSubscription(
-    providerSubscriptionId: string,
-  ): Promise<PaymentEvent | null>;
+  syncSubscription(providerSubscriptionId: string): Promise<PaymentEvent[]>;
+
+  /**
+   * What is wrong with the provider's notification setup, as short codes
+   * (`not_registered`, `missing:<event type>`); empty when every notification
+   * the product acts on is subscribed. Checked by the reconcile sweep, so a
+   * webhook that stops listening is reported rather than discovered.
+   */
+  notificationGaps(): Promise<string[]>;
 
   /**
    * Request cancellation, and yield the same event the provider's cancellation
@@ -257,8 +266,13 @@ export interface PaymentPort {
    *
    * Returns null for a **verified** notification the product does not act on — a
    * provider fires dozens of event types, and treating the unrecognized ones as
-   * errors would turn the provider's own noise into a retry storm. Implementations
-   * MUST throw only when verification itself fails.
+   * errors would turn the provider's own noise into a retry storm.
+   *
+   * Throws `WebhookVerificationError` when verification fails, and
+   * `UnmappedPaymentNotificationError` for a verified notification of a type
+   * the product DOES act on that cannot be applied — no account on it, or a
+   * provider plan the configuration does not know. Dropping those silently is
+   * how somebody pays and never gets the plan.
    */
   readWebhook(
     raw: string,

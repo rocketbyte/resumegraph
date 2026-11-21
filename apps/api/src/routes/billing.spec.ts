@@ -83,7 +83,10 @@ function build(
       return null;
     },
     async syncSubscription() {
-      return null;
+      return [];
+    },
+    async notificationGaps() {
+      return [];
     },
     async cancelSubscription() {
       return null;

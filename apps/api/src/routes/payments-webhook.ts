@@ -1,5 +1,8 @@
 import { Hono } from 'hono';
-import { WebhookVerificationError } from '@resumegraph/core';
+import {
+  UnmappedPaymentNotificationError,
+  WebhookVerificationError,
+} from '@resumegraph/core';
 import type { ApiDeps } from '../composition.js';
 
 /**
@@ -49,6 +52,30 @@ export function paymentsWebhookRoutes(deps: ApiDeps): Hono {
          * them a way to exhaust the error quota that real failures need.
          */
         return c.body(null, 401);
+      }
+      if (error instanceof UnmappedPaymentNotificationError) {
+        /*
+         * Verified, of a type we act on, and not applicable. Reported either
+         * way — a dropped notification is how somebody pays and never gets
+         * the plan. An unknown plan is configuration: refused, so the
+         * provider redelivers it once the configuration is fixed. No owner
+         * will never change, so it is acknowledged.
+         */
+        const retryable = error.reason === 'unknown_plan';
+        const reference = await deps.reportFailure(error, {
+          process: 'payment.webhook',
+          step: `${error.notification_type}:${error.reason}`,
+          ...(retryable && { retry: 'provider' as const }),
+        });
+        return retryable
+          ? c.json(
+              {
+                error: 'unmapped_notification',
+                ...(reference && { reference }),
+              },
+              500,
+            )
+          : c.body(null, 204);
       }
       /*
        * A genuine fault — provider outage, our bug. Answered 500 so the

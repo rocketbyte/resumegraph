@@ -2091,7 +2091,14 @@ search** (Applications · Calendar), above Workspace.
 | 159 | `menu-referral`                   | visual only (shell)                                                                                              | ✍️     |
 | 160 | `referral-program`                | `referrals` (modifies `payments`, `data-retention`)                                                              | 🔨     |
 | 161 | `cancelled-plan-allowance`        | modifies `usage-metering`, `payments`                                                                            | 🔨     |
+| 162 | `payment-events-hardening`        | modifies `payments`                                                                                              | 🔨     |
 
+- `payment-events-hardening`: an audit found no PayPal webhook delivered to production in 30 days
+  and no subscription payment ever recorded as a purchase (so no referral commission on one). A
+  **6-hourly reconcile sweep** re-reads every open subscription with its **completed payments**,
+  and **reports a webhook missing an event type**; `api:sync-payment-webhook` subscribes the one
+  list of handled types; a notification that **cannot be applied is reported**, never dropped.
+  **Zero LLM spend; no PII.**
 - `cancelled-plan-allowance`: a cancelled plan kept renewing its monthly allowance on every month
   boundary until its paid period ended. Now the allowance lasts the **month it was cancelled in**;
   after that only **purchased credits** are drawn, while the plan's features hold to the period

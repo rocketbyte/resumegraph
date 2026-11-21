@@ -67,4 +67,10 @@ export interface SubscriptionStore {
   get(uid: string): Promise<Subscription | null>;
   /** Writes the record as given — the stored record afterwards is exactly this. */
   upsert(subscription: Subscription): Promise<Subscription>;
+  /**
+   * A page of the records a provider still bills or may still change —
+   * every status but `ended` — ordered by `uid`, after `after`. For the
+   * reconcile sweep; at most `limit`.
+   */
+  listOpen(after: string | null, limit: number): Promise<Subscription[]>;
 }

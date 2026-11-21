@@ -147,6 +147,27 @@ export class WebhookVerificationError extends DomainError {
 }
 
 /**
+ * A verified provider notification the product acts on, which it cannot apply.
+ *
+ * - `unknown_plan`: it names a provider plan the configuration does not map.
+ *   Configuration can be fixed, so the notification is refused and the
+ *   provider redelivers it.
+ * - `no_owner`: it carries no account reference — made outside this product.
+ *   Nothing will change on redelivery, so it is acknowledged and reported.
+ *
+ * Deliberately NOT a `DomainError`: either is a failure someone must look at.
+ */
+export class UnmappedPaymentNotificationError extends Error {
+  constructor(
+    readonly reason: 'unknown_plan' | 'no_owner',
+    readonly notification_type: string,
+  ) {
+    super(`payment notification could not be applied: ${reason}`);
+    this.name = 'UnmappedPaymentNotificationError';
+  }
+}
+
+/**
  * The provider would charge an amount other than the one the catalog advertises.
  *
  * Refusing here is deliberate: provider plan ids are configuration, so the
