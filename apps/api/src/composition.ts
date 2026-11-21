@@ -341,6 +341,17 @@ export interface DepOverrides {
 }
 
 /**
+ * Whether this process is the deployed Cloud Functions / Cloud Run runtime.
+ * Deploy-time discovery loads the module without these variables, so it reads
+ * as not deployed.
+ */
+export function isDeployedRuntime(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return Boolean(env['K_SERVICE'] ?? env['FUNCTION_TARGET']);
+}
+
+/**
  * The document renderer, or absent.
  *
  * Two things must both be present: the service's location, and the document
@@ -360,7 +371,7 @@ function buildDocumentRenderer():
      * has no renderer by design, and reported this on every start (Sentry
      * RESUME-GRAPH-API-1D), which buried the one report that would matter.
      */
-    if (process.env['K_SERVICE'] ?? process.env['FUNCTION_TARGET']) {
+    if (isDeployedRuntime()) {
       console.error(message);
       Sentry.captureMessage(message, 'error');
     } else {
@@ -394,8 +405,7 @@ function buildDocumentRenderer():
 export function deployedMisconfiguration(
   env: NodeJS.ProcessEnv = process.env,
 ): string | null {
-  const deployed = Boolean(env['K_SERVICE'] ?? env['FUNCTION_TARGET']);
-  if (!deployed) return null;
+  if (!isDeployedRuntime(env)) return null;
   if (env['CVGS_AUTH'] === 'dev') return 'CVGS_AUTH=dev in a deployed runtime';
   if (env['CVGS_STORE'] === 'memory') {
     return 'CVGS_STORE=memory in a deployed runtime';
@@ -425,7 +435,7 @@ export const PRODUCTION_PROJECTS: readonly string[] = ['resume-graph-stack'];
 export function localProductionAccess(
   env: NodeJS.ProcessEnv = process.env,
 ): string | null {
-  if (env['K_SERVICE'] ?? env['FUNCTION_TARGET']) return null;
+  if (isDeployedRuntime(env)) return null;
   if (env['CVGS_STORE'] === 'memory' || env['FIRESTORE_EMULATOR_HOST']) {
     return null;
   }

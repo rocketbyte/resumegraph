@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -15,17 +13,13 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import {
-  availability,
   UnauthorizedError,
-  type Availability,
   type BillingTerm,
-  type Checkout,
   type CheckoutItem,
-  type MeteredOperation,
-  type PurchaseView,
   type UsageView,
 } from '@resumegraph/core';
 import type { AccountClient, BillingClient } from '../../api.js';
+import { BillingContext, type BillingContextValue } from './billingState.js';
 
 /**
  * The account's billing state, held once for the whole app.
@@ -44,7 +38,7 @@ import type { AccountClient, BillingClient } from '../../api.js';
  *   visible, which is how a renewal or a failed payment reaches an open tab.
  */
 
-export const billingKeys = {
+const billingKeys = {
   usage: ['billing', 'usage'] as const,
   purchases: ['billing', 'purchases'] as const,
 };
@@ -52,24 +46,6 @@ export const billingKeys = {
 const SETTLE_MS = 60_000;
 const SETTLE_POLL_MS = 2_000;
 const IDLE_POLL_MS = 5 * 60_000;
-
-export interface BillingContextValue {
-  usage: UsageView | null;
-  usageError: boolean;
-  purchases: PurchaseView[];
-  /** True while polling for a provider change the user just made. */
-  settling: boolean;
-  refresh: () => Promise<void>;
-  /** Poll until the view's revision moves, or the settle window closes. */
-  settle: () => void;
-  checkout: (item: CheckoutItem) => Promise<Checkout>;
-  /** Resolves with whether the provider reported a completed change. */
-  confirm: (reference: string, change?: 'term') => Promise<boolean>;
-  switchTerm: (term: BillingTerm) => Promise<void>;
-  cancel: () => Promise<void>;
-}
-
-const BillingContext = createContext<BillingContextValue | null>(null);
 
 export interface BillingProviderProps {
   accountClient: AccountClient;
@@ -248,37 +224,4 @@ function BillingState({
   return (
     <BillingContext.Provider value={value}>{children}</BillingContext.Provider>
   );
-}
-
-/** The billing state, or null outside a `BillingProvider`. */
-export function useBilling(): BillingContextValue | null {
-  return useContext(BillingContext);
-}
-
-/** The billing state, for a component that only ever renders inside one. */
-export function useBillingState(): BillingContextValue {
-  const billing = useContext(BillingContext);
-  if (!billing) throw new Error('useBillingState outside a BillingProvider');
-  return billing;
-}
-
-/**
- * Whether `operation` can start, by the same rule the meter enforces. Null
- * while unknown — outside a provider, or before usage has loaded — which a
- * caller treats as "let the server decide".
- */
-export function useAvailability(
-  operation: MeteredOperation,
-): Availability | null {
-  const usage = useBilling()?.usage;
-  return useMemo(
-    () => (usage ? availability(usage, operation) : null),
-    [usage, operation],
-  );
-}
-
-/** Re-read usage after an AI action spent (or refunded) an allowance. */
-export function useRefreshUsage(): () => void {
-  const billing = useBilling();
-  return useCallback(() => void billing?.refresh(), [billing]);
 }

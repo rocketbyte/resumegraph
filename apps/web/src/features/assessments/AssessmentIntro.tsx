@@ -14,7 +14,7 @@ import {
   type AssessmentLanguage,
   type SkillKind,
 } from '@resumegraph/core';
-import { useBilling, useAvailability } from '../billing/BillingProvider.js';
+import { useBilling, useAvailability } from '../billing/billingState.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { m } from '../../i18n/index.js';
 import type {

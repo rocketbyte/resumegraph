@@ -1,10 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { CareerProfileClient } from '../../api.js';
-import {
-  useAvailability,
-  useRefreshUsage,
-} from '../billing/BillingProvider.js';
+import { useAvailability, useRefreshUsage } from '../billing/billingState.js';
 import { m } from '../../i18n/index.js';
 import { IconArrowRight, IconCheck, IconSparkles } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';

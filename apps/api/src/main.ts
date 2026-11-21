@@ -10,6 +10,7 @@ import { createApp } from './app.js';
 import {
   buildDeps,
   deployedMisconfiguration,
+  isDeployedRuntime,
   localProductionAccess,
 } from './composition.js';
 
@@ -289,10 +290,7 @@ export const paymentReconcileSweep = onSchedule(
  * - **Tests.**
  */
 const underFirebaseCli = process.env['FUNCTIONS_CONTROL_API'] === 'true';
-const underFunctionsRuntime = Boolean(
-  process.env['K_SERVICE'] ?? process.env['FUNCTION_TARGET'],
-);
-if (!underFirebaseCli && !process.env['VITEST'] && !underFunctionsRuntime) {
+if (!underFirebaseCli && !process.env['VITEST'] && !isDeployedRuntime()) {
   /* Never production data from a developer's machine. */
   const unsafe = localProductionAccess();
   if (unsafe) {

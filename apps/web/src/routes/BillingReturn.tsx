@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { PaymentDeclinedError, type UsageView } from '@resumegraph/core';
-import { useBilling } from '../features/billing/BillingProvider.js';
+import { useBilling } from '../features/billing/billingState.js';
 import { m } from '../i18n/index.js';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';

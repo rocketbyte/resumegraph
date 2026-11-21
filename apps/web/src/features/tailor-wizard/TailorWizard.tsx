@@ -35,10 +35,7 @@ import { getLocale } from '../../paraglide/runtime.js';
 import { m } from '../../i18n/index.js';
 import { useDocumentLinks } from '../applications/documentLinks.js';
 import { landingUrl } from '../auth/landingUrl.js';
-import {
-  useAvailability,
-  useRefreshUsage,
-} from '../billing/BillingProvider.js';
+import { useAvailability, useRefreshUsage } from '../billing/billingState.js';
 import { presentedResumeText } from '../tailor/resumeText.js';
 import { AnalysisStep } from './AnalysisStep.js';
 import { BuildingStep } from './BuildingStep.js';
