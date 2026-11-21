@@ -37,6 +37,16 @@
       })();
     </script>
     <!--
+      Validate without `new Function`, before any module loads. zod probes
+      whether eval is allowed when an object schema is CONSTRUCTED — at import
+      time, for every module-scope schema — so a z.config() call in main.tsx
+      runs too late. zod reads this global as its config. Without it, the
+      policy (no 'unsafe-eval') reported every page load (RESUME-GRAPH-WEB-2D).
+    -->
+    <script>
+      globalThis.__zod_globalConfig = { jitless: true };
+    </script>
+    <!--
       One sans for the interface, one serif for documents — see `--font-sans`
       and `--font-serif` in the token library, which both apps read so the two
       properties cannot drift into different typefaces.
