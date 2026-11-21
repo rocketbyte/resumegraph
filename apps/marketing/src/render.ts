@@ -457,6 +457,19 @@ export function renderHeroTrust(copy: SiteCopy = EN): string {
     .join('');
 }
 
+const PEOPLE =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20" /><circle cx="10" cy="8" r="3.5" /><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3.5 3.5 0 0 1 0 6.8" /></svg>';
+
+/** The hero's social proof, under its call to action. */
+export function renderHeroProof(copy: SiteCopy = EN): string {
+  const { heroProof, heroProofFigure } = copy.ui;
+  const line = esc(heroProof).replace(
+    esc(heroProofFigure),
+    `<strong>${esc(heroProofFigure)}</strong>`,
+  );
+  return `<p class="hero__proof">${PEOPLE}<span>${line}</span></p>`;
+}
+
 /**
  * The recorded walkthrough is hidden for now. Turning this on brings back the
  * section under the story and its `VideoObject`, which must only describe a

@@ -5127,6 +5127,26 @@ a.proof__panel:hover {
 .hero--product .actions .btn {
   border-radius: 12px;
 }
+/* Social proof: its own line under the button, centred with it. */
+.hero__proof {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: var(--text-sm);
+  color: var(--m-muted);
+}
+.hero__proof svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--m-brand);
+}
+.hero__proof strong {
+  color: var(--m-ink);
+  font-weight: var(--weight-semibold);
+}
 /* Two even columns, so a fact is never left alone on a line of its own. */
 .hero--product .hero__facts {
   display: grid;
