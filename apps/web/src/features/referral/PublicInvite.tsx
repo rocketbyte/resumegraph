@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/LoadingState';
 import { themeController } from '@/lib/theme';
 import { InviteCard, InviteNotice } from './InviteCard.js';
+import { rememberInvite, rememberSeenCode } from './inviteCode.js';
 
 type State =
   | { status: 'loading' }
@@ -22,7 +23,8 @@ type State =
  * `/invite/:code` signed out (#160): who invited the visitor and the discount
  * they would get, before any account exists. Light, like the sign-in page it
  * leads to; signing up brings the visitor back to the same address inside the
- * app, where the code is applied.
+ * app, where the code is applied without asking again and the plans open with
+ * the discount on them.
  */
 export function PublicInvite({
   code,
@@ -42,17 +44,26 @@ export function PublicInvite({
   useEffect(() => {
     client
       .preview(code)
-      .then((preview) => setState({ status: 'ready', preview }))
+      .then((preview) => {
+        if (preview?.live) rememberSeenCode(preview.code);
+        setState({ status: 'ready', preview });
+      })
       .catch(() => setState({ status: 'failed' }));
   }, [client, code]);
 
+  /* Choosing to continue from a live invite is the choice to use it. */
+  const live = state.status === 'ready' && state.preview?.live === true;
+  const proceed = () => {
+    if (live) rememberInvite(code);
+    onContinue();
+  };
   const continueButtons = (
     <>
-      <Button size="lg" onClick={onContinue}>
+      <Button size="lg" onClick={proceed}>
         {m.ref_invite_signup()}
         <IconArrowRight />
       </Button>
-      <Button variant="ghost" onClick={onContinue}>
+      <Button variant="ghost" onClick={proceed}>
         {m.ref_invite_signin()}
       </Button>
     </>

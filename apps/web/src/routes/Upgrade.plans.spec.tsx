@@ -4,10 +4,12 @@ import { MemoryRouter } from 'react-router-dom';
 import {
   creditsAmountCents,
   defaultTerm,
+  discountedCents,
   formatPrice,
   offeredPlans,
   PLANS,
   planTerms,
+  type ReferralInvite,
   type UsageView,
 } from '@resumegraph/core';
 import { Upgrade } from './Upgrade';
@@ -155,6 +157,37 @@ describe('Plans — buying resumes outright', () => {
     fireEvent.change(field, { target: { value: '47' } });
     expect(screen.getByText(formatPrice(creditsAmountCents(47)))).toBeTruthy();
     expect(screen.getByText(/47 credits/)).toBeTruthy();
+  });
+});
+
+describe('Plans — a referred buyer sees the discount', () => {
+  const invite: ReferralInvite = {
+    code: 'K7QM4XRD',
+    tier: 'full',
+    until: '2099-01-01T00:00:00Z',
+    ends: '2099-02-01T00:00:00Z',
+    // Annual can be charged at a discount; monthly has no referral plan.
+    offers: [{ key: `${paid.id}:annual`, item: 'annual', percent: 30 }],
+  };
+
+  it('prices the first payment at the discount, and renewals at the catalog price', () => {
+    renderPlans({ invite }, `/upgrade?plan=${paid.id}&term=annual`);
+    expect(screen.getByText(/code K7QM-4XRD applied/i)).toBeTruthy();
+    expect(screen.getByText('30% off your first year')).toBeTruthy();
+    const annual = planTerms(paid.id)!.annual!.billed_cents;
+    expect(
+      screen.getByText(
+        `${formatPrice(discountedCents(annual, 30))} for your first 12 months, then ${formatPrice(annual)} every 12 months`,
+      ),
+    ).toBeTruthy();
+
+    // A term the invite cannot discount is sold at its normal price.
+    fireEvent.click(screen.getAllByRole('tab', { name: 'Monthly' })[0]);
+    const monthly = planTerms(paid.id)!.monthly!.billed_cents;
+    expect(
+      screen.getByText(`${formatPrice(monthly)} billed every month`),
+    ).toBeTruthy();
+    expect(screen.queryByText(/for your first/)).toBeNull();
   });
 });
 

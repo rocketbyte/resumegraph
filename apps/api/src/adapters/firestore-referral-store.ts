@@ -62,7 +62,7 @@ export function createFirestoreReferralStore(): ReferralStore {
      * referral and the use count. Two people claiming at once both count; one
      * person claiming twice finds their own referral and is refused.
      */
-    async claim({ referred_id, code, on_paid_plan, now }) {
+    async claim({ referred_id, code, has_subscription, now }) {
       const codeRef = db().collection(CODES).doc(code);
       const referralRef = db().collection(REFERRALS).doc(referred_id);
       return db().runTransaction(async (tx) => {
@@ -79,7 +79,7 @@ export function createFirestoreReferralStore(): ReferralStore {
           existing: referralSnap.exists
             ? ReferralSchema.parse(referralSnap.data())
             : null,
-          on_paid_plan,
+          has_subscription,
           now,
         });
         if (reason || !found) {

@@ -3,11 +3,13 @@ import { Link } from 'react-router-dom';
 import {
   planTerms,
   planUpgradeFrom,
+  referralPrice,
   termSaving,
   type BillingTerm,
   type CheckoutItem,
   type PlanDetails,
   type PlanId,
+  type ReferralInvite,
   type SubscriptionView,
 } from '@resumegraph/core';
 import { PlanLine } from './PlanLine.js';
@@ -21,6 +23,7 @@ import {
   planTagline,
 } from '../../i18n/core-text.js';
 import { formatDate as formatDay, m } from '../../i18n/index.js';
+import { percentText } from '../referral/format.js';
 import { IconCheck, IconSparkles } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 
@@ -63,7 +66,16 @@ export interface PlanCardProps {
    * the grid rewraps.
    */
   audience?: string;
+  /** The buyer's referral discount (#160): the first payment is shown at it. */
+  invite?: ReferralInvite | null;
 }
+
+/** What the referral discount covers, said plainly: the first month, 3 months or year. */
+const REFERRAL_CHIP: Record<BillingTerm, (p: { percent: string }) => string> = {
+  monthly: m.plans_referral_first_monthly,
+  quarterly: m.plans_referral_first_quarterly,
+  annual: m.plans_referral_first_annual,
+};
 
 function formatDate(iso: string | undefined): string | null {
   if (!iso) return null;
@@ -83,6 +95,7 @@ export function PlanCard({
   onStart,
   differential = false,
   audience,
+  invite = null,
 }: PlanCardProps) {
   const terms = planTerms(id);
   /*
@@ -121,6 +134,15 @@ export function PlanCard({
   const pending = isCurrent ? subscription?.pending_term : undefined;
   const pendingOn = formatDate(pending?.effective_at) ?? renewsOn;
   const selectedIsPending = pending?.term === term;
+  /*
+   * The first payment at the referral price, on a plan the buyer would be
+   * starting — never on one they hold, whose first payment is long made.
+   */
+  const billed = terms?.[term]?.billed_cents;
+  const referral =
+    !isCurrent && billed !== undefined
+      ? referralPrice(invite, { kind: 'subscription', plan: id, term }, billed)
+      : null;
 
   async function switchTerm(): Promise<void> {
     if (!onSwitchTerm) return;
@@ -170,6 +192,14 @@ export function PlanCard({
                 ? m.plans_starts_on({ date: pendingOn })
                 : m.plans_starts_renewal()}
             </span>
+          ) : referral ? (
+            /*
+             * The invite's discount takes the slot: it is the bigger and more
+             * immediate saving, and the price below already carries it.
+             */
+            <span className="bg-(--color-success-weak) text-(--color-success-ink) rounded-(--radius-full) px-(--space-3) py-(--space-1) text-(length:--text-xs) font-semibold whitespace-nowrap">
+              {REFERRAL_CHIP[term]({ percent: percentText(referral.percent) })}
+            </span>
           ) : (
             saving && (
               /*
@@ -198,7 +228,7 @@ export function PlanCard({
 
       {terms ? (
         <>
-          <TermPrice plan={id} term={term} />
+          <TermPrice plan={id} term={term} referral={referral} />
           <TermTabs
             plan={id}
             selected={term}

@@ -3,12 +3,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CREDITS,
   defaultTerm,
+  formatReferralCode,
   offeredPlans,
   parseCheckoutIntent,
   planDetails,
   planTerms,
   type BillingTerm,
   type CheckoutItem,
+  type ReferralInvite,
   type UsageView,
 } from '@resumegraph/core';
 import { CreditsCard } from '../features/plans/CreditsCard.js';
@@ -16,7 +18,8 @@ import { PlanCard } from '../features/plans/PlanCard.js';
 import { UpgradeContext } from '../features/plans/UpgradeContext.js';
 import { AUDIENCE } from '../features/plans/upgradeCopy.js';
 import { m } from '../i18n/index.js';
-import { IconArrowLeft } from '@tabler/icons-react';
+import { percentText, topPercent } from '../features/referral/format.js';
+import { IconArrowLeft, IconGift } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 
 export interface UpgradeProps {
@@ -26,6 +29,11 @@ export interface UpgradeProps {
   onSwitchTerm?: (term: BillingTerm) => Promise<void>;
   /** Injected for tests; how leaving the page happens. */
   onBack?: () => void;
+  /**
+   * The account's referral discount (#160), while it lasts: every card it
+   * covers shows its first payment at the discounted price.
+   */
+  invite?: ReferralInvite | null;
 }
 
 /**
@@ -49,6 +57,7 @@ export function Upgrade({
   onStart,
   onSwitchTerm,
   onBack,
+  invite = null,
 }: UpgradeProps) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -113,6 +122,18 @@ export function Upgrade({
         <h1 className="text-[length:clamp(var(--text-xl),1.2rem_+_1.6vw,var(--text-3xl))] leading-(--leading-tight) font-bold tracking-(--tracking-tight) text-balance">
           {m.upgrade_title()}
         </h1>
+        {invite && invite.offers.length > 0 && (
+          <p
+            role="status"
+            className="mx-auto mt-(--space-4) flex w-fit items-center gap-(--space-2) rounded-(--radius-full) bg-(--color-success-weak) px-(--space-4) py-(--space-2) text-(length:--text-sm) font-semibold text-(--color-success-ink)"
+          >
+            <IconGift className="size-4 flex-none" stroke={1.75} />
+            {m.upgrade_referral_banner({
+              code: formatReferralCode(invite.code),
+              percent: percentText(topPercent(invite.offers)),
+            })}
+          </p>
+        )}
       </header>
 
       <div className="mx-auto mt-(--space-6) mb-(--space-4) grid w-full max-w-[64rem] flex-1 grid-cols-[repeat(auto-fit,minmax(min(100%,16.5rem),19.5rem))] [align-content:safe_center] items-stretch justify-center gap-(--space-5)">
@@ -136,6 +157,7 @@ export function Upgrade({
             audience={AUDIENCE[id]}
             /* Side by side, so only the difference between them is listed. */
             differential
+            invite={invite}
           />
         ))}
 
@@ -147,6 +169,7 @@ export function Upgrade({
             term={term}
             onStart={onStart}
             audience={AUDIENCE['credits']}
+            invite={invite}
           />
         )}
       </div>

@@ -99,6 +99,8 @@ export function TermTabs({
 export interface TermPriceProps {
   plan: PlanId;
   term: BillingTerm;
+  /** The first payment at the referral price (#160), when the buyer has one. */
+  referral?: { percent: number; cents: number } | null;
 }
 
 /**
@@ -107,16 +109,30 @@ export interface TermPriceProps {
  * Both, always, adjacent, at a size difference that does not hide one of them.
  * Quoting $20.95/mo for a plan that charges $251.40 today is the most common
  * pricing-page deception, and it works right up until the bank notification.
+ *
+ * With a referral discount the rate shown is the first payment's, beside the
+ * catalog rate struck through, and the billed line says what the first payment
+ * is and what every renewal after it costs — the discount is on one payment,
+ * and the reader is told so in numbers rather than fine print.
  */
-export function TermPrice({ plan, term }: TermPriceProps) {
+export function TermPrice({ plan, term, referral = null }: TermPriceProps) {
   const details = orderedTerms(plan).find((t) => t.term === term)?.details;
   if (!details) return null;
+  const perMonth = referral
+    ? Math.round(referral.cents / details.months)
+    : details.per_month_cents;
 
   return (
     <div className="grid gap-(--space-1)">
-      <p className="flex items-baseline gap-(--space-2)">
+      <p className="flex flex-wrap items-baseline gap-(--space-2)">
+        {referral && (
+          <s className="text-(length:--text-lg) text-(--color-text-subtle)">
+            <span className="sr-only">{m.plans_price_was()}</span>
+            {formatMoney(details.per_month_cents)}
+          </s>
+        )}
         <span className="text-(length:--text-2xl) leading-(--leading-tight) font-bold tracking-[-0.03em]">
-          {formatMoney(details.per_month_cents)}
+          {formatMoney(perMonth)}
         </span>
         <span className="text-(length:--text-sm) text-(--color-text-muted)">
           {m.plans_per_month_short()}
@@ -125,10 +141,16 @@ export function TermPrice({ plan, term }: TermPriceProps) {
 
       {/* Not a footnote. This is the number that appears on the statement. */}
       <p className="text-(length:--text-sm) text-(--color-text-muted)">
-        {m.plans_billed_every({
-          price: formatMoney(details.billed_cents),
-          months: details.months,
-        })}
+        {referral
+          ? m.plans_referral_billed({
+              price: formatMoney(referral.cents),
+              full: formatMoney(details.billed_cents),
+              months: details.months,
+            })
+          : m.plans_billed_every({
+              price: formatMoney(details.billed_cents),
+              months: details.months,
+            })}
       </p>
       {/*
        * The saving is NOT repeated here. It moved to a chip beside the plan

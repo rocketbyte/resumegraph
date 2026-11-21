@@ -1115,13 +1115,13 @@ export function createInMemoryReferralStore(
       data.codes.set(code.code, clone(code));
       return true;
     },
-    async claim({ referred_id, code, on_paid_plan, now }) {
+    async claim({ referred_id, code, has_subscription, now }) {
       const found = data.codes.get(code) ?? null;
       const reason = claimRefusal({
         code: found,
         referred_id,
         existing: data.referrals.get(referred_id) ?? null,
-        on_paid_plan,
+        has_subscription,
         now,
       });
       if (reason) return { ok: false, reason };

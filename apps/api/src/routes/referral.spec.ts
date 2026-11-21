@@ -337,7 +337,7 @@ describe('the referral program', () => {
     expect((await claim('leo', 'abc')).status).toBe(400);
     expect((await claim('leo', 'ZZZZZZZZ')).status).toBe(404);
 
-    // Codes are for the free plan: a subscriber cannot enter one.
+    // Codes are for an account with no subscription running.
     await api.notify({
       kind: 'subscription_activated',
       event_id: 'sub:I-7:active',
@@ -348,8 +348,25 @@ describe('the referral program', () => {
       current_period_end: new Date(START.getTime() + 30 * DAY).toISOString(),
     });
     expect(await (await claim('paid', code)).json()).toEqual({
-      error: 'paid_plan',
+      error: 'has_subscription',
     });
+    // Cancelled with paid time left is still running: still refused.
+    await api.notify({
+      kind: 'subscription_cancelled',
+      event_id: 'sub:I-7:cancelled',
+      owner_id: 'paid',
+      provider_subscription_id: 'I-7',
+      effective_at: new Date(START.getTime() + 30 * DAY).toISOString(),
+    });
+    expect((await claim('paid', code)).status).toBe(409);
+    // Once it has ended there is none, and the code can be used.
+    await api.notify({
+      kind: 'subscription_ended',
+      event_id: 'sub:I-7:ended',
+      owner_id: 'paid',
+      provider_subscription_id: 'I-7',
+    });
+    expect((await claim('paid', code)).status).toBe(200);
 
     expect((await claim('leo', code)).status).toBe(200);
     const other = await codeOf(api, 'kim');

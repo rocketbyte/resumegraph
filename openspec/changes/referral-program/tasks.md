@@ -30,12 +30,12 @@
 - [x] 2.6 `sync-payment-plans`: provision a full and a half referral plan per term (TRIAL cycle
       discounted, REGULAR at catalog).
 - [x] 2.7 Routes: `GET /referral`, `POST /referral/code`, `POST /referral/claim` (rate limited as
-      `referral_claim`; free plan only), and the public `GET /public/referral/:code` (`public_read`).
+      `referral_claim`; only with no running subscription), and the public `GET /public/referral/:code` (`public_read`).
 - [x] 2.8 Account deletion: erasers for codes and referrals; the financial hold stamps commissions.
       TTL override for `commissions.expires_ttl`.
 - [x] 2.9 End-to-end route test: make a code, claim it, buy at a discount, earn, refund, overview;
       the public preview; the half tier after 30 days and none after 60;
-      refusals (expired, own code, already referred, paid plan). Adapter test: discounted credits total and plan per tier, and a
+      refusals (expired, own code, already referred, running subscription). Adapter test: discounted credits total and plan per tier, and a
       mispriced referral plan refused.
 
 ## 3. Web (apps/web)
@@ -49,6 +49,17 @@
 - [x] 3.4 Checkout: the referral discount row in `OrderSummary`, at the invite's tier.
 - [x] 3.5 Copy in `messages/en.json` and `messages/es.json`.
 - [x] 3.6 Behaviour tests of the referral page, the invite page (signed in and out) and checkout.
+- [x] 3.7 Arriving from the signed-out invite applies the code and opens `/upgrade`
+      (`rememberInvite` / `rememberedInvite` / `forgetInvite`); "Apply code" opens `/upgrade` too.
+- [x] 3.8 `/upgrade` prices every covered first payment at the discount (`referralPrice` in
+      `libs/core`): `PlanCard` / `TermPrice` and `CreditsCard` / `OnDemand`, plus a banner.
+- [x] 3.9 Copy that sells, not explains: no discount windows, half tier, hold, payout threshold or
+      per-term rates on any screen; the invite card lists the discount per item, no table of tiers.
+- [x] 3.11 Checkout's referral code field (`ReferralCodeField`): the applied code, or a field filled
+      from the last invite opened (`rememberSeenCode`); the summary row names the period it covers.
+- [x] 3.12 The invite card shows the code; the plans banner names it; the card chip says "first
+      month / 3 months / year". CI passes the six referral plan ids to the API.
+- [x] 3.10 Behaviour tests: the auto-apply on arrival, and the discounted first payment on plans.
 
 ## 4. Checks
 

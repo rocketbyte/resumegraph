@@ -29,7 +29,7 @@ export interface ReferralStore {
   claim(input: {
     referred_id: string;
     code: string;
-    on_paid_plan: boolean;
+    has_subscription: boolean;
     now: Date;
   }): Promise<
     { ok: true; referral: Referral } | { ok: false; reason: ClaimRefusal }

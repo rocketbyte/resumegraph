@@ -173,23 +173,49 @@ export type ClaimRefusal =
   | 'code_expired'
   | 'own_code'
   | 'already_referred'
-  | 'paid_plan';
+  | 'has_subscription';
+
+/**
+ * Whether `subscription` is still running at `now`: active, past due (the
+ * provider is still collecting), or cancelled with paid time left. A plan
+ * granted by hand counts too. A code is only for an account with none — the
+ * discount is on a first payment, and one already subscribed has made it —
+ * while making and sharing a code is open to every member, free plan included.
+ */
+export function holdsLiveSubscription(
+  subscription: Subscription | null,
+  now: Date,
+): boolean {
+  if (!subscription) return false;
+  switch (subscription.status) {
+    case 'active':
+    case 'past_due':
+      return true;
+    case 'cancelled':
+      return (
+        !subscription.current_period_end ||
+        Date.parse(subscription.current_period_end) > now.getTime()
+      );
+    default:
+      return false;
+  }
+}
 
 /** Why `referred_id` may not claim `code` now, or null when it may. */
 export function claimRefusal(input: {
   code: ReferralCode | null;
   referred_id: string;
   existing: Referral | null;
-  /** The account holds a paid plan now: codes are for accounts on the free plan. */
-  on_paid_plan: boolean;
+  /** The account has a subscription running now (`holdsLiveSubscription`). */
+  has_subscription: boolean;
   now: Date;
 }): ClaimRefusal | null {
-  const { code, referred_id, existing, on_paid_plan, now } = input;
+  const { code, referred_id, existing, has_subscription, now } = input;
   if (!code) return 'unknown_code';
   if (now.getTime() >= Date.parse(code.expires_at)) return 'code_expired';
   if (code.owner_id === referred_id) return 'own_code';
   if (existing) return 'already_referred';
-  if (on_paid_plan) return 'paid_plan';
+  if (has_subscription) return 'has_subscription';
   return null;
 }
 
@@ -524,6 +550,8 @@ export const ReferralOfferSchema = z.object({
 export type ReferralOffer = z.infer<typeof ReferralOfferSchema>;
 
 export const ReferralInviteSchema = z.object({
+  /** The code the account applied — its own referrer's, so nothing new is revealed. */
+  code: z.string(),
   tier: DiscountTierSchema,
   until: z.string(),
   ends: z.string(),
@@ -560,7 +588,7 @@ export const ReferralOverviewSchema = z.object({
   summary: ReferralSummarySchema,
   /** The caller's own discount from a code they entered, while it lasts. */
   invited: ReferralInviteSchema.nullable(),
-  /** Whether the caller can still enter a code (never claimed, on the free plan). */
+  /** Whether the caller can still enter a code (never claimed, no running subscription). */
   can_claim: z.boolean(),
 });
 export type ReferralOverview = z.infer<typeof ReferralOverviewSchema>;
@@ -578,4 +606,21 @@ export function inviteTier(
   if (!invite) return null;
   const key = offerKey(item);
   return invite.offers.some((o) => o.key === key) ? invite.tier : null;
+}
+
+/**
+ * What the first payment for `item` costs with `invite`'s discount, given its
+ * catalog amount `cents` — or null when the invite does not discount it. The
+ * plans page and checkout both price by this, so neither can show a figure
+ * the other (or the server) would not charge.
+ */
+export function referralPrice(
+  invite: ReferralInvite | null | undefined,
+  item: CheckoutItem,
+  cents: number,
+): { percent: number; cents: number } | null {
+  const tier = inviteTier(invite, item);
+  if (!tier) return null;
+  const percent = discountPercent(discountItemOf(item), tier);
+  return { percent, cents: discountedCents(cents, percent) };
 }

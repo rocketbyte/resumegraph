@@ -12,6 +12,7 @@ import {
 import { creditGrants, formatMoney } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
 import { buttonVariants } from '@/components/ui/button';
+import { percentText } from '../referral/format.js';
 
 export interface OnDemandProps {
   quantity: number;
@@ -25,6 +26,8 @@ export interface OnDemandProps {
    * and a button would only point at something the buyer can already see.
    */
   onChooseSubscription?: () => void;
+  /** The total at the referral price (#160), when the buyer has one. */
+  referral?: { percent: number; cents: number } | null;
 }
 
 /**
@@ -41,6 +44,7 @@ export function OnDemand({
   plan,
   term,
   onChooseSubscription,
+  referral = null,
 }: OnDemandProps) {
   const total = creditsAmountCents(quantity);
   const more = moreCreditsForTheSame(quantity);
@@ -133,14 +137,20 @@ export function OnDemand({
           /* The total, not the bare number: a slider position is not a price. */
           aria-valuetext={m.plans_qty_valuetext({
             count: quantity,
-            total: formatMoney(total),
+            total: formatMoney(referral?.cents ?? total),
           })}
           onChange={(e) => onQuantity(Number(e.target.value))}
         />
 
         <p className="flex flex-wrap items-baseline gap-(--space-2) text-(length:--text-sm)">
+          {referral && (
+            <s className="text-(--color-text-subtle)">
+              <span className="sr-only">{m.plans_price_was()}</span>
+              {formatMoney(total)}
+            </s>
+          )}
           <strong className="text-(length:--text-lg) font-bold tracking-(--tracking-tight) text-(--color-text)">
-            {formatMoney(total)}
+            {formatMoney(referral?.cents ?? total)}
           </strong>
           <span className="text-(length:--text-xs) text-(--color-text-muted)">
             {m.plans_total_for({ count: quantity })}
@@ -155,6 +165,13 @@ export function OnDemand({
             </span>
           </span>
         </p>
+        {referral && (
+          <p className="text-(length:--text-xs) font-semibold text-(--color-success-ink)">
+            {m.plans_referral_credits({
+              percent: percentText(referral.percent),
+            })}
+          </p>
+        )}
       </div>
 
       {/*

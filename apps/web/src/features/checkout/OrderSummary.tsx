@@ -56,8 +56,11 @@ export interface OrderSummaryLabels {
   moreForSame: (count: number, price: string) => string;
   takeMore: (count: number) => string;
   price: (cents: number) => string;
-  /** The referral discount's row (#160). */
-  referralDiscount: (percent: number) => string;
+  /**
+   * The referral discount's row (#160), naming what it covers: the first
+   * month, 3 months or year of a plan's term, or a credits order.
+   */
+  referralDiscount: (percent: number, term?: BillingTerm) => string;
 }
 
 export const ORDER_SUMMARY_LABELS: OrderSummaryLabels = {
@@ -82,7 +85,14 @@ export const ORDER_SUMMARY_LABELS: OrderSummaryLabels = {
   moreForSame: (count, price) => `${count} resumes cost the same: ${price}.`,
   takeMore: (count) => `Get ${count} instead`,
   price: (cents) => formatPrice(cents),
-  referralDiscount: (percent) => `Referral discount (${percent}%)`,
+  referralDiscount: (percent, term) =>
+    term === 'monthly'
+      ? `Referral discount, first month (${percent}%)`
+      : term === 'quarterly'
+        ? `Referral discount, first 3 months (${percent}%)`
+        : term === 'annual'
+          ? `Referral discount, first year (${percent}%)`
+          : `Referral discount (${percent}%)`,
 };
 
 export interface OrderSummaryProps {
@@ -181,14 +191,17 @@ function DiscountRow({
   t,
   cents,
   percent,
+  term,
 }: {
   t: OrderSummaryLabels;
   cents: number;
   percent: number;
+  /** The plan's term, so the row says which payment it takes off; none for credits. */
+  term?: BillingTerm;
 }) {
   return (
     <Row
-      label={t.referralDiscount(percent)}
+      label={t.referralDiscount(percent, term)}
       value={`−${t.price(cents - discountedCents(cents, percent))}`}
       tone="accent"
     />
@@ -235,7 +248,12 @@ function SubscriptionLines({
        * above it. Not a footnote — see the component doc.
        */}
       {percent !== null && (
-        <DiscountRow t={t} cents={details.billed_cents} percent={percent} />
+        <DiscountRow
+          t={t}
+          cents={details.billed_cents}
+          percent={percent}
+          term={term}
+        />
       )}
       <Row
         label={t.chargedToday}

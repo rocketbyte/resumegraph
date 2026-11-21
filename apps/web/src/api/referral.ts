@@ -10,7 +10,7 @@ import { BASE, TooManyAttemptsError, authHeaders, getJson } from './http.js';
 /**
  * A code that could not be claimed (#160), with the server's reason:
  * `invalid_code`, `unknown_code`, `code_expired`, `own_code`,
- * `already_referred` or `paid_plan`.
+ * `already_referred` or `has_subscription`.
  */
 export class ReferralClaimError extends Error {
   constructor(readonly code: string) {
