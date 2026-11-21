@@ -258,6 +258,8 @@ export interface PaymentPort {
    */
   cancelSubscription(
     providerSubscriptionId: string,
+    /** Why — recorded at the provider. A refund ends billing as a cancellation does. */
+    reason?: 'owner' | 'refunded',
   ): Promise<PaymentEvent | null>;
 
   /**

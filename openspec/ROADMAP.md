@@ -2092,7 +2092,13 @@ search** (Applications · Calendar), above Workspace.
 | 160 | `referral-program`                | `referrals` (modifies `payments`, `data-retention`)                                                              | 🔨     |
 | 161 | `cancelled-plan-allowance`        | modifies `usage-metering`, `payments`                                                                            | 🔨     |
 | 162 | `payment-events-hardening`        | modifies `payments`                                                                                              | 🔨     |
+| 163 | `subscription-refund-reverts`     | modifies `payments`                                                                                              | 🔨     |
 
+- `subscription-refund-reverts`: a refunded subscription payment changed nothing and PayPal kept
+  billing. Now a **full refund of the current period's payment ends the plan** (Free, bought credits
+  kept) and **PayPal is told to stop billing**, retried until it confirms; an earlier period's
+  refund leaves the plan; **partial refunds take nothing back**; the sweep recovers missed refunds.
+  **Bought credits are permanent** otherwise. **Zero LLM spend; no PII.**
 - `payment-events-hardening`: an audit found no PayPal webhook delivered to production in 30 days
   and no subscription payment ever recorded as a purchase (so no referral commission on one). A
   **6-hourly reconcile sweep** re-reads every open subscription with its **completed payments**,

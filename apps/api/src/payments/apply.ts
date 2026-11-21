@@ -3,6 +3,7 @@ import {
   commissionFor,
   CREDITS,
   isSubscriptionEvent,
+  refundSubscription,
   termForAmount,
   transitionSubscription,
   type PaymentEvent,
@@ -147,11 +148,18 @@ export function makeApplyPaymentEvent(
         return state.applyOnce(
           event.event_id,
           event.owner_id,
-          ({ usage, purchase, commission }) => {
+          ({ usage, purchase, commission, subscription }) => {
             if (!purchase || purchase.status === 'refunded') return {};
             const change: PaymentStateChange = {
               updated_purchase: { ...purchase, status: 'refunded' },
             };
+            /*
+             * A refunded subscription payment buys nothing: when it paid for
+             * the current period, the plan ends now (`refundSubscription`).
+             * Written with the refund, so the two cannot disagree.
+             */
+            const ended = refundSubscription(subscription, purchase, at);
+            if (ended) change.subscription = ended;
             /*
              * Money we did not keep earns nothing (#160). Reversed in the same
              * write as the refund; one already paid out stays paid and is taken

@@ -77,6 +77,10 @@ import {
 import { createPayPalPayments, PAYPAL } from './adapters/paypal/payments.js';
 import { createFirestorePaymentState } from './payments/state.js';
 import {
+  makeStopRefundedBilling,
+  stoppingRefundedBilling,
+} from './payments/refund.js';
+import {
   createReconciler,
   makeReconcileSweep,
   type ReconcileSweep,
@@ -520,9 +524,17 @@ function buildPayments(
       )
     : createFirestorePaymentState();
 
+  const port = createPayPalPayments(
+    createPayPalClient(config),
+    readPlanIdMap(),
+  );
   return {
-    port: createPayPalPayments(createPayPalClient(config), readPlanIdMap()),
-    apply: makeApplyPaymentEvent(state, PAYPAL),
+    port,
+    // A refund that ends a subscription also stops the provider billing it.
+    apply: stoppingRefundedBilling(
+      makeApplyPaymentEvent(state, PAYPAL),
+      makeStopRefundedBilling(port, subscriptions),
+    ),
     returnUrl: `${appUrl}/billing/return`,
     cancelUrl: `${appUrl}/settings?checkout=cancelled`,
   };
@@ -1003,6 +1015,7 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
       reconcileSweep: makeReconcileSweep({
         port: payments.port,
         apply: payments.apply,
+        stopBilling: makeStopRefundedBilling(payments.port, subscriptionStore),
         subscriptions: subscriptionStore,
         reportFailure,
         resolveFailure: makeResolveFailure(failureLog, reportFailure),
