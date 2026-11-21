@@ -63,6 +63,12 @@ for the same underlying outcome, so whichever arrives second changes nothing.
 - **WHEN** a subscription renews at the provider and no notification arrives
 - **THEN** the next sweep extends the period and records the payment as one purchase
 
+#### Scenario: A record the provider does not know is reported
+
+- **WHEN** the sweep meets a stored subscription the provider does not know, or says belongs to
+  another account
+- **THEN** a failure is reported for it on every sweep until the record is resolved
+
 #### Scenario: A webhook gap is reported
 
 - **WHEN** the registered webhook is not subscribed to a notification type the product acts on

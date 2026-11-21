@@ -18,6 +18,16 @@
 - [x] 3.1 The sweep records a missed renewal once and reports a webhook gap.
 - [x] 3.2 An unknown plan is raised, not dropped.
 - [x] 3.3 `pnpm nx run-many -t test,typecheck,lint -p core agents api web`, `pnpm nx format:check`.
-- [ ] 3.4 Run `api:sync-payment-webhook` against live and sandbox; remove the sandbox webhook
-      pointing at production.
+- [x] 3.4 Live webhook checked by the sweep: every event type subscribed (2026-11-21).
+- [ ] 3.4b Sandbox: run `api:sync-payment-webhook`; remove the sandbox webhook pointing at
+      production.
+
+## 4. Follow-up: nothing skipped silently
+
+- [x] 4.1 `syncSubscription` is null for a record the provider does not know;
+      `SubscriptionReconcileError` (`unknown_to_provider`, `owner_mismatch`) is reported.
+- [x] 4.2 The sweep logs at error level when it found problems; the heartbeat line otherwise.
+- [x] 4.3 `tools/setup-monitoring.sh`: alerts for a failed scheduled job, a sweep error and the
+      payment sweep not finishing in 13 hours. Applied to production.
+- [x] 4.4 The two sandbox subscriptions left in production marked `ended`.
 - [ ] 3.5 `openspec validate payment-events-hardening --strict`.

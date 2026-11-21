@@ -1,5 +1,6 @@
 import {
   MANUAL_PROVIDER,
+  SubscriptionReconcileError,
   type PaymentPort,
   type Subscription,
   type SubscriptionStore,
@@ -18,7 +19,9 @@ const SWEEP_PAGE = 100;
  * a stale read and a webhook can all report the same fact.
  *
  * Every event must belong to the record's own account; one that does not
- * applies nothing at all.
+ * applies nothing at all. A record the provider does not know, or says is
+ * another account's, throws `SubscriptionReconcileError`: it cannot be kept
+ * current, and skipping it quietly is how a stale entitlement goes unseen.
  */
 export function makeSyncSubscription(
   port: PaymentPort,
@@ -29,8 +32,11 @@ export function makeSyncSubscription(
     const events = await port.syncSubscription(
       subscription.provider_subscription_id,
     );
+    if (events === null) {
+      throw new SubscriptionReconcileError('unknown_to_provider');
+    }
     if (events.some((event) => event.owner_id !== subscription.uid)) {
-      return subscription;
+      throw new SubscriptionReconcileError('owner_mismatch');
     }
     // In order: the state first, so a payment renews the record it describes.
     for (const event of events) await apply(event);
@@ -132,7 +138,10 @@ export function makeReconcileSweep(deps: {
           result.failed++;
           await deps.reportFailure(error, {
             process: 'payment.reconcile',
-            step: 'subscription',
+            step:
+              error instanceof SubscriptionReconcileError
+                ? error.reason
+                : 'subscription',
             subjectId: subscription.provider_subscription_id,
             ownerId: subscription.uid,
             retry: 'server',
