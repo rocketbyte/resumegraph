@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { planDetails, type UsageView } from '@resumegraph/core';
-import { useBilling } from './BillingProvider.js';
+import { useBilling } from './billingState.js';
 import { describeTransition, formatDay } from './transitions.js';
 import { m, rich } from '../../i18n/index.js';
 import { Alert } from '@/components/ui/alert';

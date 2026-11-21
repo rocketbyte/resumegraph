@@ -14,7 +14,7 @@ import {
 import {
   useAvailability,
   useRefreshUsage,
-} from '../features/billing/BillingProvider.js';
+} from '../features/billing/billingState.js';
 import {
   CoverLetterCard,
   CoverLetterRow,

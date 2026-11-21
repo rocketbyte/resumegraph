@@ -73,10 +73,8 @@ import { BillingReturn } from '../routes/BillingReturn.js';
 import { Checkout } from '../routes/Checkout.js';
 import { Upgrade } from '../routes/Upgrade.js';
 import { checkoutPath } from '../features/plans/checkoutPath.js';
-import {
-  BillingProvider,
-  useBillingState,
-} from '../features/billing/BillingProvider.js';
+import { BillingProvider } from '../features/billing/BillingProvider.js';
+import { useBillingState } from '../features/billing/billingState.js';
 import { BillingNotices } from '../features/billing/BillingNotices.js';
 import {
   adoptAccountLocale,
