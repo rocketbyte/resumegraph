@@ -318,7 +318,7 @@ export function ApplicationBoard({
           'grid min-h-48 flex-1 auto-cols-[16.5rem] grid-flow-col snap-x snap-proximity items-stretch gap-(--space-3) overflow-x-auto overscroll-x-contain pb-(--space-3)',
           /* The whole pipeline, Closed included, on a laptop beside the
              sidebar; a narrower screen scrolls. */
-          'grid-cols-[repeat(6,minmax(10rem,1fr))]',
+          'grid-cols-[repeat(6,minmax(11rem,1fr))]',
           'max-[719px]:min-h-0 max-[719px]:auto-cols-[88%] max-[719px]:grid-cols-none max-[719px]:snap-mandatory',
         )}
         role="region"

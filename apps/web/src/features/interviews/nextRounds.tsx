@@ -168,9 +168,7 @@ export function NextRoundStrip({ applicationId }: { applicationId: string }) {
         )}
         {m.round_next_label()}
       </span>
-      <span className="font-semibold whitespace-nowrap text-(--color-warning-ink)">
-        {when}
-      </span>
+      <span className="font-semibold text-(--color-warning-ink)">{when}</span>
     </RoundPopover>
   );
 }

@@ -206,7 +206,7 @@ export function Preferences({
 
       <div className="grid grid-cols-[13rem_minmax(0,1fr)] items-start gap-(--space-6) max-[60rem]:grid-cols-1 max-[60rem]:gap-(--space-4)">
         <nav
-          className="sticky top-(--space-4) grid gap-[2px] max-[60rem]:static max-[60rem]:flex max-[60rem]:gap-(--space-2) max-[60rem]:overflow-x-auto max-[60rem]:[scrollbar-width:none]"
+          className="sticky top-(--space-4) grid gap-[2px] max-[60rem]:static max-[60rem]:flex max-[60rem]:flex-wrap max-[60rem]:gap-(--space-2)"
           aria-label={m.settings_nav()}
         >
           {TOPICS.map((topic) => (
