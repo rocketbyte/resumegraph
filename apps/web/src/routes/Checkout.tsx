@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   inviteTier,
   parseCheckoutIntent,
+  planDetails,
   type ReferralInvite,
   type Checkout as StartedCheckout,
   type CheckoutItem,
@@ -16,7 +17,7 @@ import { PlanInclusions } from '../features/checkout/PlanInclusions.js';
 import { ReferralCodeField } from '../features/checkout/ReferralCodeField.js';
 import { orderSummaryLabels } from '../features/checkout/orderSummaryLabels.js';
 import { m, rich } from '../i18n/index.js';
-import { IconArrowLeft } from '@tabler/icons-react';
+import { IconArrowLeft, IconCircleCheck } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 
 export interface CheckoutProps {
@@ -37,10 +38,12 @@ export interface CheckoutProps {
    * it on exactly the items the server will discount.
    */
   invite?: ReferralInvite | null;
-  /** The buyer may still apply a referral code here (none used, no running subscription). */
+  /** The buyer may still apply a referral code or a coupon here. */
   canApplyCode?: boolean;
-  /** Applies a referral code; the summary shows its discount once `invite` follows. */
+  /** Applies a referral code or a coupon; the summary follows from `invite` or `freeForever`. */
   onApplyCode?: (code: string) => Promise<void>;
+  /** A coupon made the account's plan free with no end (#164): nothing to pay. */
+  freeForever?: boolean;
 }
 
 /**
@@ -73,6 +76,7 @@ export function Checkout({
   invite = null,
   canApplyCode = false,
   onApplyCode,
+  freeForever = false,
 }: CheckoutProps) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -149,6 +153,12 @@ export function Checkout({
     );
   }
 
+  /* The plan's name when a coupon made it free; a credits order is still paid. */
+  const free =
+    freeForever && item.kind === 'subscription'
+      ? planDetails(item.plan).name
+      : null;
+
   return (
     <div className="min-h-screen overflow-y-auto bg-ground px-(--space-5) pt-(--space-5) pb-(--space-8) text-(--color-text)">
       {/*
@@ -206,15 +216,34 @@ export function Checkout({
               item={item}
               labels={orderSummaryLabels()}
               referralDiscount={inviteTier(invite, item)}
+              free={free !== null}
               onQuantity={setQuantity}
               onPurchasable={setPurchasable}
               action={
-                <CheckoutPayment
-                  item={item}
-                  disabled={!purchasable}
-                  onStartCheckout={onStartCheckout}
-                  onConfirm={onConfirm}
-                />
+                free ? (
+                  <div className="grid gap-(--space-3)">
+                    <p
+                      role="status"
+                      className="m-0 flex items-center gap-(--space-2) text-(length:--text-sm) font-semibold text-(--color-success-ink)"
+                    >
+                      <IconCircleCheck
+                        className="size-5 flex-none"
+                        stroke={1.75}
+                      />
+                      {m.checkout_coupon_applied({ plan: free })}
+                    </p>
+                    <Button size="lg" onClick={() => navigate('/')}>
+                      {m.checkout_start_plan({ plan: free })}
+                    </Button>
+                  </div>
+                ) : (
+                  <CheckoutPayment
+                    item={item}
+                    disabled={!purchasable}
+                    onStartCheckout={onStartCheckout}
+                    onConfirm={onConfirm}
+                  />
+                )
               }
             />
             {/*

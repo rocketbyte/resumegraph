@@ -2093,7 +2093,14 @@ search** (Applications · Calendar), above Workspace.
 | 161 | `cancelled-plan-allowance`        | modifies `usage-metering`, `payments`                                                                            | 🔨     |
 | 162 | `payment-events-hardening`        | modifies `payments`                                                                                              | 🔨     |
 | 163 | `subscription-refund-reverts`     | modifies `payments`                                                                                              | 🔨     |
+| 164 | `free-forever-coupons`            | `coupons`                                                                                                        | 🔨     |
 
+- `free-forever-coupons`: the operator makes **one-use coupons from the terminal**
+  (`api:create-coupons`, no route makes one, stored only as a hash). The checkout field becomes
+  **Referral or coupon code**. A coupon gives that one account **Pro, complimentary, forever** (the
+  existing hand-granted plan) in one transaction with spending it. Checkout then shows **$0.00** and
+  **Start using Pro** instead of PayPal. Refused when spent, unknown, or the account already has a
+  running plan. **Zero LLM spend; PII: one uid per redeemed coupon, erased with the account.**
 - `subscription-refund-reverts`: a refunded subscription payment changed nothing and PayPal kept
   billing. Now a **full refund of the current period's payment ends the plan** (Free, bought credits
   kept) and **PayPal is told to stop billing**, retried until it confirms; an earlier period's

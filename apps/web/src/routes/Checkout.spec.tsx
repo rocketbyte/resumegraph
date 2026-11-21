@@ -165,7 +165,7 @@ describe('a referred buyer (#160)', () => {
 
     expect(screen.queryByText(/referral discount/i)).toBeNull();
     // Filled from the link; nothing is applied until the buyer presses Apply.
-    expect(screen.getByLabelText(/referral code/i)).toHaveProperty(
+    expect(screen.getByLabelText(/referral or coupon code/i)).toHaveProperty(
       'value',
       'K7QM4XRD',
     );
@@ -174,6 +174,36 @@ describe('a referred buyer (#160)', () => {
       await screen.findByText(/referral discount, first month \(10%\)/i),
     ).toBeTruthy();
     expect(onApplyCode).toHaveBeenCalledExactlyOnceWith('K7QM4XRD');
+  });
+
+  it('takes a coupon in the same field: nothing to pay, and no payment asked for', async () => {
+    function Stateful() {
+      const [free, setFree] = useState(false);
+      return (
+        <MemoryRouter initialEntries={['/checkout?plan=pro&term=annual']}>
+          <Checkout
+            onStartCheckout={vi.fn()}
+            onConfirm={vi.fn()}
+            canApplyCode={!free}
+            freeForever={free}
+            onApplyCode={async () => setFree(true)}
+          />
+        </MemoryRouter>
+      );
+    }
+    render(<Stateful />);
+
+    fireEvent.change(screen.getByLabelText(/referral or coupon code/i), {
+      target: { value: 'K7QM-4XRD-A2B3' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Start using Pro' }),
+    ).toBeTruthy();
+    expect(screen.getByText(formatPrice(0))).toBeTruthy();
+    expect(screen.queryByTestId('paypal')).toBeNull();
+    expect(screen.queryByTitle('Card number')).toBeNull();
   });
 
   it('sees no discount on a term the provider cannot discount', () => {

@@ -50,5 +50,7 @@ export function orderSummaryLabels(): OrderSummaryLabels {
       (term ? REFERRAL_ROW[term] : m.order_referral_discount)({
         percent: percentText(percent),
       }),
+    coupon: m.order_coupon(),
+    freeNote: (plan) => m.order_free_note({ plan }),
   };
 }

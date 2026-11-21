@@ -143,6 +143,15 @@
           ]
         }
       },
+      "create-coupons": {
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "{workspaceRoot}",
+          "commands": [
+            "npx jiti apps/api/src/dev/create-coupons.ts"
+          ]
+        }
+      },
       "seed-templates": {
         "executor": "nx:run-commands",
         "options": {

@@ -47,6 +47,7 @@ import { usageRoutes } from './routes/usage.js';
 import { intakeRoutes } from './routes/intake.js';
 import { billingRoutes } from './routes/billing.js';
 import { referralRoutes } from './routes/referral.js';
+import { couponRoutes } from './routes/coupons.js';
 import { paymentsWebhookRoutes } from './routes/payments-webhook.js';
 import { guestRoutes } from './routes/guest.js';
 import { publicRoutes, sharingRoutes } from './routes/sharing.js';
@@ -307,6 +308,7 @@ export function createApp(deps: ApiDeps): Hono {
   app.route('/', insightsRoutes(deps));
   app.route('/', billingRoutes(deps));
   app.route('/', referralRoutes(deps));
+  app.route('/', couponRoutes(deps));
   app.route('/', guestRoutes(deps));
   app.route('/', extensionRoutes(deps));
   app.route('/', sharingRoutes(deps));

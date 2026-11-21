@@ -79,6 +79,8 @@ export * from './lib/purchase.js';
 
 // The referral program: codes, the discount, commissions, the overview (#160).
 export * from './lib/referral.js';
+// One-use coupons for a complimentary plan (#164).
+export * from './lib/coupon.js';
 // Browsers validate without `new Function`, so a strict CSP stays quiet.
 
 // Resume/job intake contract.
