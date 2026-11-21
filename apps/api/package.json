@@ -145,6 +145,9 @@
       },
       "create-coupons": {
         "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
         "options": {
           "cwd": "{workspaceRoot}",
           "commands": [
