@@ -5001,7 +5001,7 @@ a.proof__panel:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1.4rem;
-  margin: 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -5066,7 +5066,7 @@ a.proof__panel:hover {
   justify-content: center;
   max-width: 40rem;
   gap: var(--space-4);
-  margin-top: var(--space-3);
+  margin-block: var(--space-5) var(--space-3);
 }
 /* The two hero actions are one pair, so they share the loud button's shape. */
 .hero--product .actions .btn {
