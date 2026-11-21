@@ -1,5 +1,9 @@
+import { FieldPath } from 'firebase-admin/firestore';
 import type { Subscription, SubscriptionStore } from '@resumegraph/core';
 import { getDb } from '../firebase.js';
+
+/** Every status a provider may still bill or change. */
+const OPEN = ['active', 'past_due', 'cancelled', 'suspended'];
 
 const COLLECTION = 'subscriptions';
 
@@ -21,6 +25,15 @@ export function createFirestoreSubscriptionStore(): SubscriptionStore {
     async upsert(subscription): Promise<Subscription> {
       await collection().doc(subscription.uid).set(subscription);
       return subscription;
+    },
+    async listOpen(after, limit): Promise<Subscription[]> {
+      let query = collection()
+        .where('status', 'in', OPEN)
+        .orderBy(FieldPath.documentId())
+        .limit(limit);
+      if (after) query = query.startAfter(after);
+      const snap = await query.get();
+      return snap.docs.map((doc) => doc.data() as Subscription);
     },
   };
 }

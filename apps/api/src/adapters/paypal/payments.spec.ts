@@ -643,9 +643,10 @@ describe('webhook translation', () => {
     ).resolves.toBeNull();
   });
 
-  it('returns no event when the notification names an unknown plan', async () => {
-    // A plan someone created in the dashboard and never mapped. Silently
-    // upgrading the account to a guess would be worse than doing nothing.
+  it('raises, never drops, a notification naming an unknown plan', async () => {
+    // A plan nobody mapped. Guessing the plan would be wrong, and dropping it
+    // is how somebody pays and never gets Pro: it is raised, so it is reported
+    // and redelivered once the configuration is fixed.
     const raw = JSON.stringify({
       event_type: 'BILLING.SUBSCRIPTION.ACTIVATED',
       resource: { id: 'I-X', plan_id: 'P-UNKNOWN', custom_id: 'uid-1' },
@@ -654,7 +655,7 @@ describe('webhook translation', () => {
       port({
         'POST /v1/notifications/verify-webhook-signature': verified,
       }).readWebhook(raw, headers),
-    ).resolves.toBeNull();
+    ).rejects.toMatchObject({ reason: 'unknown_plan' });
   });
 });
 

@@ -61,7 +61,8 @@ function build() {
     confirm: async () => [],
     changeTerm: async () => ({}),
     confirmTermChange: async () => null,
-    syncSubscription: async () => null,
+    syncSubscription: async () => [],
+    notificationGaps: async () => [],
     cancelSubscription: async () => null,
     readWebhook: async () => notifications.shift() ?? null,
   };

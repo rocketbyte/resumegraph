@@ -150,6 +150,7 @@ cannot be reported without being audited, or the reverse.
 | `intake.extract`        | stored upload             | `resend`                                     |
 | `export.pdf`            | run or letter id          | `resend`                                     |
 | `payment.webhook`       | —                         | `provider` — PayPal redelivers a non-2xx     |
+| `payment.reconcile`     | provider subscription id  | `server` — `paymentReconcileSweep`, 6-hourly |
 | `account.delete`        | — (owner is the account)  | `server` — `accountDeletionSweep`, hourly    |
 | `run.translate`         | run id                    | `resend` — the app offers the language again |
 | `guest.claim`           | — (owner is the account)  | `resend` — the app holds the guest token     |
@@ -300,6 +301,30 @@ All model calls go through one adapter, `adapters/anthropic-llm.ts` (`LlmPort`).
 
 Measured with `count_tokens`, the shared system + schema head is most of each request (5.0k of
 ~5.7k tokens on the writer), so a warm cache takes roughly 40% off a run.
+
+## Payment notifications
+
+PayPal notifies `POST /payments/webhook`; every event is applied once, in one Firestore
+transaction with its effects (`payments/state.ts`). The webhook is only one of three ways an event
+arrives: the buyer's return and in-app cancellation apply it at once, and
+`paymentReconcileSweep` (every 6 hours) re-reads every subscription PayPal may still bill, with its
+completed payments, so a lost notification is recorded within one sweep.
+
+- **Subscribe the webhook to every event the API handles** (`PAYPAL_WEBHOOK_EVENTS` in
+  `adapters/paypal/payments.ts`), with the PayPal secrets in the environment:
+
+  ```
+  pnpm nx run api:sync-payment-webhook -- --url <api base url> --dry-run   # then without --dry-run
+  pnpm nx run api:sync-payment-webhook -- --url <api base url> --check     # exit 1 on a gap
+  ```
+
+  A created webhook has a new id: set it as the `PAYPAL_WEBHOOK_ID` secret.
+
+- **The sweep reports a gap** (`payment.reconcile`, step `notification_setup:<n>`) when the
+  registered webhook is missing an event type or `PAYPAL_WEBHOOK_ID` is not registered.
+- **A notification that cannot be applied is reported, never dropped**
+  (`UnmappedPaymentNotificationError`). An unknown provider plan answers 500 so PayPal redelivers
+  it once configuration is fixed; one with no account reference is acknowledged.
 
 ## Deploying to Firebase
 

@@ -226,6 +226,45 @@ export const guestExpirySweep = onSchedule(
 );
 
 /**
+ * The payment backstop (`payment-events-hardening`): every subscription the
+ * provider may still bill is re-read and applied, so a renewal, a failed
+ * charge or a cancellation whose notification was lost is recorded within six
+ * hours, and a webhook missing a notification type is reported. Each record
+ * reports its own failure; this is the sweep itself failing.
+ */
+export const paymentReconcileSweep = onSchedule(
+  {
+    schedule: 'every 6 hours',
+    region: 'us-central1',
+    timeoutSeconds: 540,
+    memory: '256MiB',
+    maxInstances: 1,
+    secrets: [PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID],
+  },
+  async () => {
+    const misconfigured = deployedMisconfiguration();
+    if (misconfigured) throw new Error(misconfigured);
+    if (!deps.reconcileSweep) return;
+    try {
+      const result = await deps.reconcileSweep();
+      console.info('payment reconcile sweep', {
+        checked: result.checked,
+        failed: result.failed,
+        gaps: result.gaps.length,
+      });
+    } catch (error) {
+      await deps.reportFailure(error, {
+        process: 'payment.reconcile',
+        step: 'sweep',
+      });
+      throw error;
+    } finally {
+      await flush(2000).catch(() => undefined);
+    }
+  },
+);
+
+/**
  * Start a local listener only when nothing else owns the process.
  *
  * Three contexts must NOT bind a port:

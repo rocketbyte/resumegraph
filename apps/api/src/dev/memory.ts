@@ -376,6 +376,13 @@ export function createInMemorySubscriptionStore(): SubscriptionStore {
       store.set(subscription.uid, { ...subscription });
       return { ...subscription };
     },
+    async listOpen(after, limit) {
+      return [...store.values()]
+        .filter((s) => s.status !== 'ended' && (!after || s.uid > after))
+        .sort((a, b) => a.uid.localeCompare(b.uid))
+        .slice(0, limit)
+        .map((s) => ({ ...s }));
+    },
   };
 }
 
