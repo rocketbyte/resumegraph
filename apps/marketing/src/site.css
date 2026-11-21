@@ -3844,6 +3844,9 @@ a.proof__panel:hover {
   text-transform: uppercase;
   color: var(--color-text-subtle);
 }
+.site-foot .pay-marks__heading {
+  color: #fff;
+}
 .pay-marks__heading svg {
   width: 11px;
   height: 11px;
