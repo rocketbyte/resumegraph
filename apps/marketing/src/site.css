@@ -518,6 +518,49 @@ svg:not(:where(.tp *)) {
   background: oklch(0.42 0.12 256);
   color: #fff;
 }
+/* A soft light passes over it now and then, to catch the eye without a new
+   colour or a pulse. The recommended plan's button shares it. */
+.btn--ai,
+.plan--featured .btn {
+  --sheen: rgb(255 255 255 / 0.28);
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.plan--featured .btn {
+  --sheen: oklch(0.48 0.13 256 / 0.16);
+}
+.btn--ai::after,
+.plan--featured .btn::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    var(--sheen) 50%,
+    transparent 65%
+  );
+  transform: translateX(-100%);
+  animation: btn-sheen 6s ease-in-out 1.5s infinite;
+}
+@keyframes btn-sheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  20%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn--ai::after,
+  .plan--featured .btn::after {
+    animation: none;
+    opacity: 0;
+  }
+}
 .btn--loud:active {
   transform: scale(0.97);
 }
@@ -2878,13 +2921,21 @@ a.proof__panel:hover {
   background: var(--m-page);
   border: 1px solid var(--m-line);
   border-radius: var(--m-r-card);
+  box-shadow:
+    0 1px 2px rgb(16 20 24 / 0.04),
+    0 18px 40px -28px oklch(0.38 0.09 256 / 0.45);
   transition:
-    transform 160ms ease,
-    box-shadow 160ms ease;
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease;
 }
 @media (hover: hover) {
   .plan:hover {
-    border-color: var(--m-brand);
+    border-color: color-mix(in srgb, var(--m-brand) 45%, transparent);
+    transform: translateY(-4px);
+    box-shadow:
+      0 1px 2px rgb(16 20 24 / 0.04),
+      0 26px 48px -26px oklch(0.38 0.09 256 / 0.55);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2918,8 +2969,9 @@ a.proof__panel:hover {
  * card simply dissolved into the section and the price floated on the ground.
  */
 .plan--oneoff {
-  background: var(--m-panel);
-  border-color: transparent;
+  background: rgb(255 255 255 / 0.55);
+  border: 1px dashed oklch(0.48 0.13 256 / 0.35);
+  box-shadow: none;
 }
 .plan__flag {
   position: absolute;
@@ -3791,6 +3843,9 @@ a.proof__panel:hover {
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--color-text-subtle);
+}
+.site-foot .pay-marks__heading {
+  color: #fff;
 }
 .pay-marks__heading svg {
   width: 11px;
@@ -5001,7 +5056,7 @@ a.proof__panel:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1.4rem;
-  margin: 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -5066,7 +5121,7 @@ a.proof__panel:hover {
   justify-content: center;
   max-width: 40rem;
   gap: var(--space-4);
-  margin-top: var(--space-3);
+  margin-block: var(--space-5) var(--space-3);
 }
 /* The two hero actions are one pair, so they share the loud button's shape. */
 .hero--product .actions .btn {
@@ -5689,9 +5744,13 @@ a.proof__panel:hover {
     align-content: center;
     /* Up to the top of the screen, behind the floating masthead. */
     margin-top: -6rem;
+    /* The slant reaches back into the gap beside the tabs at its foot, so the
+       top edge stays put and the content does not move. */
+    --slant: clamp(2rem, 9vw - 3rem, 6rem);
+    margin-left: calc(-1 * var(--slant));
     min-height: min(100svh, 52rem);
-    padding: 9rem 2.5rem 2.5rem 4rem;
-    clip-path: polygon(3rem 0, 100% 0, 100% 100%, 0 100%);
+    padding: 9rem 2.5rem 2.5rem calc(4rem + var(--slant));
+    clip-path: polygon(calc(3rem + var(--slant)) 0, 100% 0, 100% 100%, 0 100%);
   }
   .hero-panel__chip {
     right: -1rem;
@@ -5813,9 +5872,42 @@ a.proof__panel:hover {
   --m-match: #a6f0c6;
   --m-panel: rgb(255 255 255 / 0.14);
   --m-line: rgb(255 255 255 / 0.25);
-  border-color: var(--m-indigo);
-  background: var(--m-indigo);
+  border-color: transparent;
+  /* The hero panel's blue deepening to indigo, its teal and violet glows, and
+     the same faint grid, so the plan to choose looks like the product. */
+  background:
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px) 0 0 / 2rem
+      2rem,
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px) 0 0 /
+      2rem 2rem,
+    radial-gradient(
+      ellipse 70% 35% at 0% 100%,
+      oklch(0.6 0.1 200 / 0.35),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 70% 40% at 100% 0%,
+      oklch(0.55 0.14 295 / 0.4),
+      transparent 70%
+    ),
+    linear-gradient(
+      160deg,
+      oklch(0.46 0.13 256) 0%,
+      oklch(0.37 0.11 264) 55%,
+      oklch(0.31 0.09 278) 100%
+    );
   color: var(--m-ink);
+  box-shadow:
+    0 2px 4px rgb(16 20 24 / 0.08),
+    0 30px 60px -28px oklch(0.37 0.11 264 / 0.75);
+}
+.plan--featured:hover {
+  box-shadow:
+    0 2px 4px rgb(16 20 24 / 0.08),
+    0 38px 70px -28px oklch(0.37 0.11 264 / 0.85);
+}
+.plan--featured .plan__flag {
+  box-shadow: 0 6px 16px -6px oklch(0.31 0.09 278 / 0.6);
 }
 
 .closing,
@@ -5836,16 +5928,6 @@ a.proof__panel:hover {
     )
     fill 0 / 0 / 0 100vmax;
 }
-.closing::before {
-  content: '';
-  position: absolute;
-  top: 3rem;
-  right: 2rem;
-  width: 5rem;
-  height: 5rem;
-  border-radius: 50%;
-  background: var(--m-periwinkle);
-}
 .closing h2 {
   color: #fff;
 }
@@ -5859,9 +5941,13 @@ a.proof__panel:hover {
   --m-muted: var(--m-indigo-deep);
 }
 
-/* The product pages open in the same colour. */
+/* The product pages open in the same colour, and close into the footer with no
+   white strip between the two dark bands. */
 .clg {
   padding-top: 0;
+}
+.clg:has(> .clg-cta:last-child) {
+  padding-bottom: 0;
 }
 .clg-hero {
   --band: var(--m-indigo);
@@ -5889,7 +5975,7 @@ a.proof__panel:hover {
   color: var(--m-indigo);
 }
 .clg-cta {
-  --band: var(--m-indigo-deep);
+  --band: var(--m-indigo);
   border-radius: 0;
   --m-ink: #fff;
   --m-muted: var(--m-on-bold-muted);
