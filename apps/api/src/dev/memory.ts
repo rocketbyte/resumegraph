@@ -376,6 +376,12 @@ export function createInMemorySubscriptionStore(): SubscriptionStore {
       store.set(subscription.uid, { ...subscription });
       return { ...subscription };
     },
+    async listBillingToStop(limit) {
+      return [...store.values()]
+        .filter((s) => s.refunded_at && !s.billing_stopped_at)
+        .slice(0, limit)
+        .map((s) => ({ ...s }));
+    },
     async listOpen(after, limit) {
       return [...store.values()]
         .filter((s) => s.status !== 'ended' && (!after || s.uid > after))

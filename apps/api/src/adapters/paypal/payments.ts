@@ -378,32 +378,64 @@ export function createPayPalPayments(
       const { transactions = [] } = await client.request<{
         transactions?: PayPalTransaction[];
       }>('GET', `/v1/billing/subscriptions/${sub.id}/transactions?${query}`);
-      return transactions
-        .filter((t) => t.status === 'COMPLETED')
-        .map((t) =>
-          paymentEvent(sub, {
-            id: t.id,
-            ...t.amount_with_breakdown?.gross_amount,
-          }),
-        )
-        .filter((e): e is PaymentEvent => e !== null);
+      /*
+       * A partially refunded payment still counts as paid. A refunded one is
+       * recorded, then refunded — so a refund whose notification was lost
+       * still takes back what the payment bought. The refund's event id is
+       * the sale's, not the refund's (which this listing does not give);
+       * applying a refund twice changes nothing.
+       */
+      return transactions.flatMap((t): PaymentEvent[] => {
+        if (
+          !['COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(
+            t.status ?? '',
+          )
+        ) {
+          return [];
+        }
+        const paid = paymentEvent(sub, {
+          id: t.id,
+          ...t.amount_with_breakdown?.gross_amount,
+        });
+        if (!paid) return [];
+        if (t.status !== 'REFUNDED' || !sub.custom_id) return [paid];
+        return [
+          paid,
+          {
+            kind: 'payment_refunded',
+            event_id: eventId('ref', `sale-${t.id}`, 'refunded'),
+            owner_id: sub.custom_id,
+            provider_reference: t.id,
+          },
+        ];
+      });
     } catch {
       return [];
     }
   }
 
-  /** The account a subscription sale belongs to, read from its subscription. */
+  /** A subscription sale, and the subscription it belongs to. */
   async function saleSubscription(
     saleId: string,
-  ): Promise<PayPalSubscription | null> {
+  ): Promise<{ sale: PayPalSale; sub: PayPalSubscription | null }> {
     const sale = await client.request<PayPalSale>(
       'GET',
       `/v1/payments/sale/${saleId}`,
     );
-    return sale.billing_agreement_id
-      ? getSubscription(sale.billing_agreement_id)
-      : null;
+    return {
+      sale,
+      sub: sale.billing_agreement_id
+        ? await getSubscription(sale.billing_agreement_id)
+        : null,
+    };
   }
+
+  /**
+   * A refund that leaves part of the payment with us — a goodwill gesture —
+   * takes nothing back: only a full refund or a reversal (chargeback) reverts
+   * what the payment bought.
+   */
+  const PARTIAL = new Set(['partially_refunded', 'PARTIALLY_REFUNDED']);
 
   function captureEvent(
     capture: PayPalCapture,
@@ -683,12 +715,23 @@ export function createPayPalPayments(
 
     async cancelSubscription(
       providerSubscriptionId: string,
+      reason: 'owner' | 'refunded' = 'owner',
     ): Promise<PaymentEvent | null> {
-      await client.request(
-        'POST',
-        `/v1/billing/subscriptions/${providerSubscriptionId}/cancel`,
-        { reason: 'cancelled by the account owner' },
-      );
+      try {
+        await client.request(
+          'POST',
+          `/v1/billing/subscriptions/${providerSubscriptionId}/cancel`,
+          {
+            reason:
+              reason === 'refunded'
+                ? 'payment refunded'
+                : 'cancelled by the account owner',
+          },
+        );
+      } catch (error) {
+        // Already cancelled or expired: what was asked for already holds.
+        if (!hasIssue(error, 'SUBSCRIPTION_STATUS_INVALID')) throw error;
+      }
       return cancelledEvent(await getSubscription(providerSubscriptionId));
     },
 
@@ -894,9 +937,10 @@ export function createPayPalPayments(
           };
           // A refund names its sale; a reversal IS the sale.
           const saleId = resource.sale_id ?? resource.id;
-          const sub = await saleSubscription(saleId);
+          const { sale, sub } = await saleSubscription(saleId);
           // Not a subscription sale: nothing this product sold.
           if (!sub) return null;
+          if (PARTIAL.has(sale.state ?? '')) return null;
           if (!sub.custom_id) throw unmapped('no_owner');
           return {
             kind: 'payment_refunded',
@@ -928,6 +972,7 @@ export function createPayPalPayments(
           );
           const ref = decodeOrderRef(capture.custom_id);
           if (!ref) throw unmapped('no_owner');
+          if (PARTIAL.has(capture.status ?? '')) return null;
           return {
             kind: 'payment_refunded',
             event_id: eventId('ref', resource.id, 'refunded'),
@@ -984,6 +1029,8 @@ interface PayPalTransaction {
 /** A Payments v1 sale — how a subscription charge is reported. */
 interface PayPalSale {
   id: string;
+  /** `completed`, `partially_refunded`, `refunded`, `reversed`, … */
+  state?: string;
   billing_agreement_id?: string;
   amount?: { total?: string; currency?: string };
 }
@@ -995,6 +1042,8 @@ interface PayPalRefund {
 
 interface PayPalCapture {
   id: string;
+  /** `COMPLETED`, `PARTIALLY_REFUNDED`, `REFUNDED`, … */
+  status?: string;
   custom_id?: string;
   amount?: { value?: string; currency_code?: string };
 }

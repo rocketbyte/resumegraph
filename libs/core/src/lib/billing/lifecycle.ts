@@ -3,10 +3,12 @@ import {
   DEFAULT_PLAN,
   MANUAL_PROVIDER,
   planTerms,
+  TERM_MONTHS,
   type BillingTerm,
   type PlanId,
 } from '../plans.js';
 import type { PaymentEvent } from '../ports/payments.js';
+import type { Purchase } from '../purchase.js';
 import type { Subscription } from '../ports/subscription-store.js';
 
 /**
@@ -141,6 +143,58 @@ export function entitledPlan(
     case 'ended':
       return DEFAULT_PLAN;
   }
+}
+
+/**
+ * How early a renewal may be charged before the period it pays for starts —
+ * providers bill a little ahead. A refunded payment made within this of the
+ * current period's start still paid for it.
+ */
+const EARLY_CHARGE_DAYS = 7;
+
+/**
+ * The record after a full refund of `refunded`, or null when the refund takes
+ * nothing back from the subscription.
+ *
+ * Money returned buys nothing: when the refunded payment is the one that paid
+ * for the CURRENT period, the plan ends now and the account is on Free. Its
+ * allowance goes with it; purchased credits are a separate purchase and stay.
+ * A refund of an earlier period's payment has nothing left to take back (that
+ * period was used), so the plan is untouched — its commission is still
+ * reversed by the refund itself.
+ *
+ * `refunded_at` marks the record so the provider is told to stop billing it.
+ */
+export function refundSubscription(
+  current: Subscription | null,
+  refunded: Pick<Purchase, 'item' | 'created_at'>,
+  at: string,
+): Subscription | null {
+  if (!current || refunded.item.kind !== 'subscription') return null;
+  if (current.status === 'ended' || current.provider === MANUAL_PROVIDER) {
+    return null;
+  }
+  const end = periodEnd(current);
+  if (end !== null) {
+    const start = new Date(end);
+    start.setUTCMonth(start.getUTCMonth() - TERM_MONTHS[heldTerm(current)]);
+    const paidAt = Date.parse(refunded.created_at);
+    if (
+      Number.isFinite(paidAt) &&
+      paidAt < start.getTime() - EARLY_CHARGE_DAYS * DAY_MS
+    ) {
+      return null;
+    }
+  }
+  return compact({
+    ...without(current, 'pending_term', 'payment_retry_at'),
+    status: 'ended',
+    cancel_at_period_end: false,
+    current_period_end: at,
+    refunded_at: at,
+    updated_at: at,
+    revision: (current.revision ?? 0) + 1,
+  });
 }
 
 /**

@@ -55,6 +55,14 @@ export interface Subscription {
    * existed, which fall back to `updated_at`.
    */
   cancelled_at?: string;
+  /**
+   * ISO-8601 — when a full refund of the payment for the current period ended
+   * the subscription. Set only with `status: 'ended'`; it is what tells the
+   * API to stop the provider billing it (`stopRefundedSubscription`).
+   */
+  refunded_at?: string;
+  /** ISO-8601 — when the provider confirmed it no longer bills a refunded record. */
+  billing_stopped_at?: string;
   /** ISO-8601 — the provider's next attempt while `past_due`. */
   payment_retry_at?: string;
   /** Increments on every applied change. Absent on records predating it. */
@@ -73,4 +81,10 @@ export interface SubscriptionStore {
    * reconcile sweep; at most `limit`.
    */
   listOpen(after: string | null, limit: number): Promise<Subscription[]>;
+  /**
+   * Refunded records the provider has not yet confirmed it stopped billing
+   * (`refunded_at` without `billing_stopped_at`). Few by nature; at most
+   * `limit`.
+   */
+  listBillingToStop(limit: number): Promise<Subscription[]>;
 }

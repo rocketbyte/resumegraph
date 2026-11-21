@@ -6,6 +6,7 @@ import {
   type SubscriptionStore,
 } from '@resumegraph/core';
 import type { ApplyPaymentEvent } from '../payments/apply.js';
+import type { StopRefundedBilling } from '../payments/refund.js';
 import type { ReportFailure, ResolveFailure } from '../failures.js';
 
 const INTERVAL_MS = 10 * 60_000;
@@ -95,6 +96,8 @@ export interface ReconcileSweepResult {
 export function makeReconcileSweep(deps: {
   port: PaymentPort;
   apply: ApplyPaymentEvent;
+  /** Retries telling the provider to stop billing a refunded record. */
+  stopBilling?: StopRefundedBilling;
   subscriptions: SubscriptionStore;
   reportFailure: ReportFailure;
   resolveFailure: ResolveFailure;
@@ -119,6 +122,30 @@ export function makeReconcileSweep(deps: {
           step: `notification_setup:${result.gaps.length}`,
         },
       );
+    }
+
+    /*
+     * Refunded records the provider has not confirmed it stopped billing:
+     * ended, so the open listing below no longer meets them.
+     */
+    if (deps.stopBilling) {
+      for (const refunded of await deps.subscriptions.listBillingToStop(
+        SWEEP_PAGE,
+      )) {
+        result.checked++;
+        try {
+          await deps.stopBilling(refunded.uid);
+        } catch (error) {
+          result.failed++;
+          await deps.reportFailure(error, {
+            process: 'payment.reconcile',
+            step: 'stop_billing',
+            subjectId: refunded.provider_subscription_id,
+            ownerId: refunded.uid,
+            retry: 'server',
+          });
+        }
+      }
     }
 
     let after: string | null = null;

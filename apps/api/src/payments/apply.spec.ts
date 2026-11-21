@@ -6,7 +6,9 @@ import {
   createInMemorySubscriptionStore,
   createInMemoryUsageCounters,
 } from '../dev/memory.js';
+import type { PaymentPort } from '@resumegraph/core';
 import { makeApplyPaymentEvent } from './apply.js';
+import { makeStopRefundedBilling, stoppingRefundedBilling } from './refund.js';
 import { makeUsageView } from '../metering/policy.js';
 
 function stack() {
@@ -354,5 +356,109 @@ describe('idempotency', () => {
     };
     expect(await s.apply(orphan)).toBe(true);
     expect(await s.apply(orphan)).toBe(false);
+  });
+});
+
+describe('refunds and cancellation (#163)', () => {
+  /** The stack with a clock and the refund wiring production uses. */
+  function billed() {
+    const subscriptions = createInMemorySubscriptionStore();
+    const counters = createInMemoryUsageCounters();
+    const state = createInMemoryPaymentState(
+      subscriptions,
+      createInMemoryPurchaseStore(),
+      counters,
+    );
+    let at = '2026-09-21T00:00:00Z';
+    const cancelled: string[] = [];
+    const port = {
+      async cancelSubscription(id: string) {
+        cancelled.push(id);
+        return null;
+      },
+    } as unknown as PaymentPort;
+    const apply = stoppingRefundedBilling(
+      makeApplyPaymentEvent(state, 'paypal', () => new Date(at)),
+      makeStopRefundedBilling(port, subscriptions),
+    );
+    return {
+      apply,
+      cancelled,
+      view: makeUsageView(counters, subscriptions),
+      at: (when: string) => (at = when),
+    };
+  }
+  const refund = (reference: string): PaymentEvent => ({
+    kind: 'payment_refunded',
+    event_id: `ref:${reference}:refunded`,
+    owner_id: 'uid-1',
+    provider_reference: reference,
+  });
+  const monthly = (id: string, periodEnd: string) =>
+    payment(id, 2995, { current_period_end: periodEnd });
+
+  it('ends the plan when the current payment is refunded, stops billing, and keeps bought credits', async () => {
+    const s = billed();
+    await s.apply(purchase);
+    await s.apply({
+      ...activation,
+      current_period_end: '2026-10-21T00:00:00Z',
+    });
+    await s.apply(monthly('S-1', '2026-10-21T00:00:00Z'));
+
+    s.at('2026-09-25T00:00:00Z');
+    await s.apply(refund('S-1'));
+
+    const view = await s.view('uid-1');
+    expect(view.plan).toBe('free');
+    expect(view.subscription?.status).toBe('ended');
+    expect(view.credits).toBe(1);
+    expect(s.cancelled).toEqual(['I-1']);
+    // A redelivered refund asks nothing more of the provider.
+    await s.apply(refund('S-1'));
+    expect(s.cancelled).toEqual(['I-1']);
+  });
+
+  it('leaves the plan when an earlier period is refunded', async () => {
+    const s = billed();
+    await s.apply({
+      ...activation,
+      current_period_end: '2026-10-21T00:00:00Z',
+    });
+    await s.apply(monthly('S-1', '2026-10-21T00:00:00Z'));
+    s.at('2026-10-21T00:00:00Z');
+    await s.apply(monthly('S-2', '2026-11-21T00:00:00Z'));
+
+    await s.apply(refund('S-1'));
+
+    expect((await s.view('uid-1')).subscription?.status).toBe('active');
+    expect(s.cancelled).toEqual([]);
+  });
+
+  it('keeps bought credits through a cancellation, and adds to them on a new plan', async () => {
+    const s = billed();
+    await s.apply(purchase);
+    await s.apply(activation);
+    await s.apply({
+      kind: 'subscription_ended',
+      event_id: 'sub:I-1:ended',
+      owner_id: 'uid-1',
+      provider_subscription_id: 'I-1',
+    });
+    await s.apply({
+      ...activation,
+      event_id: 'sub:I-2:active',
+      provider_subscription_id: 'I-2',
+    });
+    await s.apply({
+      ...purchase,
+      event_id: 'cap:CAP-2:completed',
+      provider_reference: 'CAP-2',
+      credits: 10,
+    });
+
+    const view = await s.view('uid-1');
+    expect(view.plan).toBe('pro');
+    expect(view.credits).toBe(11);
   });
 });
