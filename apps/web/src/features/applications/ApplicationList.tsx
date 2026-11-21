@@ -169,7 +169,7 @@ export function ApplicationList({
                     }}
                   >
                     <span className="truncate font-medium">{item.title}</span>
-                    <span className="flex items-center gap-2 truncate text-xs text-muted-foreground">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       {item.company}
                       <DocumentGlyphs documents={item.documents} />
                       <NextRoundChip applicationId={item.id} />

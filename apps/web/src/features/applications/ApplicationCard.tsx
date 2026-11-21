@@ -122,12 +122,12 @@ export function CardFace({ item, now, handle, ...actions }: CardFaceProps) {
         <div className="flex min-w-0 flex-1 flex-col">
           <button
             type="button"
-            className="cursor-pointer bg-transparent p-0 text-left text-[0.9375rem] leading-[1.45] font-semibold wrap-break-word text-(--color-text) hover:text-(--color-accent) focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color-mix(in_oklab,var(--ring)_55%,transparent)]"
+            className="cursor-pointer bg-transparent p-0 text-left text-[0.9375rem] leading-[1.45] font-semibold wrap-break-word hyphens-auto text-(--color-text) hover:text-(--color-accent) focus-visible:rounded-[4px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color-mix(in_oklab,var(--ring)_55%,transparent)]"
             onClick={() => actions.onEdit(item)}
           >
             {item.title}
           </button>
-          <span className="text-[0.8125rem] leading-[1.4] wrap-break-word text-(--color-text-muted)">
+          <span className="text-[0.8125rem] leading-[1.4] wrap-break-word hyphens-auto text-(--color-text-muted)">
             {item.company}
           </span>
         </div>
