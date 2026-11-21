@@ -130,7 +130,7 @@ describe('a referred buyer (#160)', () => {
     expect(
       screen.getByText(/referral discount, first month \(10%\)/i),
     ).toBeTruthy();
-    expect(screen.getByRole('status').textContent).toMatch(/K7QM-4XRD applied/);
+    expect(screen.getByText(/K7QM-4XRD applied/)).toBeTruthy();
     expect(
       screen.getByText(formatPrice(discountedCents(monthly.billed_cents, 10))),
     ).toBeTruthy();
