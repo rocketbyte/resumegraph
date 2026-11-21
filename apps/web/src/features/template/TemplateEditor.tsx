@@ -8,11 +8,6 @@ import {
   useState,
 } from 'react';
 import { useSyncExternalStore } from 'react';
-import {
-  DateIssuesProvider,
-  FieldRegistryProvider,
-  useFieldRegistry,
-} from '@resumekit/react';
 import { documentShapeKey } from '@resumegraph/core';
 import type {
   DocumentStyle,
@@ -24,14 +19,18 @@ import type {
   TemplateId,
 } from '@resumegraph/core';
 import {
-  TEMPLATE_RENDERERS,
-  PagedSheet,
-  useRepaginate,
-  DocumentPresentationProvider,
+  DateIssuesProvider,
   DocumentAuthoringProvider,
-  DocumentSpacingProvider,
   DocumentOverlayProvider,
+  DocumentPresentationProvider,
+  DocumentSpacingProvider,
+  FieldRegistryProvider,
+  PagedSheet,
   preloadEditingLayer,
+  TEMPLATE_RENDERERS,
+  useFieldRegistry,
+  useRepaginate,
+  ZOOM_MIN,
   type SpaceTarget,
 } from '@resumekit/react';
 import '@resumekit/react/document.css';
@@ -476,15 +475,13 @@ function TemplateEditorImpl({
                */
               measureKey={`${templateId}:${JSON.stringify([style, sectionSpacing, language])}`}
               /*
-               * The editor is where a candidate reads their own corrections back, so
-               * the page is drawn as large as the canvas has room for — up to 15%,
-               * and only ever as much as fits without a horizontal scrollbar — with
-               * a control to take it further either way.
-               *
-               * Nowhere else asks for it. The saved-resume view and the export
-               * renderer take the default of 1, because a rendered page is the page.
+               * As large as the canvas has room for, up to 15%; on a canvas
+               * narrower than the paper (a phone, a tablet beside the rail) the
+               * page shrinks to fit rather than being cut off. The zoom control
+               * shows the percentage and takes it further either way.
                */
               maxZoom={1.15}
+              minZoom={ZOOM_MIN}
               /* See `fitDelay` — a beat, but only when there is a collapse to
                * wait out. */
               fitDelayMs={fitDelay}
