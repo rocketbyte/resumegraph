@@ -16,11 +16,18 @@ underline and a size step on a line. And adding a section belongs where the sect
   Uppercase, Small caps) and heading weight (Regular, Bold). Each is absent until chosen, so a
   document that chooses none renders exactly as its template defines it.
 - **A wider palette**: fourteen document inks instead of six, each at least 4.5:1 against white.
+- **Sizes by role**: the name, the section headings and the body text each get a bounded size,
+  besides the overall scale.
+- **About thirty typefaces**, in a searchable list grouped by kind: the ten offered today, four
+  faces the templates already ship, and fifteen popular open (SIL OFL) families, each shipped in
+  regular, italic, bold and bold italic.
+- **Twelve themes** instead of four, shown as cards with their typeface and colours.
 - **More per-line formatting**: italic, underline and one step smaller or larger, beside bold,
   alignment and colour, still applied to a whole field and never to words within it.
-- **The Style tab, rebuilt** into four groups: Theme, Text, Headings, Selected line. Every control
-  shows its current value; presets are segmented controls; the authoring paragraph and the
-  template note at the foot of the panel are removed.
+- **The Style tab, rebuilt**: the selected line's tools pinned on top, then collapsible sections —
+  Theme, Typography, Size, Spacing, Colors, Document — each showing its current value in its
+  header. Colours are chosen in a colour selector; the authoring paragraph and the template note
+  are removed.
 - **"Add section" moves into the document**: a button after the last page adds a section there.
   The rail keeps only controls that govern how the document looks.
 

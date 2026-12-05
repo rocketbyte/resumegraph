@@ -147,3 +147,31 @@ template defines.
 - **WHEN** a style names a letter spacing, line height, heading case or weight that is not in the
   catalog
 - **THEN** it is rejected and nothing is stored
+
+### Requirement: The document style offers a size for each role
+
+The document style SHALL offer a size for the name, for the section headings and for the body
+text, each a bounded, stepped multiplier on the template's own size for that role, alongside the
+overall scale. Each SHALL be absent unless chosen, and SHALL change only its own role.
+
+#### Scenario: Headings grow without the body
+
+- **WHEN** a candidate raises the section headings' size
+- **THEN** the section headings are larger and the body text is unchanged
+
+#### Scenario: A role size outside its bounds is refused
+
+- **WHEN** a style names a role size beyond its bounds
+- **THEN** it is rejected and nothing is stored
+
+### Requirement: Typefaces are chosen from a searchable catalog
+
+The editor SHALL offer every typeface in the catalog in one list, grouped by kind, each drawn in
+itself, filtered by what the candidate types. Every entry SHALL ship with the library, so the
+document draws the same on screen and in its export.
+
+#### Scenario: Finding a typeface by name
+
+- **WHEN** a candidate types part of a typeface's name in the font list
+- **THEN** the list shows only the typefaces whose names match, and choosing one sets the document
+  in it

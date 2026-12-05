@@ -125,7 +125,7 @@ describe('the tab follows the selection', () => {
 });
 
 describe('the document controls', () => {
-  it('offers only typefaces from the catalog', () => {
+  it('offers only typefaces from the catalog, and finds one by name', async () => {
     /*
      * Derived from `DOCUMENT_FONTS` rather than listed here. A hardcoded six
      * meant adding a typeface failed this test for being a new typeface, which
@@ -133,14 +133,24 @@ describe('the document controls', () => {
      * catalog and nothing else, whatever the catalog holds. `fonts.spec.ts` is
      * where an entry with no font files behind it is caught.
      */
-    rail();
+    const { styles } = rail();
     openTab('Style');
-    const options = within(
-      within(section('Text')).getByRole('group', { name: 'Font' }),
-    )
-      .getAllByRole('button')
+    fireEvent.click(screen.getByRole('button', { name: /^Body font:/ }));
+    const list = await screen.findByRole('listbox', { name: 'Body font' });
+    const options = within(list)
+      .getAllByRole('option')
       .map((o) => o.textContent);
-    expect(options).toEqual(Object.values(DOCUMENT_FONTS).map((f) => f.name));
+    expect(options.sort()).toEqual(
+      Object.values(DOCUMENT_FONTS)
+        .map((f) => f.name)
+        .sort(),
+    );
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search fonts' }), {
+      target: { value: 'garam' },
+    });
+    fireEvent.click(within(list).getByRole('option', { name: 'Garamond' }));
+    expect(styles.at(-1)?.font).toBe('garamond');
   });
 
   it('stores a typographic preset only once chosen, and Default removes it', () => {
@@ -151,7 +161,7 @@ describe('the document controls', () => {
      */
     const { styles } = rail({ style: { headingCase: 'upper' } });
     openTab('Style');
-    const letterSpacing = within(section('Text')).getByRole('group', {
+    const letterSpacing = within(section('Spacing')).getByRole('group', {
       name: 'Letter spacing',
     });
     fireEvent.click(
@@ -159,7 +169,7 @@ describe('the document controls', () => {
     );
     expect(styles.at(-1)).toMatchObject({ tracking: 'wide' });
 
-    const headingCase = within(section('Headings')).getByRole('group', {
+    const headingCase = within(section('Typography')).getByRole('group', {
       name: 'Case',
     });
     fireEvent.click(

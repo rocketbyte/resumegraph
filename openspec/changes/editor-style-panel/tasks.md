@@ -6,7 +6,9 @@
       italic, underline and a size step per field.
 - [x] 1.2 React: `documentStyleAttributes`, `--rk-*` values, the shared `kit/typography.css`, the
       per-line classes; templates regenerated.
-- [ ] 1.3 Release, then pin the new version here in its own PR.
+- [x] 1.3 Release (0.2.0), then pin the new version here in its own PR.
+
+- [ ] 1.4 Role sizes, the wider font catalog and twelve themes; release 0.3.0 and pin it here.
 
 ## 2. Web
 
@@ -15,7 +17,9 @@
 - [x] 2.3 "Add section" after the last page; removed from the rail with its paragraph and the
       template note.
 
+- [x] 2.4 Sectioned Style tab: searchable font picker, theme cards, colour selector, role sizes.
+
 ## 3. Check
 
-- [x] 3.1 The repo check (`run-many` test, typecheck, lint; spec `tsc`; `format:check`); the panel
+- [ ] 3.1 The repo check (`run-many` test, typecheck, lint; spec `tsc`; `format:check`); the panel
       and a styled document looked at in the running app.

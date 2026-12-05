@@ -290,6 +290,14 @@ const THEME_NAMES: Record<ThemeId, readonly [Line, Line]> = {
   modern: [m.theme_modern, m.theme_modern_desc],
   compact: [m.theme_compact, m.theme_compact_desc],
   academic: [m.theme_academic, m.theme_academic_desc],
+  minimal: [m.theme_minimal, m.theme_minimal_desc],
+  corporate: [m.theme_corporate, m.theme_corporate_desc],
+  tech: [m.theme_tech, m.theme_tech_desc],
+  boardroom: [m.theme_boardroom, m.theme_boardroom_desc],
+  editorial: [m.theme_editorial, m.theme_editorial_desc],
+  creative: [m.theme_creative, m.theme_creative_desc],
+  fresh: [m.theme_fresh, m.theme_fresh_desc],
+  latex: [m.theme_latex, m.theme_latex_desc],
 };
 
 /** A base theme's name and description. */
