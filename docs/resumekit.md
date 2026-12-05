@@ -46,7 +46,8 @@ reinstall. How it works:
   at `src/`, which `apps/web`'s Vite config and `tsconfig.base.json` resolve. The published
   packages don't carry it, so a registry install resolves `dist`.
 - **One copy of shared packages.** `dev:link` points the checkout's own `zod`, `react`,
-  `react-dom` and their types at this workspace's copies. Two Reacts break hooks, and two copies
+  `react-dom` and their types at this workspace's copies, and so do the React peer links of the
+  checkout's dependencies (`@dnd-kit`). Two Reacts break hooks, and two copies
   of zod's types exhaust TypeScript's memory.
 - **Vite may serve the checkout.** `server.fs.allow` admits it, found from the link itself.
 
