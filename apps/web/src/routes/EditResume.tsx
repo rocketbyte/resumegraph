@@ -400,7 +400,6 @@ export function EditResume({
           onSpaceChange={setSpace}
           language={language}
           onLanguageChange={setLanguage}
-          hint={<>{m.editor_template_hint()}</>}
         />
       </DocumentAutosaveProvider>
     </div>

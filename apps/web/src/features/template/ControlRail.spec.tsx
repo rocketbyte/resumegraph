@@ -135,10 +135,37 @@ describe('the document controls', () => {
      */
     rail();
     openTab('Style');
-    const options = Array.from(
-      within(section('Type')).getByRole('combobox').querySelectorAll('option'),
-    ).map((o) => o.textContent);
+    const options = within(
+      within(section('Text')).getByRole('group', { name: 'Font' }),
+    )
+      .getAllByRole('button')
+      .map((o) => o.textContent);
     expect(options).toEqual(Object.values(DOCUMENT_FONTS).map((f) => f.name));
+  });
+
+  it('stores a typographic preset only once chosen, and Default removes it', () => {
+    /*
+     * The guarantee behind every preset: a document that chose none is drawn
+     * by its template alone, so returning to Default must leave no key behind
+     * rather than store the template's value as if it were a choice.
+     */
+    const { styles } = rail({ style: { headingCase: 'upper' } });
+    openTab('Style');
+    const letterSpacing = within(section('Text')).getByRole('group', {
+      name: 'Letter spacing',
+    });
+    fireEvent.click(
+      within(letterSpacing).getByRole('button', { name: 'Wide' }),
+    );
+    expect(styles.at(-1)).toMatchObject({ tracking: 'wide' });
+
+    const headingCase = within(section('Headings')).getByRole('group', {
+      name: 'Case',
+    });
+    fireEvent.click(
+      within(headingCase).getByRole('button', { name: 'Default' }),
+    );
+    expect(styles.at(-1)).not.toHaveProperty('headingCase');
   });
 
   it('steps the scale without ever leaving the bounds', () => {

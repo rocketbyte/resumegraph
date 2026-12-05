@@ -79,7 +79,10 @@ export function InkSwatches({
 }: InkSwatchesProps) {
   return (
     <div
-      className={cn('flex gap-[3px]', large && '[&>*]:size-[1.375rem]')}
+      className={cn(
+        'grid grid-cols-[repeat(7,_1.125rem)] gap-[6px]',
+        large && 'grid-cols-[repeat(7,_1.375rem)] [&>*]:size-[1.375rem]',
+      )}
       role="group"
       aria-label={label}
     >
@@ -87,7 +90,7 @@ export function InkSwatches({
         <button
           key={id}
           type="button"
-          className="w-[1.125rem] h-[1.125rem] border border-(--color-border-strong) rounded-[50%] cursor-pointer p-0 hover:not-disabled:[transform:scale(1.12)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[2px] disabled:cursor-not-allowed disabled:opacity-[0.4] aria-pressed:shadow-[0_0_0_2px_var(--color-surface),_0_0_0_4px_var(--color-accent)]"
+          className="w-[1.125rem] h-[1.125rem] border border-(--color-border-strong) rounded-[50%] cursor-pointer p-0 [transition:transform_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out)] hover:not-disabled:[transform:scale(1.12)] motion-reduce:[transition:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[2px] disabled:cursor-not-allowed disabled:opacity-[0.4] aria-pressed:shadow-[0_0_0_2px_var(--color-surface),_0_0_0_4px_var(--color-accent)]"
           style={{ background: ink.hex }}
           title={
             clearable && value === id

@@ -316,6 +316,14 @@ const INK_NAMES: Record<InkId, Line> = {
   maroon: m.ink_maroon,
   forest: m.ink_forest,
   grey: m.ink_grey,
+  charcoal: m.ink_charcoal,
+  cobalt: m.ink_cobalt,
+  indigo: m.ink_indigo,
+  teal: m.ink_teal,
+  olive: m.ink_olive,
+  plum: m.ink_plum,
+  rust: m.ink_rust,
+  brown: m.ink_brown,
 };
 
 /** An ink colour's name. */

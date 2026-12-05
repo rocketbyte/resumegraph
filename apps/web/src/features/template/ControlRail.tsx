@@ -14,14 +14,16 @@ import {
   SCALE_STEP,
   THEMES,
   applyTheme,
-  isAppendEdit,
-  isSectionEdit,
   normalizeScale,
   type DensityId,
   type DocumentFontId,
   type DocumentStyle,
   type FieldFormat,
-  type ResumeEdits,
+  type FieldStepId,
+  type HeadingCaseId,
+  type HeadingWeightId,
+  type LetterSpacingId,
+  type LineHeightId,
   type TemplateId,
   type ThemeId,
 } from '@resumegraph/core';
@@ -68,14 +70,6 @@ import { cn } from '@/lib/utils';
  */
 
 export interface ControlRailProps {
-  /**
-   * Experience entries that are no longer in reverse-chronological order.
-   *
-   * Derived by the caller from the presented resume, through the one pure check
-   * in `libs/core`, so the editor and any later reviewer read one definition of
-   * what "out of order" means.
-   */
-  outOfOrder?: readonly number[];
   templateId: TemplateId;
   onChooseTemplate: (id: TemplateId) => void;
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -97,15 +91,9 @@ export interface ControlRailProps {
 
   /**
    * The screen's own framing of its document — what this document IS, which
-   * differs between a tailored resume and the career record.
-   *
-   * Deliberately NOT the instruction for formatting a line: that one is the
-   * same on every screen because it describes this rail, so the rail owns it
-   * and states it where the controls appear.
+   * differs between a tailored resume and the career record. Not the
+   * instruction for formatting a line: the rail owns that one.
    */
-  /** The document's structural operations, and how to change them. */
-  structural?: ResumeEdits;
-  onStructuralChange?: (structural: ResumeEdits) => void;
   note?: ReactNode;
 
   /**
@@ -123,10 +111,6 @@ export interface ControlRailProps {
 
 type Tab = 'templates' | 'style';
 
-/* A small control in the style panel: a stepper, a toggle, an alignment. */
-const FMT_BTN =
-  'inline-flex items-center justify-center min-w-[1.875rem] h-[1.875rem] text-[length:0.8125rem] leading-[1] text-(--color-text) bg-(--color-surface-2) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer py-0 px-(--space-2) hover:not-disabled:bg-(--color-surface-3) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] disabled:text-(--color-text-subtle) disabled:cursor-not-allowed disabled:opacity-[0.55] aria-pressed:text-(--color-on-accent) aria-pressed:bg-(--color-accent) aria-pressed:border-(--color-accent)';
-
 /**
  * "Style", not "Design".
  *
@@ -142,7 +126,6 @@ const TABS: { id: Tab; label: () => string }[] = [
 ];
 
 export function ControlRail({
-  outOfOrder,
   templateId,
   onChooseTemplate,
   templateClient,
@@ -152,8 +135,6 @@ export function ControlRail({
   onLanguageChange,
   selectedFormat,
   onFieldChange,
-  structural,
-  onStructuralChange,
   note,
   actions,
 }: ControlRailProps) {
@@ -263,26 +244,14 @@ export function ControlRail({
         hidden={tab !== 'style'}
       >
         <ThemeSection style={style} onStyleChange={onStyleChange} />
-        <TypeSection
+        <TextSection
           style={style}
           onStyleChange={onStyleChange}
           language={language}
           onLanguageChange={onLanguageChange}
         />
+        <HeadingSection style={style} onStyleChange={onStyleChange} />
         <LineSection selected={selectedFormat} onFieldChange={onFieldChange} />
-        {/*
-         * Structural authoring, in the same panel as the rest of the document's
-         * controls. Rendered only when the surface supplied a way to change it,
-         * so a read-only preview shows no authoring affordance at all.
-         */}
-        {onStructuralChange && (
-          <section className="rail__group" aria-label={m.rail_add_label()}>
-            <AuthoringGroup
-              structural={structural ?? []}
-              onStructuralChange={onStructuralChange}
-            />
-          </section>
-        )}
       </div>
 
       {/*
@@ -303,21 +272,11 @@ export function ControlRail({
   );
 }
 
-/* ── Base theme ───────────────────────────────────────────────────────────── */
+/* ── Shared pieces ────────────────────────────────────────────────────────── */
 
 /**
- * A note the panel keeps folded away.
- *
- * Every section here used to carry a `rail__lede` under its heading and some a
- * `rail__hint` under its controls, and together they were more of the panel's
- * height than the controls were: five paragraphs of prose to eight rows of
- * things a candidate can press. None of it is wrong and none of it is needed
- * twice — it explains a control the first time you meet it, then repeats itself
- * on every visit for the rest of the document's life.
- *
- * So it is one affordance per section, closed by default, `aria-expanded` and a
- * real disclosure rather than a tooltip: a tooltip is unreachable by touch and
- * gone the moment you move toward what it describes.
+ * A note the panel keeps folded away: one per section, closed by default, a
+ * real disclosure rather than a tooltip, which is unreachable by touch.
  */
 function Note({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -333,11 +292,168 @@ function Note({ label, children }: { label: string; children: ReactNode }) {
       >
         i
       </button>
-      {open && (
-        <p className="basis-[100%] text-[length:0.6875rem] leading-[1.45] text-(--color-text-subtle) m-0">
+      <Reveal open={open} className="basis-[100%]">
+        <p className="text-[length:0.6875rem] leading-[1.45] text-(--color-text-subtle) m-0 pt-[2px]">
           {children}
         </p>
+      </Reveal>
+    </div>
+  );
+}
+
+/**
+ * Shows and hides its children by animating their height, so nothing below
+ * jumps. Closed content is `inert`: still in the page for the animation, but
+ * out of the tab order and the accessibility tree.
+ */
+function Reveal({
+  open,
+  className,
+  children,
+}: {
+  open: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        'grid grid-rows-[0fr] opacity-0 [transition:grid-template-rows_var(--dur-base)_var(--ease-out),_opacity_var(--dur-base)_var(--ease-out)] data-open:grid-rows-[1fr] data-open:opacity-100 motion-reduce:[transition:none]',
+        className,
       )}
+      data-open={open ? '' : undefined}
+      inert={!open}
+    >
+      <div className="min-h-0 overflow-hidden">{children}</div>
+    </div>
+  );
+}
+
+/** A titled group of the panel, with its folded note. */
+function Group({
+  title,
+  about,
+  note,
+  divided,
+  children,
+}: {
+  title: string;
+  about?: string;
+  note?: string;
+  divided?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className={cn(
+        'flex flex-col gap-(--space-3)',
+        divided && 'border-t border-t-(--color-border) pt-(--space-4)',
+      )}
+      aria-label={title}
+    >
+      <header className="flex flex-wrap items-center gap-(--space-2)">
+        <h2 className="m-0 text-[length:0.9375rem] font-semibold tracking-[-0.01em] text-(--color-text)">
+          {title}
+        </h2>
+        {about && note && <Note label={about}>{note}</Note>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/**
+ * One labelled control, its label above it. Stacked rather than side by side
+ * so a row of presets gets the panel's whole width: beside a label column,
+ * "Relaxed" and "Default" were cut to "Rela…" and "Def…".
+ */
+function Row({
+  label,
+  id,
+  children,
+}: {
+  label: string;
+  id?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-[6px]">
+      <span
+        id={id}
+        className="text-[length:0.6875rem] font-medium text-(--color-text-subtle)"
+      >
+        {label}
+      </span>
+      <div className="flex min-w-0 flex-wrap items-center gap-(--space-1)">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* A small square control: a stepper, a toggle, an alignment. */
+const FMT_BTN =
+  'inline-flex items-center justify-center min-w-[1.875rem] h-[1.875rem] text-[length:0.8125rem] leading-[1] text-(--color-text) bg-(--color-surface-2) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer py-0 px-(--space-2) [transition:background_var(--dur-fast)_var(--ease-out),_color_var(--dur-fast)_var(--ease-out)] hover:not-disabled:bg-(--color-surface-3) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] disabled:text-(--color-text-subtle) disabled:cursor-not-allowed disabled:opacity-[0.55] aria-pressed:text-(--color-on-accent) aria-pressed:bg-(--color-accent) aria-pressed:border-(--color-accent) aria-pressed:hover:not-disabled:bg-(--color-accent) motion-reduce:[transition:none]';
+
+const SELECT =
+  'w-full h-[1.875rem] text-[length:0.8125rem] text-(--color-text) bg-(--color-surface-2) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer py-0 px-(--space-2) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px]';
+
+interface Choice<T extends string> {
+  id: T;
+  /** What the button shows; `name` is what it is called. */
+  face?: ReactNode;
+  name: string;
+}
+
+/**
+ * A row of mutually exclusive presets, like a word processor's segmented
+ * controls. With `defaultLabel`, the first segment is "whatever the template
+ * says", and choosing it removes the preset rather than storing one.
+ */
+function Segmented<T extends string>({
+  label,
+  value,
+  choices,
+  defaultLabel,
+  onChange,
+}: {
+  label: string;
+  value: T | undefined;
+  choices: Choice<T>[];
+  defaultLabel?: string;
+  onChange: (value: T | undefined) => void;
+}) {
+  const segment =
+    'flex-1 min-w-0 h-[1.625rem] truncate px-[4px] text-[length:0.6875rem] font-medium text-(--color-text-muted) cursor-pointer bg-transparent border-0 rounded-[calc(var(--radius-sm,_0.375rem)_-_2px)] [transition:background_var(--dur-fast)_var(--ease-out),_color_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out)] hover:text-(--color-text) aria-pressed:bg-(--color-surface) aria-pressed:text-(--color-text) aria-pressed:shadow-[0_1px_3px_-1px_oklch(0.4_0.03_60_/_0.35)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] motion-reduce:[transition:none]';
+  return (
+    <div
+      className="flex w-full gap-[2px] p-[2px] bg-(--color-surface-2) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)]"
+      role="group"
+      aria-label={label}
+    >
+      {defaultLabel && (
+        <button
+          type="button"
+          className={segment}
+          aria-pressed={value === undefined}
+          onClick={() => onChange(undefined)}
+        >
+          {defaultLabel}
+        </button>
+      )}
+      {choices.map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          className={segment}
+          aria-label={c.face ? c.name : undefined}
+          title={c.name}
+          aria-pressed={value === c.id}
+          onClick={() => onChange(c.id)}
+        >
+          {c.face ?? c.name}
+        </button>
+      ))}
     </div>
   );
 }
@@ -348,36 +464,36 @@ interface StyleSectionProps {
 }
 
 /**
+ * The style with one optional preset set, or removed when `value` is
+ * undefined: a preset back on the template's default leaves no trace, so a
+ * document that chose none renders exactly as its template defines it.
+ */
+function withPreset<K extends keyof DocumentStyle>(
+  style: DocumentStyle,
+  key: K,
+  value: DocumentStyle[K] | undefined,
+): DocumentStyle {
+  const next: Record<string, unknown> = { ...style };
+  if (value === undefined) delete next[key];
+  else next[key] = value;
+  return next as DocumentStyle;
+}
+
+/* ── Theme ────────────────────────────────────────────────────────────────── */
+
+/**
  * Named presets over the whole document — `document-styling` (#36).
  *
- * A theme is a **starting point, not a mode**. Applying one writes concrete
- * values and nothing records that a theme was used, so a saved document's
- * appearance never depends on a definition that could change after it was
- * saved. The consequence a candidate can see is that no card stays "on" after
- * it is pressed, and that is correct rather than a missing highlight: adjusting
- * the typeface afterwards would make any such highlight a lie.
+ * A theme is a **starting point, not a mode**: applying one writes concrete
+ * values and nothing records that a theme was used, so no card stays "on".
  */
 function ThemeSection({ style, onStyleChange }: StyleSectionProps) {
   return (
-    <section
-      className="flex flex-col gap-(--space-2)"
-      aria-label={m.rail_theme()}
+    <Group
+      title={m.rail_theme()}
+      about={m.rail_theme_about()}
+      note={m.rail_theme_note()}
     >
-      <header className="flex flex-wrap items-center gap-(--space-2)">
-        <h2 className="mt-0 mx-0 mb-(--space-2) text-(length:--text-lg) font-semibold tracking-[-0.01em] text-(--color-text)">
-          {m.rail_theme()}
-        </h2>
-        <Note label={m.rail_theme_about()}>{m.rail_theme_note()}</Note>
-      </header>
-
-      {/*
-       * Four names on one row rather than four cards two-up.
-       *
-       * The description under each name was the taller half of the tallest
-       * block in the panel, and it described a starting point the candidate is
-       * about to overwrite. It is the button's accessible name now, so a screen
-       * reader still hears it and a pointer still gets it on hover.
-       */}
       <div
         className="grid grid-cols-[repeat(4,_1fr)] gap-[4px]"
         role="group"
@@ -396,89 +512,163 @@ function ThemeSection({ style, onStyleChange }: StyleSectionProps) {
           </button>
         ))}
       </div>
-    </section>
+    </Group>
   );
 }
 
-/* ── Type ─────────────────────────────────────────────────────────────────── */
+/* ── Text ─────────────────────────────────────────────────────────────────── */
 
-interface TypeSectionProps {
-  style: DocumentStyle;
-  onStyleChange: (style: DocumentStyle) => void;
+interface TextSectionProps extends StyleSectionProps {
   language?: Locale;
   onLanguageChange?: (language: Locale) => void;
 }
 
+const FONT_IDS = Object.keys(DOCUMENT_FONTS) as DocumentFontId[];
+
 /**
- * What the whole document is set in.
- *
- * Its current values are always visible WITHIN this tab, so a candidate reading
- * the Design panel can see what the document is set in without operating
- * anything. #47 could say that of the whole rail; behind a tab it is one click,
- * which decision 1 records as the price of the reversal rather than leaving it
- * to be rediscovered.
- *
- * Every control is populated from the catalogs in `@resumegraph/core`, so there is no
- * font, ink or size here the domain has not vetted — a candidate cannot express
- * a document the product would have to disown.
+ * What the whole document is set in. Every value is visible without operating
+ * anything, and every control is populated from the catalogs in core, so there
+ * is no font, ink or size here the domain has not vetted.
  */
-function TypeSection({
+function TextSection({
   style,
   onStyleChange,
   language,
   onLanguageChange,
-}: TypeSectionProps) {
+}: TextSectionProps) {
   const scalePct = Math.round(style.scale * 100);
   const setScale = (next: number) =>
     onStyleChange({ ...style, scale: normalizeScale(next) });
+  const set = <K extends keyof DocumentStyle>(
+    key: K,
+    value: DocumentStyle[K] | undefined,
+  ) => onStyleChange(withPreset(style, key, value));
 
   return (
-    <section
-      className="flex flex-col gap-(--space-2)"
-      aria-label={m.rail_type()}
+    <Group
+      title={m.rail_text()}
+      about={m.rail_text_about()}
+      note={m.rail_type_note()}
+      divided
     >
-      <header className="flex flex-wrap items-center gap-(--space-2)">
-        <h2 className="mt-0 mx-0 mb-(--space-2) text-(length:--text-lg) font-semibold tracking-[-0.01em] text-(--color-text)">
-          {m.rail_document()}
-        </h2>
-        <Note label={m.rail_type_about()}>{m.rail_type_note()}</Note>
-      </header>
-
-      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
-        <span
-          data-slot="row-label"
-          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
-          id="rail-typeface"
-        >
-          {m.rail_font()}
-        </span>
-        <select
-          className="h-[1.875rem] text-[length:0.8125rem] text-(--color-text) bg-(--color-surface-2) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer py-0 px-(--space-2) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px]"
-          aria-labelledby="rail-typeface"
-          value={style.font}
-          onChange={(e) =>
-            onStyleChange({ ...style, font: e.target.value as DocumentFontId })
-          }
-        >
-          {Object.entries(DOCUMENT_FONTS).map(([id, font]) => (
-            <option key={id} value={id} style={{ fontFamily: font.stack }}>
-              {font.name}
-            </option>
-          ))}
-        </select>
+      {/* Each typeface drawn in itself: choosing a font by its name alone is
+          choosing it blind. */}
+      <div
+        className="grid grid-cols-2 gap-[4px]"
+        role="group"
+        aria-label={m.rail_font()}
+      >
+        {FONT_IDS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            className="h-[2rem] truncate px-(--space-2) text-left text-[length:0.8125rem] text-(--color-text) cursor-pointer bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] [transition:border-color_var(--dur-fast)_var(--ease-out),_background_var(--dur-fast)_var(--ease-out)] hover:border-(--color-border-strong) aria-pressed:border-(--color-accent) aria-pressed:bg-(--color-selected) aria-pressed:text-(--color-accent-ink) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] motion-reduce:[transition:none]"
+            style={{ fontFamily: DOCUMENT_FONTS[id].stack }}
+            aria-pressed={style.font === id}
+            onClick={() => onStyleChange({ ...style, font: id })}
+          >
+            {DOCUMENT_FONTS[id].name}
+          </button>
+        ))}
       </div>
 
-      {language && onLanguageChange && (
-        <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
-          <span
-            data-slot="row-label"
-            className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
-            id="rail-language"
+      <Row label={m.rail_size()}>
+        <div
+          className="flex items-center gap-(--space-1)"
+          role="group"
+          aria-label={m.rail_text_size()}
+        >
+          <button
+            type="button"
+            className={FMT_BTN}
+            aria-label={m.rail_smaller()}
+            disabled={style.scale <= SCALE_MIN}
+            onClick={() => setScale(style.scale - SCALE_STEP)}
           >
-            {m.rail_language()}
+            −
+          </button>
+          {/* A percentage because that is what it is: a multiplier on the
+              template's own scale, not a point size. */}
+          <span
+            className="min-w-[3rem] text-[length:0.8125rem] [font-variant-numeric:tabular-nums] text-center text-(--color-text-muted)"
+            aria-live="polite"
+          >
+            {scalePct}%
           </span>
+          <button
+            type="button"
+            className={FMT_BTN}
+            aria-label={m.rail_larger()}
+            disabled={style.scale >= SCALE_MAX}
+            onClick={() => setScale(style.scale + SCALE_STEP)}
+          >
+            +
+          </button>
+        </div>
+      </Row>
+
+      <Row label={m.rail_letter_spacing()}>
+        <Segmented<LetterSpacingId>
+          label={m.rail_letter_spacing()}
+          value={style.tracking}
+          defaultLabel={m.rail_default()}
+          choices={[
+            { id: 'tight', name: m.rail_tracking_tight() },
+            { id: 'wide', name: m.rail_tracking_wide() },
+          ]}
+          onChange={(v) => set('tracking', v)}
+        />
+      </Row>
+
+      <Row label={m.rail_line_height()}>
+        <Segmented<LineHeightId>
+          label={m.rail_line_height()}
+          value={style.leading}
+          defaultLabel={m.rail_default()}
+          choices={[
+            { id: 'compact', name: m.rail_leading_compact() },
+            { id: 'relaxed', name: m.rail_leading_relaxed() },
+            { id: 'airy', name: m.rail_leading_airy() },
+          ]}
+          onChange={(v) => set('leading', v)}
+        />
+      </Row>
+
+      <Row label={m.rail_spacing()}>
+        <Segmented<DensityId>
+          label={m.rail_line_spacing()}
+          value={style.density ?? 'normal'}
+          choices={(Object.keys(DENSITIES) as DensityId[]).map((id) => ({
+            id,
+            name: densityName(id),
+          }))}
+          onChange={(v) => onStyleChange({ ...style, density: v })}
+        />
+      </Row>
+
+      <Row label={m.rail_colour()}>
+        <InkSwatches
+          label={m.rail_doc_colour()}
+          value={style.ink}
+          onSelect={(ink) => onStyleChange({ ...style, ink })}
+        />
+      </Row>
+
+      <Row label={m.rail_accent()}>
+        <InkSwatches
+          label={m.rail_accent_colour()}
+          value={style.accent}
+          clearable
+          onSelect={(accent) =>
+            set('accent', style.accent === accent ? undefined : accent)
+          }
+        />
+      </Row>
+
+      {language && onLanguageChange && (
+        <Row label={m.rail_language()} id="rail-language">
           <select
-            className="h-[1.875rem] text-[length:0.8125rem] text-(--color-text) bg-(--color-surface-2) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer py-0 px-(--space-2) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px]"
+            className={SELECT}
             aria-labelledby="rail-language"
             value={language}
             onChange={(e) => onLanguageChange(e.target.value as Locale)}
@@ -489,408 +679,268 @@ function TypeSection({
               </option>
             ))}
           </select>
-        </div>
+        </Row>
       )}
-
-      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
-        <span
-          data-slot="row-label"
-          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
-        >
-          {m.rail_size()}
-        </span>
-        <div
-          className="flex items-center gap-(--space-1)"
-          role="group"
-          aria-label={m.rail_text_size()}
-        >
-          <button
-            type="button"
-            data-slot="fmt-btn"
-            className={FMT_BTN}
-            aria-label={m.rail_smaller()}
-            disabled={style.scale <= SCALE_MIN}
-            onClick={() => setScale(style.scale - SCALE_STEP)}
-          >
-            −
-          </button>
-          {/* Reads as a percentage because that is what it is: a multiplier on
-              the template's own scale, not a point size. */}
-          <span
-            className="min-w-[3rem] text-[length:0.8125rem] [font-variant-numeric:tabular-nums] text-center text-(--color-text-muted)"
-            aria-live="polite"
-          >
-            {scalePct}%
-          </span>
-          <button
-            type="button"
-            data-slot="fmt-btn"
-            className={FMT_BTN}
-            aria-label={m.rail_larger()}
-            disabled={style.scale >= SCALE_MAX}
-            onClick={() => setScale(style.scale + SCALE_STEP)}
-          >
-            +
-          </button>
-        </div>
-      </div>
-
-      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
-        <span
-          data-slot="row-label"
-          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
-        >
-          {m.rail_colour()}
-        </span>
-        <InkSwatches
-          label={m.rail_doc_colour()}
-          value={style.ink}
-          onSelect={(ink) => onStyleChange({ ...style, ink })}
-        />
-      </div>
-
-      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
-        <span
-          data-slot="row-label"
-          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
-        >
-          {m.rail_spacing()}
-        </span>
-        <div
-          className="flex gap-[2px]"
-          role="group"
-          aria-label={m.rail_line_spacing()}
-        >
-          {(Object.keys(DENSITIES) as DensityId[]).map((id) => (
-            <button
-              key={id}
-              type="button"
-              data-slot="fmt-btn"
-              className={cn(
-                FMT_BTN,
-                'px-[0.4rem] py-0 text-[length:0.6875rem] leading-[1]',
-              )}
-              aria-label={densityName(id)}
-              aria-pressed={(style.density ?? 'normal') === id}
-              onClick={() => onStyleChange({ ...style, density: id })}
-            >
-              {densityName(id)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/*
-       * Accent had a section of its own — heading, lede and a row of swatches
-       * — for one control drawn from the SAME palette as the ink two rows
-       * above it. Two headings for two colours of one document was the panel
-       * explaining its own structure rather than the document's.
-       */}
-      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
-        <span
-          data-slot="row-label"
-          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
-        >
-          {m.rail_accent()}
-        </span>
-        <InkSwatches
-          label={m.rail_accent_colour()}
-          value={style.accent}
-          onSelect={(accent) => onStyleChange({ ...style, accent })}
-        />
-      </div>
-    </section>
+    </Group>
   );
 }
 
-/* ── This line ────────────────────────────────────────────────────────────── */
+/* ── Headings ─────────────────────────────────────────────────────────────── */
 
 /**
- * The instruction that reveals this section's controls.
- *
- * The rail's own words, not a screen's: it describes how THIS rail works, so it
- * is the same sentence everywhere and belongs to the component that is true of.
+ * How the name and the section headings are set. Every control starts on the
+ * template's own choice and stores nothing until changed; the words themselves
+ * are never rewritten, so case is presentation and ATS extraction reads the
+ * heading as typed.
  */
-const selectALine = () => m.rail_select_line();
+function HeadingSection({ style, onStyleChange }: StyleSectionProps) {
+  const set = <K extends keyof DocumentStyle>(
+    key: K,
+    value: DocumentStyle[K] | undefined,
+  ) => onStyleChange(withPreset(style, key, value));
+
+  return (
+    <Group
+      title={m.rail_headings()}
+      about={m.rail_headings_about()}
+      note={m.rail_headings_note()}
+      divided
+    >
+      <Row label={m.rail_font()} id="rail-heading-font">
+        <select
+          className={SELECT}
+          aria-labelledby="rail-heading-font"
+          value={style.headingFont ?? ''}
+          style={
+            style.headingFont
+              ? { fontFamily: DOCUMENT_FONTS[style.headingFont].stack }
+              : undefined
+          }
+          onChange={(e) =>
+            set(
+              'headingFont',
+              (e.target.value || undefined) as DocumentFontId | undefined,
+            )
+          }
+        >
+          <option value="">{m.rail_heading_font_same()}</option>
+          {FONT_IDS.map((id) => (
+            <option
+              key={id}
+              value={id}
+              style={{ fontFamily: DOCUMENT_FONTS[id].stack }}
+            >
+              {DOCUMENT_FONTS[id].name}
+            </option>
+          ))}
+        </select>
+      </Row>
+
+      <Row label={m.rail_case()}>
+        <Segmented<HeadingCaseId>
+          label={m.rail_case()}
+          value={style.headingCase}
+          defaultLabel={m.rail_default()}
+          choices={[
+            {
+              id: 'normal',
+              name: m.rail_heading_case_normal(),
+              face: 'Aa',
+            },
+            { id: 'upper', name: m.rail_heading_case_upper(), face: 'AA' },
+            {
+              id: 'smallcaps',
+              name: m.rail_heading_case_smallcaps(),
+              face: <span className="[font-variant-caps:small-caps]">Aa</span>,
+            },
+          ]}
+          onChange={(v) => set('headingCase', v)}
+        />
+      </Row>
+
+      <Row label={m.rail_weight()}>
+        <Segmented<HeadingWeightId>
+          label={m.rail_weight()}
+          value={style.headingWeight}
+          defaultLabel={m.rail_default()}
+          choices={[
+            {
+              id: 'regular',
+              name: m.rail_heading_weight_regular(),
+              face: <span className="font-normal">{m.rail_regular()}</span>,
+            },
+            {
+              id: 'bold',
+              name: m.rail_heading_weight_bold(),
+              face: <span className="font-bold">{m.rail_bold()}</span>,
+            },
+          ]}
+          onChange={(v) => set('headingWeight', v)}
+        />
+      </Row>
+    </Group>
+  );
+}
+
+/* ── Selected line ────────────────────────────────────────────────────────── */
 
 interface LineSectionProps {
   selected: FieldFormat | null;
   onFieldChange: (patch: Partial<Omit<FieldFormat, 'path'>>) => void;
 }
 
+const STEPS: { id: FieldStepId; label: () => string; face: string }[] = [
+  { id: 'smaller', label: m.rail_step_smaller, face: 'A−' },
+  { id: 'larger', label: m.rail_step_larger, face: 'A+' },
+];
+
 /**
  * How the selected line differs from the document.
  *
- * **Present but empty rather than disabled.** The bar showed a greyed group,
- * which is honest and teaches — a candidate can see the controls exist before
- * knowing how to reach them — and simply deleting it would have thrown that
- * away. So the section keeps its heading and carries, in place of its controls,
- * the sentence that reveals them. That is also what let the instructional line
- * above the document be deleted: it now answers the question at the moment it
- * is asked. See `design.md`, decision 3.
+ * Present but empty rather than disabled: with nothing selected the section
+ * keeps its heading and says how to reach its controls; selecting a line
+ * opens them in place, animated, so nothing below jumps. Formatting applies to
+ * the whole field, never to words within it, so the stored resume stays
+ * exactly the strings it holds.
  */
 function LineSection({ selected, onFieldChange }: LineSectionProps) {
-  return (
-    <section
-      className="flex flex-col gap-(--space-2) border-t border-t-(--color-border) pt-(--space-3)"
-      aria-label={m.rail_selected_line()}
-      data-active={selected !== null ? '' : undefined}
-    >
-      <header className="flex flex-wrap items-center gap-(--space-2)">
-        <h2 className="mt-0 mx-0 mb-(--space-2) text-(length:--text-lg) font-semibold tracking-[-0.01em] text-(--color-text)">
-          {m.rail_selected_line()}
-        </h2>
-        {/*
-         * The one lede that stays drawn, because it is not an explanation: it
-         * says whether this section is live. The note beside it carries what IS
-         * an explanation, in the same place the other two sections keep theirs
-         * — a disclosure at the foot of the panel read as a stray mark.
-         */}
-        <Note label={m.rail_line_about()}>{m.rail_line_note()}</Note>
-        <p className="basis-[100%] text-[length:0.6875rem] leading-[1.4] text-(--color-text-subtle) m-0">
-          {selected === null
-            ? m.rail_nothing_selected()
-            : m.rail_line_overrides()}
-        </p>
-      </header>
+  /*
+   * The last selection is kept while the controls fold away, so they close
+   * showing what they showed rather than collapsing around nothing.
+   */
+  const last = useRef<FieldFormat | null>(selected);
+  if (selected) last.current = selected;
+  const shown = selected ?? last.current;
 
-      {selected === null ? (
-        <p className="text-[length:0.75rem] leading-[1.45] text-(--color-text-subtle) m-0">
-          {selectALine()}
-        </p>
-      ) : (
-        <>
-          {/*
-           * No link control here, and that is a narrowing rather than an
-           * omission.
-           *
-           * It used to lead this section, on the argument that a link is
-           * CONTENT where the rest is decoration. That argument was right and
-           * is the reason it moved: a link IS content, so it belongs to the
-           * resume's `links[]` and is edited on the link itself, in the popover
-           * `LinkField` opens. Offering a second way to attach an address —
-           * to arbitrary selected text, stored as a per-field FORMAT — was two
-           * answers to one question, and the two could disagree about the same
-           * field. `EditableText` had to rank them (`href ?? format?.href`),
-           * which is the shape of a rule that exists because a model has two
-           * homes for one fact.
-           *
-           * `FieldFormat.href` is still READ, for documents that were formatted
-           * while this control existed. Nothing writes one any more.
-           */}
-          {/*
-           * Emphasis and alignment share a row. They were a row each, labelled
-           * with a word longer than the control it introduced — and both answer
-           * the same question, which is how this line should be set.
-           */}
-          <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
-            <span
-              data-slot="row-label"
-              className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
-            >
-              {m.rail_style()}
-            </span>
-            <button
-              type="button"
-              data-slot="fmt-btn"
-              className={cn(
-                FMT_BTN,
-                "[font-family:Georgia,_'Times_New_Roman',_serif] text-[length:0.9375rem] leading-[1] font-bold",
-              )}
-              aria-label={m.rail_bold()}
-              aria-pressed={selected.bold === true}
-              onClick={() => onFieldChange({ bold: !selected.bold })}
-            >
-              B
-            </button>
-            <div
-              className="flex gap-[2px]"
-              role="group"
-              aria-label={m.rail_alignment()}
-            >
-              {ALIGNMENTS.map((a) => (
+  return (
+    <Group
+      title={m.rail_selected_line()}
+      about={m.rail_line_about()}
+      note={m.rail_line_note()}
+      divided
+    >
+      {/* One child of the group, so the folded half takes no gap. */}
+      <div>
+        <Reveal open={selected === null}>
+          <p className="text-[length:0.75rem] leading-[1.45] text-(--color-text-subtle) m-0">
+            {m.rail_select_line()}
+          </p>
+        </Reveal>
+
+        <Reveal open={selected !== null}>
+          {shown && (
+            <div className="flex flex-col gap-(--space-3) pt-[2px]">
+              <Row label={m.rail_style()}>
                 <button
-                  key={a.id}
                   type="button"
-                  data-slot="fmt-btn"
-                  className={FMT_BTN}
-                  aria-label={a.label()}
-                  aria-pressed={selected.align === a.id}
+                  className={cn(
+                    FMT_BTN,
+                    "[font-family:Georgia,_'Times_New_Roman',_serif] text-[length:0.9375rem] font-bold",
+                  )}
+                  aria-label={m.rail_bold()}
+                  aria-pressed={shown.bold === true}
+                  onClick={() => onFieldChange({ bold: !shown.bold })}
+                >
+                  B
+                </button>
+                <button
+                  type="button"
+                  className={cn(
+                    FMT_BTN,
+                    "[font-family:Georgia,_'Times_New_Roman',_serif] text-[length:0.9375rem] italic",
+                  )}
+                  aria-label={m.rail_italic()}
+                  aria-pressed={shown.italic === true}
+                  onClick={() =>
+                    onFieldChange({ italic: shown.italic ? undefined : true })
+                  }
+                >
+                  I
+                </button>
+                <button
+                  type="button"
+                  className={cn(
+                    FMT_BTN,
+                    "[font-family:Georgia,_'Times_New_Roman',_serif] text-[length:0.9375rem] underline underline-offset-2",
+                  )}
+                  aria-label={m.rail_underline()}
+                  aria-pressed={shown.underline === true}
                   onClick={() =>
                     onFieldChange({
-                      // Pressing the active alignment clears it, returning the
-                      // line to whatever the template says — which is not the
-                      // same as left, and is not otherwise reachable.
-                      align: selected.align === a.id ? undefined : a.id,
+                      underline: shown.underline ? undefined : true,
                     })
                   }
                 >
-                  <AlignIcon align={a.id} />
+                  U
                 </button>
-              ))}
-            </div>
-          </div>
+                <span
+                  aria-hidden
+                  className="mx-[2px] h-[1.125rem] w-px bg-(--color-border)"
+                />
+                {STEPS.map((step) => (
+                  <button
+                    key={step.id}
+                    type="button"
+                    className={cn(
+                      FMT_BTN,
+                      'text-[length:0.75rem] font-semibold',
+                    )}
+                    aria-label={step.label()}
+                    title={step.label()}
+                    aria-pressed={shown.step === step.id}
+                    onClick={() =>
+                      onFieldChange({
+                        step: shown.step === step.id ? undefined : step.id,
+                      })
+                    }
+                  >
+                    {step.face}
+                  </button>
+                ))}
+              </Row>
 
-          <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
-            <span
-              data-slot="row-label"
-              className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
-            >
-              {m.rail_colour()}
-            </span>
-            <InkSwatches
-              label={m.rail_line_colour()}
-              value={selected.ink}
-              clearable
-              onSelect={(ink) =>
-                onFieldChange({ ink: selected.ink === ink ? undefined : ink })
-              }
-            />
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
-
-/**
- * Adding to the document: three NAMED ACTIONS, and nothing else.
- *
- * Deliberately not a palette and not drag-and-drop. The set of documents a
- * candidate can produce has to stay exactly the set the templates can render,
- * and a button that appends a known shape guarantees that where a drop target
- * cannot. `LOCKED_RULES` is unchanged on every node, including the ones these
- * actions create — see `editor-structural-authoring`, decision 4.
- *
- * Removal is offered only for what these actions added. The score, the
- * requirement audit and `still_missing[]` are all derived against the writer's
- * resume, so a control that deleted a grounded role would leave a document
- * those figures no longer describe. Correcting such a role is ordinary editing;
- * removing it is the operation that is refused.
- */
-function AuthoringGroup({
-  structural,
-  onStructuralChange,
-  outOfOrder = [],
-}: {
-  structural: ResumeEdits;
-  onStructuralChange: (next: ResumeEdits) => void;
-  /** Experience entries that are not in reverse-chronological order. */
-  outOfOrder?: readonly number[];
-}) {
-  /* Minted here, so an addition survives the writer producing a new resume. */
-  const mint = () =>
-    `add-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-
-  /*
-   * SECTIONS only. An entry the candidate added is removed where it is drawn,
-   * beside the entry itself — `document-collections` (#57) put every
-   * collection's controls in the document — so listing them here as well would
-   * be a second, distant route to the same operation.
-   */
-  const added = structural.filter(isSectionEdit);
-
-  function addSection() {
-    onStructuralChange([
-      ...structural,
-      {
-        kind: 'section',
-        ref: mint(),
-        heading: m.rail_new_section(),
-        author: 'candidate',
-        entries: [
-          { title: m.rail_new_title(), bullets: [m.rail_new_bullet()] },
-        ],
-      },
-    ]);
-  }
-
-  function remove(ref: string) {
-    /*
-     * Dropped by removing the addition itself rather than by recording a
-     * `drop`: the entry was never anywhere but this overlay, so deleting it
-     * leaves no trace to reconcile. A `drop` exists for an addition that has
-     * already been saved and read back.
-     */
-    onStructuralChange(
-      structural.filter(
-        (edit) =>
-          !((isAppendEdit(edit) || isSectionEdit(edit)) && edit.ref === ref),
-      ),
-    );
-  }
-
-  return (
-    <>
-      <div className="flex gap-(--space-2) items-center [&>:not([data-slot=row-label])]:min-w-0 [&>:not([data-slot=row-label],[data-slot=fmt-btn])]:flex-1">
-        <span
-          data-slot="row-label"
-          className="flex-none w-[4.25rem] text-[length:0.75rem] text-(--color-text-subtle)"
-        >
-          {m.rail_add()}
-        </span>
-        <div
-          className="flex flex-wrap gap-(--space-1) flex-1"
-          role="group"
-          aria-label={m.rail_add_label()}
-        >
-          <button
-            type="button"
-            className="flex-1 border border-(--color-border-strong) rounded-(--radius-md) bg-(--color-surface) text-inherit text-(length:--text-xs) font-medium cursor-pointer whitespace-nowrap p-(--space-2) hover:border-(--color-accent) hover:text-(--color-accent)"
-            onClick={addSection}
-          >
-            {m.rail_section()}
-          </button>
-        </div>
-      </div>
-
-      {added.length > 0 && (
-        <ul className="grid gap-(--space-1) list-none p-0 mt-(--space-2) mr-0 mb-0 ml-0">
-          {added.map((edit) => {
-            const ref = (edit as { ref: string }).ref;
-            const label = edit.heading;
-            return (
-              <li
-                key={ref}
-                className="flex items-center justify-between gap-(--space-2) rounded-(--radius-sm) bg-(--color-surface-2) text-(length:--text-xs) py-(--space-1) px-(--space-2)"
-              >
-                <span className="overflow-hidden text-ellipsis whitespace-nowrap">
-                  {label}
-                </span>
-                <button
-                  type="button"
-                  className="flex-none border-0 bg-transparent text-[var(--color-danger,_var(--color-warning))] text-(length:--text-xs) cursor-pointer"
-                  aria-label={m.rail_remove_label({ label })}
-                  onClick={() => remove(ref)}
+              <Row label={m.rail_alignment()}>
+                <div
+                  className="flex gap-[2px]"
+                  role="group"
+                  aria-label={m.rail_alignment()}
                 >
-                  {m.rail_remove()}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                  {ALIGNMENTS.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      className={FMT_BTN}
+                      aria-label={a.label()}
+                      aria-pressed={shown.align === a.id}
+                      onClick={() =>
+                        onFieldChange({
+                          // Pressing the active alignment clears it, returning
+                          // the line to whatever the template says — which is
+                          // not the same as left.
+                          align: shown.align === a.id ? undefined : a.id,
+                        })
+                      }
+                    >
+                      <AlignIcon align={a.id} />
+                    </button>
+                  ))}
+                </div>
+              </Row>
 
-      {outOfOrder.length > 0 && (
-        /*
-         * Stated, not refused. The knowledge base requires reverse
-         * chronological, so an ordering that contradicts it has a cost the
-         * candidate is entitled to know — and it is still their document. The
-         * same "permitted with its cost stated" stance the rulebook takes on a
-         * custom heading.
-         */
-        <p
-          className="text-[length:0.6875rem] leading-[1.45] text-(--color-text-subtle) m-0"
-          data-tone="warn"
-          role="status"
-        >
-          {m.rail_out_of_order()}
-        </p>
-      )}
-
-      <p className="text-[length:0.6875rem] leading-[1.45] text-(--color-text-subtle) m-0">
-        {m.rail_authoring_hint()}
-      </p>
-    </>
+              <Row label={m.rail_colour()}>
+                <InkSwatches
+                  label={m.rail_line_colour()}
+                  value={shown.ink}
+                  clearable
+                  onSelect={(ink) =>
+                    onFieldChange({ ink: shown.ink === ink ? undefined : ink })
+                  }
+                />
+              </Row>
+            </div>
+          )}
+        </Reveal>
+      </div>
+    </Group>
   );
 }
