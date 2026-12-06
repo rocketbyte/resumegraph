@@ -2096,7 +2096,12 @@ search** (Applications · Calendar), above Workspace.
 | 164 | `free-forever-coupons`            | `coupons`                                                                                                        | 🔨     |
 | 166 | `editor-style-panel`              | modifies `template-editing`                                                                                      | 🔨     |
 | 167 | `resume-photo`                    | modifies `template-editing`, `resume-sharing`                                                                    | 🔨     |
+| 168 | `library-real-thumbnails`         | modifies `resume-library`                                                                                        | 🔨     |
 
+- `library-real-thumbnails`: a library card shows **the resume itself** (its first page, with its
+  edits, style and photo) instead of a drawing of its template. The card fetches its one resume
+  only **once it is on screen**, through the endpoint the editor uses, and draws it in the browser;
+  the listing stays summary-only. **Zero LLM spend; no new PII.**
 - `resume-photo`: the candidate **adds a photo** in any template's portrait slot (press or drop;
   × removes). resumekit prepares it in the browser (centred square, upright, ≤ 512 px, WebP,
   **EXIF dropped**) and it is stored **inline in the presentation** as a `data:` URL; the API
