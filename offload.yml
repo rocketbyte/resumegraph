@@ -1,0 +1,78 @@
+# Offload project manifest: how this project runs on a server.
+#
+# Created by "offload init" from what it detected. This file is yours: edit
+# it and commit it. Offload never changes it; run "offload detect" to compare
+# it with what Offload would detect today.
+#
+# Each service runs in one of three ways:
+#   script: a command run in a container from "image", with the project
+#           mounted at /workspace, so edits apply without rebuilding
+#   image:  a ready-made image, such as a database
+#   build:  an image built from a Dockerfile
+# Hooks (before_start, after_start, before_stop, after_stop) run commands on
+# the server, or on this computer with {local: <command>}.
+#
+# Lines marked TODO(offload) are guesses: check them.
+
+version: 1
+
+services:
+  dev:
+    image: node:22-bookworm # firebase.json deploys the API on nodejs22
+    install: pnpm install
+    install_watch: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml]
+    # Build the libraries (and the API's export bundle) once, before the apps
+    # start, so the apps don't build the same libraries at the same time.
+    before:
+      - pnpm nx run-many -t build -p api,marketing
+      - pnpm nx run web:i18n-compile
+    processes:
+      # Firebase Auth emulator (Node only: auth needs no Java). Offload reaches a
+      # process from outside its container, so the emulator must listen on every
+      # interface, not the 127.0.0.1 the root firebase.json defaults to. The
+      # command writes that config to tmp/ (git-ignored), leaving the root's alone.
+      # Once it is up, it adds a fixed Google account (uid dev-user, Dev User,
+      # dev@resumegraph.test): the emulator's Google sign-in lists it, one click.
+      # The emulator keeps accounts in memory, so it is added on every start.
+      auth:
+        command: >-
+          mkdir -p tmp/offload &&
+          echo '{"emulators":{"auth":{"host":"0.0.0.0","port":9099},"ui":{"enabled":true,"host":"0.0.0.0","port":4000},"singleProjectMode":true}}' > tmp/offload/firebase.json &&
+          (until curl -sf http://127.0.0.1:9099/ >/dev/null; do sleep 1; done;
+          curl -sf -X POST http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-cvgs/accounts:batchCreate
+          -H 'Authorization: Bearer owner' -H 'Content-Type: application/json'
+          -d '{"users":[{"localId":"dev-user","email":"dev@resumegraph.test","emailVerified":true,"displayName":"Dev User","providerUserInfo":[{"providerId":"google.com","rawId":"dev-user-google","email":"dev@resumegraph.test","displayName":"Dev User"}]}]}'
+          >/dev/null && echo 'auth: added dev@resumegraph.test (Google)') &
+          exec pnpm exec firebase emulators:start --only auth --project demo-cvgs --config tmp/offload/firebase.json
+        ports: ['9099', '4000']
+        healthcheck: curl -sf http://127.0.0.1:9099/
+      # Hono's serve() binds every interface; the port comes from PORT.
+      # It verifies real ID tokens, from the emulator next to it in this
+      # container, whatever .env says about auth.
+      api:
+        command: pnpm nx run api:serve --excludeTaskDependencies
+        ports: ['3000']
+        env:
+          PORT: '3000'
+          CVGS_AUTH: firebase
+          FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+          GOOGLE_CLOUD_PROJECT: demo-cvgs
+          GCLOUD_PROJECT: demo-cvgs
+          CVGS_APP_CHECK: 'off'
+          CVGS_CORS_ORIGIN: http://localhost:4200
+      # Vite configs pin host to localhost, so override it. The browser runs on
+      # this computer and reaches the API and the emulator through the ports
+      # Offload forwards to localhost. Variables set here win over .env.
+      web:
+        command: pnpm nx run web:serve --excludeTaskDependencies --host=0.0.0.0
+        ports: ['4200']
+        env:
+          VITE_API_BASE_URL: http://localhost:3000
+          VITE_FIREBASE_API_KEY: demo-api-key
+          VITE_FIREBASE_AUTH_DOMAIN: demo-cvgs.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: demo-cvgs
+          VITE_FIREBASE_AUTH_EMULATOR_URL: http://localhost:9099
+      marketing:
+        command: pnpm nx run marketing:serve --excludeTaskDependencies --host=0.0.0.0
+        ports: ['4300']
+    env_file: [.env]
