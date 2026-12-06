@@ -25,3 +25,4 @@ overrides:
   're2js@>=2.2.0 <2.8.7': ^2.8.7
   'proxy-addr@<2.0.8': ^2.0.8
   'body-parser@>=2.0.0 <2.4.0': ^2.4.0
+  'websocket-driver@<0.8.3': ^0.8.3
