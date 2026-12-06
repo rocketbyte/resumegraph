@@ -2095,7 +2095,14 @@ search** (Applications · Calendar), above Workspace.
 | 163 | `subscription-refund-reverts`     | modifies `payments`                                                                                              | 🔨     |
 | 164 | `free-forever-coupons`            | `coupons`                                                                                                        | 🔨     |
 | 166 | `editor-style-panel`              | modifies `template-editing`                                                                                      | 🔨     |
+| 167 | `resume-photo`                    | modifies `template-editing`, `resume-sharing`                                                                    | 🔨     |
 
+- `resume-photo`: the candidate **adds a photo** in any template's portrait slot (press or drop;
+  × removes). resumekit prepares it in the browser (centred square, upright, ≤ 512 px, WebP,
+  **EXIF dropped**) and it is stored **inline in the presentation** as a `data:` URL; the API
+  refuses anything else (no URL the PDF renderer would fetch). **Shares leave it out unless the
+  owner ticks Photo.** **Zero LLM spend; PII: the photo, deleted with the resume, the share and the
+  account.**
 - `free-forever-coupons`: the operator makes **one-use coupons from the terminal**
   (`api:create-coupons`, no route makes one, stored only as a hash). The checkout field becomes
   **Referral or coupon code**. A coupon gives that one account **Pro, complimentary, forever** (the

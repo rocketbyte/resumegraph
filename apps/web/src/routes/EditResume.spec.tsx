@@ -449,6 +449,33 @@ describe('the editor route', () => {
     expect(saved[1]?.edits).toEqual(saved[0]?.edits);
   });
 
+  it('stores a photo chosen in the portrait slot inline, and stores its removal', async () => {
+    const { saved } = renderRoute({
+      result: RESUME,
+      presentation: {
+        template_id: 'portrait',
+        edits: [],
+        updated_at: '2026-07-31T00:00:00Z',
+      },
+    });
+    const pick = await screen.findByLabelText('Add a photo', {
+      selector: 'input',
+    });
+
+    fireEvent.change(pick, {
+      target: { files: [new File(['jpeg'], 'me.jpg', { type: 'image/jpeg' })] },
+    });
+
+    await waitForSaves(saved, 1);
+    // Held in the document itself: nothing is uploaded anywhere.
+    expect(saved[0]?.photo).toMatch(/^data:image\/jpeg;base64,/);
+
+    click(await screen.findByRole('button', { name: 'Remove photo' }));
+
+    await waitForSaves(saved, 2);
+    expect(saved[1]?.photo).toBeUndefined();
+  });
+
   it('offers a retry when the write fails, and keeps the edits', async () => {
     /*
      * The one state where saving becomes a control again. Autosave stops after

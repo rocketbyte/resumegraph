@@ -50,6 +50,9 @@ export interface DocumentWorkbenchProps {
   /** The language the document prints in, and how to change it. */
   language?: Locale;
   onLanguageChange?: (language: Locale) => void;
+  /** The resume's photo, and how the candidate changes it (`resume-photo`). */
+  photo?: string;
+  onPhotoChange?: (photo: string | null) => void;
 
   /**
    * The screen's framing of its own document — what it IS, which differs
@@ -112,6 +115,8 @@ export function DocumentWorkbench({
   onSpaceChange,
   language,
   onLanguageChange,
+  photo,
+  onPhotoChange,
   hint,
   actions,
   library,
@@ -166,6 +171,8 @@ export function DocumentWorkbench({
             sectionSpacing={sectionSpacing}
             onSpaceChange={onSpaceChange}
             language={language}
+            photo={photo}
+            onPhotoChange={onPhotoChange}
             library={library}
           />
           {onStructuralChange && (

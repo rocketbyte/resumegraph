@@ -39,6 +39,7 @@ const presentation = {
     { kind: 'set', path: 'contact.phone', value: '+44 7700 900000' },
     { kind: 'hide', section: 'experience', base: 1 },
   ],
+  photo: 'data:image/webp;base64,UklGRhIAAABXRUJQ',
   updated_at: '2026-10-26T00:00:00Z',
 } as ResumePresentation;
 
@@ -54,10 +55,16 @@ describe('publicCopy', () => {
     expect(copy).not.toContain('Hidden Corp');
   });
 
-  it('leaves out email, phone and location by default, and keeps the links', () => {
+  it('leaves out email, phone, location and the photo by default, and keeps the links', () => {
     const copy = publicCopy(written, presentation, DEFAULT_SHARE_VISIBILITY);
     const all = text(copy);
-    for (const withheld of ['ada@example.com', '7946', '900000', 'London']) {
+    for (const withheld of [
+      'ada@example.com',
+      '7946',
+      '900000',
+      'London',
+      'data:image',
+    ]) {
       expect(all).not.toContain(withheld);
     }
     expect(copy.resume.links).toEqual(written.resume_object.links);
@@ -69,11 +76,13 @@ describe('publicCopy', () => {
       phone: true,
       location: false,
       links: false,
+      photo: true,
     });
     expect(copy.resume.contact).toEqual({
       email: 'ada@example.com',
       phone: '+44 7700 900000',
     });
     expect(copy.resume.links).toEqual([]);
+    expect(copy.presentation?.photo).toBe(presentation.photo);
   });
 });
