@@ -1,0 +1,134 @@
+name: Browser extension release
+
+# The Chrome extension (#141), packaged for the Chrome Web Store and — when the
+# store is connected — uploaded and submitted for review, from the repository's
+# production variables. Run it from Actions → "Browser extension release".
+#
+# One-time setup (see apps/extension/README.md → Release):
+#   - the item exists in the Chrome Web Store dashboard (the API cannot create
+#     one): upload the first zip from this workflow's artifact by hand;
+#   - variables CWS_PUBLISHER_ID and CWS_ITEM_ID;
+#   - the service account in secrets.FIREBASE_SERVICE_ACCOUNT added in the
+#     dashboard under Account → Service accounts.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload to the Chrome Web Store and submit for review
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extension-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Package (and publish) the extension
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+
+      # The production values, as the one file the package script builds from.
+      - name: Production configuration
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_EXTENSION_APP_URL: ${{ vars.VITE_EXTENSION_APP_URL || 'https://app.resumegraph.io' }}
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+        run: |
+          {
+            echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}"
+            echo "VITE_EXTENSION_APP_URL=${VITE_EXTENSION_APP_URL}"
+            echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
+            echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"
+            echo "VITE_FIREBASE_PROJECT_ID=${VITE_FIREBASE_PROJECT_ID}"
+            echo "VITE_FIREBASE_APP_ID=${VITE_FIREBASE_APP_ID}"
+          } > "${RUNNER_TEMP}/extension.env"
+
+      # Builds, refuses a local or emulator build, and zips.
+      - name: Package
+        run: pnpm nx run extension:package --env-file="${RUNNER_TEMP}/extension.env"
+
+      - name: Keep the package
+        uses: actions/upload-artifact@v4
+        with:
+          name: resume-graph-extension
+          path: apps/extension/release/*.zip
+          if-no-files-found: error
+
+      - name: Check the store connection
+        if: inputs.publish
+        env:
+          PUBLISHER: ${{ vars.CWS_PUBLISHER_ID }}
+          ITEM: ${{ vars.CWS_ITEM_ID }}
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          missing=""
+          [ -n "$PUBLISHER" ] || missing="$missing CWS_PUBLISHER_ID"
+          [ -n "$ITEM" ] || missing="$missing CWS_ITEM_ID"
+          [ -n "$KEY" ] || missing="$missing FIREBASE_SERVICE_ACCOUNT"
+          if [ -n "$missing" ]; then
+            echo "::error::Not connected to the Chrome Web Store:$missing. The zip is in this run's artifacts."
+            exit 1
+          fi
+          printf '%s' "$KEY" > "${RUNNER_TEMP}/gcp-key.json"
+
+      - uses: google-github-actions/setup-gcloud@v3
+        if: inputs.publish
+
+      # Chrome Web Store API V2, as the service account (no personal login).
+      - name: Upload and submit for review
+        if: inputs.publish
+        env:
+          PUBLISHER: ${{ vars.CWS_PUBLISHER_ID }}
+          ITEM: ${{ vars.CWS_ITEM_ID }}
+        run: |
+          set -euo pipefail
+          gcloud auth activate-service-account --key-file="${RUNNER_TEMP}/gcp-key.json"
+          TOKEN=$(gcloud auth print-access-token --scopes=https://www.googleapis.com/auth/chromewebstore)
+          ZIP=$(ls apps/extension/release/*.zip)
+          API=https://chromewebstore.googleapis.com
+          ITEM_PATH="publishers/${PUBLISHER}/items/${ITEM}"
+
+          echo "Uploading ${ZIP}…"
+          curl -fsS -X POST "${API}/upload/v2/${ITEM_PATH}:upload" \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "Content-Type: application/zip" \
+            --data-binary "@${ZIP}" | tee upload.json
+          echo
+
+          # Large packages are processed asynchronously; wait for the result.
+          for _ in $(seq 1 30); do
+            STATE=$(node -e "const r=require('./upload.json'); console.log(r.uploadState || r.lastAsyncUploadState || '')")
+            [ "$STATE" = "IN_PROGRESS" ] || break
+            sleep 10
+            curl -fsS "${API}/v2/${ITEM_PATH}:fetchStatus" \
+              -H "Authorization: Bearer ${TOKEN}" > upload.json
+          done
+          if [ "$STATE" = "FAILED" ]; then
+            echo "::error::The Chrome Web Store refused the package. See the response above."
+            exit 1
+          fi
+
+          echo "Submitting for review…"
+          curl -fsS -X POST "${API}/v2/${ITEM_PATH}:publish" \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{}'
+          echo
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/gcp-key.json"

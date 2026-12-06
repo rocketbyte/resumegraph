@@ -18,6 +18,13 @@
         "dependsOn": [
           "^build"
         ]
+      },
+      "package": {
+        "command": "node apps/extension/tools/package.mjs",
+        "dependsOn": [
+          "^build"
+        ],
+        "cache": false
       }
     }
   },
