@@ -131,34 +131,6 @@ export interface TemplateEditorProps {
   onSpaceChange?: (target: SpaceTarget, space: SectionSpaceId) => void;
 }
 
-/**
- * Reports which field is selected, by its DOMAIN PATH rather than its Craft node
- * id — so the toolbar, the overlay and the stored formats all speak the same
- * language and nothing outside this file needs to know node ids exist.
- */
-function SelectionReporter({
-  onSelectionChange,
-}: Pick<TemplateEditorProps, 'onSelectionChange'>) {
-  /*
-   * The selection IS a path now. It used to be a node id that this component
-   * translated back into one by looking inside the node's props — the
-   * indirection `retire-craftjs` removed, since the path was always what every
-   * caller wanted.
-   */
-  const registry = useFieldRegistry();
-  const path = useSyncExternalStore(
-    registry?.selection.subscribe ?? noSubscribe,
-    () => registry?.selection.get() ?? null,
-    () => null,
-  );
-
-  useEffect(() => {
-    onSelectionChange(path);
-  }, [path, onSelectionChange]);
-
-  return null;
-}
-
 /** For a store that is not there — the read-only document mounts none. */
 const noSubscribe = () => () => undefined;
 
@@ -293,7 +265,11 @@ function DocumentTree({
   const [initial] = useState(presented);
 
   return (
-    <FieldRegistryProvider enabled>
+    /*
+     * The selection is reported by its DOMAIN PATH, the language the toolbar,
+     * the overlay and the stored formats share.
+     */
+    <FieldRegistryProvider enabled onSelectionChange={onSelectionChange}>
       {/*
        * Inside the registry, because it reads the live field values — and only
        * here, which is what keeps the marking out of the read-only preview and
@@ -308,7 +284,6 @@ function DocumentTree({
         onEditsChange={onEditsChange}
         structural={structural}
       />
-      <SelectionReporter onSelectionChange={onSelectionChange} />
       <ClearSelectionOnPrint />
     </FieldRegistryProvider>
   );
