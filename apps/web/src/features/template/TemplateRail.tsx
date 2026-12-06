@@ -7,6 +7,7 @@ import {
 } from '@resumegraph/core';
 import { createTemplateClient, type TemplateClient } from '../../api.js';
 import { TEMPLATE_THUMBS } from './thumbnails.js';
+import { PREVIEW_SIZE, TEMPLATE_PREVIEWS } from './previews.js';
 import { templateAtsLine, templateDescription } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
 import { IconCheck } from '@tabler/icons-react';
@@ -195,6 +196,7 @@ export function TemplateRail({
       <ul className="grid grid-cols-[1fr_1fr] gap-(--space-2) list-none p-0 m-0">
         {offered.map((template) => {
           const Thumb = TEMPLATE_THUMBS[template.id];
+          const preview = TEMPLATE_PREVIEWS[template.id];
           return (
             <li
               key={template.id}
@@ -202,14 +204,28 @@ export function TemplateRail({
             >
               <button
                 type="button"
-                className="relative flex flex-col items-stretch gap-[0.25rem] w-full text-inherit bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-md,_0.5rem)] cursor-pointer [transition:border-color_120ms_ease,_transform_120ms_ease] p-[0.25rem] hover:border-(--color-border-hover) hover:[transform:translateY(-1px)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[2px] aria-pressed:border-(--color-accent) aria-pressed:shadow-[0_0_0_1px_var(--color-accent)]"
+                className="relative flex flex-col items-stretch gap-[0.375rem] w-full text-inherit bg-(--color-surface-2) border border-transparent rounded-[var(--radius-md,_0.5rem)] cursor-pointer [transition:border-color_120ms_ease,_transform_120ms_ease,_background_120ms_ease] p-[0.375rem] hover:bg-(--color-surface) hover:border-(--color-border) hover:[transform:translateY(-1px)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[2px] aria-pressed:border-(--color-accent) aria-pressed:shadow-[0_0_0_1px_var(--color-accent)]"
                 aria-pressed={template.id === selected}
                 onClick={() => onSelect(template.id)}
               >
-                {/* The template's own shape, drawn by the template. Presentation
-                    only — the card is named by the template's name. */}
-                <span className="block border border-(--color-border) rounded-[2px] overflow-hidden">
-                  <Thumb />
+                {/* The template itself: its first page, rendered with a sample
+                    resume and photographed (`previews.ts`), at the page's own
+                    shape. The drawn miniature stands in only where no picture
+                    exists. Presentation only — the card is named by its name. */}
+                <span className="block aspect-[8.5/11] overflow-hidden rounded-[4px] bg-white shadow-[0_0_0_1px_var(--color-border),_0_2px_6px_-3px_oklch(0.3_0.02_260_/_0.35)]">
+                  {preview ? (
+                    <img
+                      src={preview}
+                      alt=""
+                      width={PREVIEW_SIZE.width}
+                      height={PREVIEW_SIZE.height}
+                      loading="lazy"
+                      decoding="async"
+                      className="block h-full w-full object-cover object-top"
+                    />
+                  ) : (
+                    <Thumb />
+                  )}
                 </span>
 
                 <span className="text-[length:0.6875rem] font-semibold leading-[1.2] text-(--color-text) text-center">

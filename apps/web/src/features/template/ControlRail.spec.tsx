@@ -170,7 +170,7 @@ describe('the document controls', () => {
     expect(styles.at(-1)).toMatchObject({ tracking: 'wide' });
 
     const headingCase = within(section('Typography')).getByRole('group', {
-      name: 'Case',
+      name: 'Heading case',
     });
     fireEvent.click(
       within(headingCase).getByRole('button', { name: 'Default' }),

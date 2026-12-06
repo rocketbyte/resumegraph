@@ -10,8 +10,6 @@ import {
   SCALE_MAX,
   SCALE_MIN,
   SCALE_STEP,
-  THEMES,
-  applyTheme,
   normalizeRoleSize,
   normalizeScale,
   type DensityId,
@@ -23,7 +21,6 @@ import {
   type LetterSpacingId,
   type LineHeightId,
   type Locale,
-  type ThemeId,
 } from '@resumegraph/core';
 import {
   IconChevronDown,
@@ -33,10 +30,11 @@ import {
 } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { ALIGNMENTS, AlignIcon } from '../controls.js';
-import { densityName, themeText } from '../../../i18n/core-text.js';
+import { densityName } from '../../../i18n/core-text.js';
 import { LOCALE_NAMES, locales, m } from '../../../i18n/index.js';
 import { ColorSelect } from './ColorSelect.js';
 import { FontPicker } from './FontPicker.js';
+import { ThemePicker } from './ThemePicker.js';
 
 /**
  * The Style tab: the selected line's tools pinned on top, then the document's
@@ -64,7 +62,7 @@ export function StylePanel({
   onFieldChange: (patch: Partial<Omit<FieldFormat, 'path'>>) => void;
 }) {
   const [open, setOpen] = useState<ReadonlySet<SectionId>>(
-    () => new Set(['theme', 'typography']),
+    () => new Set(['typography']),
   );
   const toggle = (id: SectionId) =>
     setOpen((current) => {
@@ -94,29 +92,9 @@ export function StylePanel({
   return (
     <div className="flex flex-col gap-(--space-3)">
       <LineCard selected={selected} onFieldChange={onFieldChange} />
+      <ThemePicker style={style} onStyleChange={onStyleChange} />
 
       <div className="flex flex-col">
-        <Section
-          id="theme"
-          title={m.rail_theme()}
-          open={open.has('theme')}
-          onToggle={toggle}
-        >
-          <div
-            className="grid grid-cols-2 gap-[6px]"
-            role="group"
-            aria-label={m.rail_theme()}
-          >
-            {(Object.keys(THEMES) as ThemeId[]).map((id) => (
-              <ThemeCard
-                key={id}
-                id={id}
-                onApply={() => onStyleChange(applyTheme(style, id))}
-              />
-            ))}
-          </div>
-        </Section>
-
         <Section
           id="typography"
           title={m.rail_typography()}
@@ -128,64 +106,74 @@ export function StylePanel({
           open={open.has('typography')}
           onToggle={toggle}
         >
-          <Field label={m.rail_body_font()}>
-            <FontPicker
-              label={m.rail_body_font()}
-              value={style.font}
-              onChange={(font) => font && onStyleChange({ ...style, font })}
-            />
-          </Field>
-          <Field label={m.rail_heading_font()}>
-            <FontPicker
-              label={m.rail_heading_font()}
-              value={style.headingFont}
-              sameLabel={m.rail_heading_font_same()}
-              onChange={(font) => set('headingFont', font)}
-            />
-          </Field>
-          <Field label={m.rail_case()}>
-            <Segmented<HeadingCaseId>
-              label={m.rail_case()}
-              value={style.headingCase}
-              defaultLabel={m.rail_default()}
-              choices={[
-                {
-                  id: 'normal',
-                  name: m.rail_heading_case_normal(),
-                  face: 'Aa',
-                },
-                { id: 'upper', name: m.rail_heading_case_upper(), face: 'AA' },
-                {
-                  id: 'smallcaps',
-                  name: m.rail_heading_case_smallcaps(),
-                  face: (
-                    <span className="[font-variant-caps:small-caps]">Aa</span>
-                  ),
-                },
-              ]}
-              onChange={(v) => set('headingCase', v)}
-            />
-          </Field>
-          <Field label={m.rail_weight()}>
-            <Segmented<HeadingWeightId>
-              label={m.rail_weight()}
-              value={style.headingWeight}
-              defaultLabel={m.rail_default()}
-              choices={[
-                {
-                  id: 'regular',
-                  name: m.rail_heading_weight_regular(),
-                  face: <span className="font-normal">{m.rail_regular()}</span>,
-                },
-                {
-                  id: 'bold',
-                  name: m.rail_heading_weight_bold(),
-                  face: <span className="font-bold">{m.rail_bold()}</span>,
-                },
-              ]}
-              onChange={(v) => set('headingWeight', v)}
-            />
-          </Field>
+          <Group title={m.rail_group_body()}>
+            <Field label={m.rail_font()}>
+              <FontPicker
+                label={m.rail_body_font()}
+                value={style.font}
+                onChange={(font) => font && onStyleChange({ ...style, font })}
+              />
+            </Field>
+          </Group>
+          <Group title={m.rail_group_headings()}>
+            <Field label={m.rail_font()}>
+              <FontPicker
+                label={m.rail_heading_font()}
+                value={style.headingFont}
+                sameLabel={m.rail_heading_font_same()}
+                onChange={(font) => set('headingFont', font)}
+              />
+            </Field>
+            <Field label={m.rail_case()}>
+              <Segmented<HeadingCaseId>
+                label={m.rail_heading_case()}
+                value={style.headingCase}
+                defaultLabel={m.rail_default()}
+                choices={[
+                  {
+                    id: 'normal',
+                    name: m.rail_heading_case_normal(),
+                    face: 'Aa',
+                  },
+                  {
+                    id: 'upper',
+                    name: m.rail_heading_case_upper(),
+                    face: 'AA',
+                  },
+                  {
+                    id: 'smallcaps',
+                    name: m.rail_heading_case_smallcaps(),
+                    face: (
+                      <span className="[font-variant-caps:small-caps]">Aa</span>
+                    ),
+                  },
+                ]}
+                onChange={(v) => set('headingCase', v)}
+              />
+            </Field>
+            <Field label={m.rail_weight()}>
+              <Segmented<HeadingWeightId>
+                label={m.rail_heading_weight()}
+                value={style.headingWeight}
+                defaultLabel={m.rail_default()}
+                choices={[
+                  {
+                    id: 'regular',
+                    name: m.rail_heading_weight_regular(),
+                    face: (
+                      <span className="font-normal">{m.rail_regular()}</span>
+                    ),
+                  },
+                  {
+                    id: 'bold',
+                    name: m.rail_heading_weight_bold(),
+                    face: <span className="font-bold">{m.rail_bold()}</span>,
+                  },
+                ]}
+                onChange={(v) => set('headingWeight', v)}
+              />
+            </Field>
+          </Group>
         </Section>
 
         <Section
@@ -429,6 +417,22 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/**
+ * A labelled cluster inside a section — "Body", "Headings" — so a control
+ * says which part of the document it changes without repeating it in every
+ * label.
+ */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-(--space-3) border-t border-(--color-border) pt-(--space-3) first:border-t-0 first:pt-0">
+      <span className="text-[length:0.6875rem] font-semibold uppercase tracking-[0.08em] text-(--color-text-subtle)">
+        {title}
+      </span>
+      {children}
+    </div>
+  );
+}
+
 /** A control beside its label, for the short ones. */
 function InlineField({
   label,
@@ -579,45 +583,6 @@ function Stepper({
         </button>
       </div>
     </div>
-  );
-}
-
-/**
- * A theme as a card: its typeface drawn in itself, its two colours, its name.
- * A theme is a starting point, not a mode: applying one writes values and
- * nothing records it, so no card stays "on".
- */
-function ThemeCard({ id, onApply }: { id: ThemeId; onApply: () => void }) {
-  const theme = THEMES[id].style;
-  const text = themeText(id);
-  const heading = 'headingFont' in theme ? theme.headingFont : theme.font;
-  return (
-    <button
-      type="button"
-      aria-label={`${text.name} — ${text.description}`}
-      title={text.description}
-      className="flex flex-col gap-[6px] rounded-[var(--radius-md,_0.5rem)] border border-(--color-border) bg-(--color-surface) px-(--space-3) py-(--space-2) text-left cursor-pointer [transition:border-color_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] hover:border-(--color-accent) hover:shadow-[0_4px_12px_-6px_oklch(0.4_0.03_60_/_0.35)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] motion-reduce:[transition:none]"
-      onClick={onApply}
-    >
-      <span className="flex items-center justify-between gap-2" aria-hidden>
-        <span
-          className="text-[length:1.25rem] leading-none"
-          style={{
-            fontFamily: DOCUMENT_FONTS[heading].stack,
-            color: INK_COLORS[theme.accent].hex,
-          }}
-        >
-          Aa
-        </span>
-        <span className="flex gap-[3px]">
-          <Dot hex={INK_COLORS[theme.ink].hex} />
-          <Dot hex={INK_COLORS[theme.accent].hex} />
-        </span>
-      </span>
-      <span className="truncate text-[length:0.8125rem] font-semibold text-(--color-text)">
-        {text.name}
-      </span>
-    </button>
   );
 }
 
