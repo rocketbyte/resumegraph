@@ -131,11 +131,10 @@ export function SharePage({
             />
           )}
           {state.state === 'ready' && (
-            /* Paper: white in both themes, sized like the preview's page. */
-            <div
-              ref={paper}
-              className="w-[min(100%,8.5in)] overflow-hidden rounded-(--radius-xl) bg-white shadow-[0_2px_4px_oklch(0.4_0.03_60/0.05),0_26px_60px_-30px_oklch(0.4_0.03_60/0.35)] print:rounded-none print:shadow-none"
-            >
+            /* Sized like the preview's page. No paper of its own: the
+               document draws its sheets, and a card behind them showed
+               through the gap between pages. */
+            <div ref={paper} className="w-[min(100%,8.5in)]">
               <TemplateDocument
                 resume={state.view.resume}
                 presentation={state.view.presentation}

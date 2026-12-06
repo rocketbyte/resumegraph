@@ -130,7 +130,7 @@ export function TemplateStep({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={SETTLE}
-            className="mx-auto max-w-3xl shadow-[0_24px_60px_-36px_rgb(15_23_42/0.4)]"
+            className="mx-auto max-w-3xl"
           >
             {/* A template's code loads on first use; its page waits here,
                 not by suspending the whole wizard. */}

@@ -284,12 +284,12 @@ export function SavedResume({
         aria-busy={translation.switching !== null}
       >
         {/*
-         * The document's own settings, on a bar attached to the page — apart
+         * The document's own settings, on a bar just above the page — apart
          * from the header's actions on it. The language is a property of the
          * resume, and reads that way here.
          */}
         <div className="flex w-[min(100%,8.5in)] flex-col">
-          <div className="flex items-center gap-(--space-2) rounded-t-(--radius-xl) bg-(--color-surface) px-[12px] py-[8px] shadow-[inset_0_0_0_1px_var(--color-border)] print:hidden">
+          <div className="flex items-center gap-(--space-2) rounded-(--radius-xl) bg-(--color-surface) px-[12px] py-[8px] shadow-[inset_0_0_0_1px_var(--color-border)] print:hidden">
             <span
               className="text-[12.5px] font-medium text-(--color-text-muted)"
               id="preview-language"
@@ -310,8 +310,9 @@ export function SavedResume({
           </div>
           <div
             className={cn(
-              /* Paper: white in both themes, attached to the bar above it. */
-              'rounded-(--radius-xl) rounded-t-none bg-white shadow-[0_2px_4px_oklch(0.4_0.03_60/0.05),0_26px_60px_-30px_oklch(0.4_0.03_60/0.35)] in-data-guest:shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.3_0.02_256/0.06)]',
+              /* No paper of its own: the document draws its sheets, and a white
+                 card behind them showed through the gap between pages. */
+              'pt-(--space-4)',
               translation.switching &&
                 'relative [&>:not([role=status])]:opacity-35 [&>:not([role=status])]:transition-opacity [&>:not([role=status])]:duration-160 [&>:not([role=status])]:ease-(--ease-out)',
             )}
