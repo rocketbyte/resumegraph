@@ -20,8 +20,9 @@
  * its own real path, so it would find the checkout's `zod` and `react`, not this
  * workspace's. Two Reacts break every hook, and TypeScript comparing two copies
  * of zod's types runs out of memory. So linking also points the checkout's
- * copies of the shared packages at this workspace's, and unlinking puts the
- * checkout's own back (recorded in its node_modules). A `pnpm install` in the
+ * copies of the shared packages at this workspace's — its packages' own, and
+ * the peer links its dependencies resolve React through — and unlinking puts
+ * the checkout's own back (recorded in its node_modules). A `pnpm install` in the
  * checkout undoes the sharing: run `pnpm dev:link` again after one.
  */
 import { execFileSync } from 'node:child_process';
@@ -48,6 +49,12 @@ const SHARED = {
   schema: ['zod'],
   react: ['zod', 'react', 'react-dom', '@types/react', '@types/react-dom'],
 };
+/**
+ * What the checkout's own dependencies take as peers: `@dnd-kit` needs the
+ * React the editor renders with, and finds it through a link in the checkout's
+ * store, past the copies above.
+ */
+const PEERS = ['react', 'react-dom'];
 /** Where this workspace's copies are found, in order. */
 const OURS = [
   'apps/web/node_modules',
@@ -105,21 +112,38 @@ function recordOf(dir) {
   return join(dir, 'node_modules', '.resumegraph-link.json');
 }
 
+/**
+ * Every peer link in the checkout's store (`.pnpm/<dep>/node_modules/react`).
+ * Only links: the store's own copy of React is a directory, and stays.
+ */
+function peerLinks(dir) {
+  const store = join(dir, 'node_modules', '.pnpm');
+  if (!existsSync(store)) return [];
+  return readdirSync(store).flatMap((entry) =>
+    PEERS.map((name) => ({
+      name,
+      at: join(store, entry, 'node_modules', name),
+    })).filter(({ at }) => present(at) && lstatSync(at).isSymbolicLink()),
+  );
+}
+
 function shareCopies(dir) {
   const record = recordOf(dir);
   const original = existsSync(record)
     ? JSON.parse(readFileSync(record, 'utf8'))
     : {};
+  const share = (name, at) => {
+    if (!(at in original)) original[at] = present(at) ? readlinkSync(at) : null;
+    rmSync(at, { force: true });
+    mkdirSync(dirname(at), { recursive: true });
+    symlinkSync(ourCopy(name), at);
+  };
   for (const pkg of PACKAGES) {
     for (const name of SHARED[pkg]) {
-      const at = join(dir, 'packages', pkg, 'node_modules', name);
-      if (!(at in original))
-        original[at] = present(at) ? readlinkSync(at) : null;
-      rmSync(at, { force: true });
-      mkdirSync(dirname(at), { recursive: true });
-      symlinkSync(ourCopy(name), at);
+      share(name, join(dir, 'packages', pkg, 'node_modules', name));
     }
   }
+  for (const { name, at } of peerLinks(dir)) share(name, at);
   writeFileSync(record, JSON.stringify(original, null, 2));
 }
 

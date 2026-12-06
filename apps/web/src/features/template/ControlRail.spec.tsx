@@ -125,7 +125,7 @@ describe('the tab follows the selection', () => {
 });
 
 describe('the document controls', () => {
-  it('offers only typefaces from the catalog', () => {
+  it('offers only typefaces from the catalog, and finds one by name', async () => {
     /*
      * Derived from `DOCUMENT_FONTS` rather than listed here. A hardcoded six
      * meant adding a typeface failed this test for being a new typeface, which
@@ -133,12 +133,49 @@ describe('the document controls', () => {
      * catalog and nothing else, whatever the catalog holds. `fonts.spec.ts` is
      * where an entry with no font files behind it is caught.
      */
-    rail();
+    const { styles } = rail();
     openTab('Style');
-    const options = Array.from(
-      within(section('Type')).getByRole('combobox').querySelectorAll('option'),
-    ).map((o) => o.textContent);
-    expect(options).toEqual(Object.values(DOCUMENT_FONTS).map((f) => f.name));
+    fireEvent.click(screen.getByRole('button', { name: /^Body font:/ }));
+    const list = await screen.findByRole('listbox', { name: 'Body font' });
+    const options = within(list)
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    expect(options.sort()).toEqual(
+      Object.values(DOCUMENT_FONTS)
+        .map((f) => f.name)
+        .sort(),
+    );
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search fonts' }), {
+      target: { value: 'garam' },
+    });
+    fireEvent.click(within(list).getByRole('option', { name: 'Garamond' }));
+    expect(styles.at(-1)?.font).toBe('garamond');
+  });
+
+  it('stores a typographic preset only once chosen, and Default removes it', () => {
+    /*
+     * The guarantee behind every preset: a document that chose none is drawn
+     * by its template alone, so returning to Default must leave no key behind
+     * rather than store the template's value as if it were a choice.
+     */
+    const { styles } = rail({ style: { headingCase: 'upper' } });
+    openTab('Style');
+    const letterSpacing = within(section('Spacing')).getByRole('group', {
+      name: 'Letter spacing',
+    });
+    fireEvent.click(
+      within(letterSpacing).getByRole('button', { name: 'Wide' }),
+    );
+    expect(styles.at(-1)).toMatchObject({ tracking: 'wide' });
+
+    const headingCase = within(section('Typography')).getByRole('group', {
+      name: 'Heading case',
+    });
+    fireEvent.click(
+      within(headingCase).getByRole('button', { name: 'Default' }),
+    );
+    expect(styles.at(-1)).not.toHaveProperty('headingCase');
   });
 
   it('steps the scale without ever leaving the bounds', () => {
@@ -150,7 +187,7 @@ describe('the document controls', () => {
 });
 
 describe('the whole-document controls', () => {
-  it('applies a theme as concrete values, keeping the size scale', () => {
+  it('applies a theme as concrete values, keeping the size scale', async () => {
     /*
      * A theme is a starting point, not a mode: it writes values and stores no
      * theme id, so a saved document's appearance never depends on a definition
@@ -160,7 +197,8 @@ describe('the whole-document controls', () => {
      */
     const { styles } = rail({ style: { scale: 1.15 } });
     openTab('Style');
-    fireEvent.click(screen.getByRole('button', { name: /Modern/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Theme:/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /Modern/ }));
 
     const next = styles.at(-1);
     expect(next).toMatchObject(THEMES.modern.style);

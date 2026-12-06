@@ -176,8 +176,10 @@ describe('AppShell', () => {
     expect(await screen.findByRole('link', { name: 'Resumes' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Career profile' })).toBeTruthy();
     /* The action floats in the corner of the workspace, not in the list. */
+    /* It shows once the redirect from "/" lands, which React Router commits
+       as a transition. */
     expect(
-      screen.getByRole('link', { name: 'Tailor a resume to a job' }),
+      await screen.findByRole('link', { name: 'Tailor a resume to a job' }),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: /Cover letters/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Account menu' })).toBeTruthy();

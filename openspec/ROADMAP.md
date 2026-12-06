@@ -2094,6 +2094,7 @@ search** (Applications · Calendar), above Workspace.
 | 162 | `payment-events-hardening`        | modifies `payments`                                                                                              | 🔨     |
 | 163 | `subscription-refund-reverts`     | modifies `payments`                                                                                              | 🔨     |
 | 164 | `free-forever-coupons`            | `coupons`                                                                                                        | 🔨     |
+| 166 | `editor-style-panel`              | modifies `template-editing`                                                                                      | 🔨     |
 
 - `free-forever-coupons`: the operator makes **one-use coupons from the terminal**
   (`api:create-coupons`, no route makes one, stored only as a hash). The checkout field becomes

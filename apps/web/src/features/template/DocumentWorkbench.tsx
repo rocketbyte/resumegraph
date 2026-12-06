@@ -12,6 +12,7 @@ import type {
   TemplateId,
 } from '@resumegraph/core';
 import type { SpaceTarget } from '@resumekit/react';
+import { AddSection } from './AddSection.js';
 import { ControlRail } from './ControlRail.js';
 import { TemplateEditor } from './TemplateEditor.js';
 import type { TemplateClient } from '../../api.js';
@@ -33,7 +34,7 @@ export interface DocumentWorkbenchProps {
   base: ResumeObject;
   presented: ResumeObject;
   onEditsChange: (edits: ResumeEdits) => void;
-  /** The document's structural operations, and how the rail adds to them. */
+  /** The document's structural operations, and how the document adds to them. */
   structural?: ResumeEdits;
   onStructuralChange?: (structural: ResumeEdits) => void;
 
@@ -167,11 +168,17 @@ export function DocumentWorkbench({
             language={language}
             library={library}
           />
+          {onStructuralChange && (
+            <AddSection
+              structural={structural ?? []}
+              onStructuralChange={onStructuralChange}
+              outOfOrder={outOfOrder}
+            />
+          )}
         </div>
       </div>
 
       <ControlRail
-        outOfOrder={outOfOrder}
         templateId={templateId}
         onChooseTemplate={onChooseTemplate}
         templateClient={templateClient}
@@ -181,8 +188,6 @@ export function DocumentWorkbench({
         onLanguageChange={onLanguageChange}
         selectedFormat={selectedFormat}
         onFieldChange={onFieldChange}
-        structural={structural}
-        onStructuralChange={onStructuralChange}
         note={hint}
         actions={actions}
       />

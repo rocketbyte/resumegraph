@@ -258,9 +258,10 @@ describe('the way into a new document, at the head of the library', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: /blank resume/i }),
     );
-    expect(await screen.findByTestId('where')).toHaveProperty(
-      'textContent',
-      '/resumes/blank-1/editor',
+    await waitFor(() =>
+      expect(screen.getByTestId('where').textContent).toBe(
+        '/resumes/blank-1/editor',
+      ),
     );
   });
 });
