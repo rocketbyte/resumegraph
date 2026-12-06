@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { RunSummary } from '@resumegraph/core';
 import { DocumentCard } from './DocumentCard.js';
@@ -11,23 +18,70 @@ const run = (over: Partial<RunSummary> = {}): RunSummary => ({
   ...over,
 });
 
-const cardPreview = (summary: RunSummary) => {
-  const { container } = render(
-    <MemoryRouter>
-      <DocumentCard run={summary} />
-    </MemoryRouter>,
-  );
-  return container.querySelector('[data-slot=card-preview]');
-};
-
 describe('DocumentCard', () => {
-  it('shows no resume text — the miniature is drawn from the id alone', () => {
-    const preview = cardPreview(run({ template_id: 'meridian' }));
+  /*
+   * The card shows the resume itself (`library-real-thumbnails`), and fetches
+   * it only once the card is on screen: a library of fifty resumes must not
+   * read fifty documents to draw the handful in view.
+   */
+  it('draws its own resume, fetched only once the card is on screen', async () => {
+    let reveal = () => undefined as void;
+    let observed = false;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: IntersectionObserverCallback) {
+          reveal = () =>
+            cb(
+              [{ isIntersecting: true } as IntersectionObserverEntry],
+              this as unknown as IntersectionObserver,
+            );
+        }
+        observe() {
+          observed = true;
+        }
+        disconnect() {
+          observed = false;
+        }
+      },
+    );
+    const getRun = vi.fn(async () => ({
+      run_id: 'run-1',
+      status: 'done',
+      result: {
+        resume_object: {
+          name: 'Ada Lovelace',
+          contact: {},
+          links: [],
+          summary: 'Engineer.',
+          skills: [],
+          experience: [],
+          education: [],
+          certifications: [],
+        },
+        changes: [],
+        answer_placements: [],
+        still_missing: [],
+      },
+    }));
+    const { container } = render(
+      <MemoryRouter>
+        <DocumentCard run={run()} reader={{ getRun } as never} />
+      </MemoryRouter>,
+    );
+    const preview = () =>
+      container.querySelector('[data-slot=card-preview]') as HTMLElement;
+    // The thumbnail arrives lazily; once it watches the card, it waits.
+    await waitFor(() => expect(observed).toBe(true));
+    expect(getRun).not.toHaveBeenCalled();
 
-    // The miniatures are boxes: no text node at all. Anything here would have
-    // come from the run, and a listing that renders a candidate's words is the
-    // disclosure this design exists to avoid.
-    expect(preview?.textContent?.trim()).toBe('');
+    act(() => reveal());
+
+    await waitFor(() =>
+      expect(preview().textContent).toContain('Ada Lovelace'),
+    );
+    expect(getRun).toHaveBeenCalledWith('run-1');
+    vi.unstubAllGlobals();
   });
 });
 
