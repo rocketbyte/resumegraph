@@ -187,7 +187,7 @@ describe('the document controls', () => {
 });
 
 describe('the whole-document controls', () => {
-  it('applies a theme as concrete values, keeping the size scale', () => {
+  it('applies a theme as concrete values, keeping the size scale', async () => {
     /*
      * A theme is a starting point, not a mode: it writes values and stores no
      * theme id, so a saved document's appearance never depends on a definition
@@ -197,7 +197,8 @@ describe('the whole-document controls', () => {
      */
     const { styles } = rail({ style: { scale: 1.15 } });
     openTab('Style');
-    fireEvent.click(screen.getByRole('button', { name: /Modern/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Theme:/ }));
+    fireEvent.click(await screen.findByRole('option', { name: /Modern/ }));
 
     const next = styles.at(-1);
     expect(next).toMatchObject(THEMES.modern.style);
