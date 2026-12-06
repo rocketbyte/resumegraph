@@ -13,7 +13,11 @@ and a candidate still reads titles to tell them apart. The card should show the 
   template drawing it shows today.
 - **The listing stays summary-only.** The card fetches its one resume through the endpoint the
   editor already uses, only once the card is on screen, and draws it in the candidate's own
-  browser. Nothing is rasterized or stored, and no endpoint changes.
+  browser. Nothing is rasterized or stored.
+- **Requests only when needed.** The listing carries each resume's `updated_at`; a card reads its
+  resume again only when that changed, keeps it in memory for the tab, shares one request between
+  readers, reads at most three at a time, and reads nothing when the browser is saving data. The
+  card shows the top of the page, the part that tells resumes apart.
 - The drawing is decoration: hidden from assistive technology, unfocusable and unclickable; the
   card's title link still opens the resume.
 
@@ -36,6 +40,8 @@ None.
 ## Impact
 
 - `apps/web`: `DocumentCard` and a lazily loaded `ResumeThumbnail` (resumekit's template, read only).
-- No API, store or model change. No metering: drawing makes no model call.
+- `libs/core`: `RunSummary.updated_at` (optional). `apps/api`: both run stores list it, Firestore
+  reading it beside the stored summary (`select('summary', 'updated_at')`) so an autosave costs no
+  extra write. No new endpoint, no model call, no metering.
 - **PII:** none new. The owner's browser fetches the owner's own resume, as opening it does; the
   listing response is unchanged and nothing derived from the document is stored or logged.

@@ -12,6 +12,7 @@ import {
 } from '@resumekit/react';
 import '@resumekit/react/document.css';
 import { createResumeClient, type ResumeClient } from '../../api.js';
+import { savingData, thumbnailRun } from './thumbnailCache.js';
 
 /**
  * A library card's picture of the resume itself (`library-real-thumbnails`):
@@ -20,9 +21,10 @@ import { createResumeClient, type ResumeClient } from '../../api.js';
  *
  * The listing carries no resume text, and still does not. The card fetches
  * its one resume — through the read the editor already makes — only once it is
- * on screen, so a library of fifty resumes fetches the handful in view, and
- * the document is drawn here in the owner's browser: nothing is rasterized,
- * stored or sent anywhere.
+ * on screen, so a library of fifty resumes fetches the handful in view; once
+ * per version of it (`thumbnailCache.ts`); and not at all
+ * when the browser is saving data. The document is drawn here in the owner's
+ * browser: nothing is rasterized, stored or sent anywhere.
  *
  * Decoration: `aria-hidden` and `inert`, so the resume is neither announced
  * nor reachable inside a card whose title link already opens it. Renders
@@ -34,9 +36,12 @@ import { createResumeClient, type ResumeClient } from '../../api.js';
  */
 export default function ResumeThumbnail({
   runId,
+  version,
   client,
 }: {
   runId: string;
+  /** The listing's `updated_at`: a new one reads the resume again. */
+  version?: string;
   client?: Pick<ResumeClient, 'getRun'>;
 }) {
   const api = useMemo(() => client ?? createResumeClient(), [client]);
@@ -46,7 +51,8 @@ export default function ResumeThumbnail({
 
   useEffect(() => {
     const el = box.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (!el || typeof IntersectionObserver === 'undefined' || savingData())
+      return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -64,14 +70,13 @@ export default function ResumeThumbnail({
   useEffect(() => {
     if (!visible) return;
     let alive = true;
-    api
-      .getRun(runId)
+    thumbnailRun(runId, version, (id) => api.getRun(id))
       .then((view) => alive && setRun(view))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [visible, runId, api]);
+  }, [visible, runId, version, api]);
 
   return (
     <div ref={box} className="absolute inset-0" aria-hidden="true" inert>

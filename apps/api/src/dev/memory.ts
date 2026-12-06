@@ -8,7 +8,7 @@ import {
   type Page,
   currentPeriod,
   rollUsage,
-  toRunSummary,
+  listedSummary,
   type CareerProfile,
   type CareerProfileStore,
   type CareerProfileWrite,
@@ -127,7 +127,7 @@ export function createInMemoryRunStore(): RunStore {
     async listByOwner(owner_id) {
       return [...store.values()]
         .filter((r) => r.owner_id === owner_id)
-        .map(toRunSummary)
+        .map(listedSummary)
         .sort(byNewest);
     },
     async listPageByOwner(owner_id, { limit, cursor }) {

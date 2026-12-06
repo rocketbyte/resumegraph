@@ -135,7 +135,11 @@ export function DocumentCard({
             (`library-real-thumbnails`). Only a finished run has one. */}
         {run.status === 'done' && (
           <Suspense fallback={null}>
-            <ResumeThumbnail runId={run.run_id} client={reader} />
+            <ResumeThumbnail
+              runId={run.run_id}
+              version={run.updated_at}
+              client={reader}
+            />
           </Suspense>
         )}
         {/*
