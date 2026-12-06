@@ -99,6 +99,8 @@ export function EditResume({
     setSpace,
     language,
     setLanguage,
+    photo,
+    setPhoto,
     setEdits,
     setStyle,
     setSelection,
@@ -400,6 +402,8 @@ export function EditResume({
           onSpaceChange={setSpace}
           language={language}
           onLanguageChange={setLanguage}
+          photo={photo}
+          onPhotoChange={setPhoto}
         />
       </DocumentAutosaveProvider>
     </div>

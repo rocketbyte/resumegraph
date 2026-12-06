@@ -88,6 +88,10 @@ export interface DesignerState {
   /** The language the document prints in — its own, not the app's. */
   language: Locale;
   setLanguage: (language: Locale) => void;
+  /** The resume's photo as a `data:` URL (`resume-photo`); absent draws the initials. */
+  photo: string | undefined;
+  /** A new photo, or `null` when the candidate removed it. Saves at once. */
+  setPhoto: (photo: string | null) => void;
   /**
    * Record space above a gap.
    *
@@ -192,6 +196,8 @@ export function useDesignerState(
   const appLocale = useLocale();
   const [language, setLanguageState] = useState<Locale>(appLocale);
   const [savedLanguage, setSavedLanguage] = useState<Locale>('en');
+  const [photo, setPhotoState] = useState<string | undefined>();
+  const [savedPhoto, setSavedPhoto] = useState<string | undefined>();
   /*
    * The stored TEMPLATE, which is part of what "saved" means and was not being
    * compared. It mattered little while a save was a button — choosing a
@@ -287,6 +293,8 @@ export function useDesignerState(
           setLanguageState(storedLanguage);
           setSavedLanguage(storedLanguage);
         }
+        setPhotoState(view.presentation?.photo);
+        setSavedPhoto(view.presentation?.photo);
       })
       .catch(() => alive && setLoadFailed(true));
     return () => {
@@ -334,12 +342,14 @@ export function useDesignerState(
     templateId,
     sectionSpacing,
     language,
+    photo,
     savedEdits,
     savedStyle,
     savedFormats,
     savedTemplate,
     savedSpacing,
     savedLanguage,
+    savedPhoto,
   });
   compared.current = {
     edits,
@@ -348,12 +358,14 @@ export function useDesignerState(
     templateId,
     sectionSpacing,
     language,
+    photo,
     savedEdits,
     savedStyle,
     savedFormats,
     savedTemplate,
     savedSpacing,
     savedLanguage,
+    savedPhoto,
   };
 
   /**
@@ -370,6 +382,8 @@ export function useDesignerState(
       template?: TemplateId;
       spacing?: ResumeSectionSpacing;
       language?: Locale;
+      /** `null` is a removal; absent leaves the photo as it is. */
+      photo?: string | null;
     }) => {
       const {
         edits,
@@ -384,6 +398,8 @@ export function useDesignerState(
         savedSpacing,
         language,
         savedLanguage,
+        photo,
+        savedPhoto,
       } = compared.current;
       const e = next.edits ?? edits;
       const st = next.style ?? style;
@@ -391,6 +407,7 @@ export function useDesignerState(
       const t = next.template ?? templateId;
       const sp = next.spacing ?? sectionSpacing;
       const l = next.language ?? language;
+      const ph = next.photo === undefined ? photo : (next.photo ?? undefined);
       setStatus((current) => {
         // A save in flight is not overwritten by the report that follows it.
         if (current === 'saving') return current;
@@ -400,6 +417,7 @@ export function useDesignerState(
           same(f, savedFormats) &&
           same(sp, savedSpacing) &&
           l === savedLanguage &&
+          ph === savedPhoto &&
           t === savedTemplate;
         if (stored) return 'idle';
         /*
@@ -475,6 +493,16 @@ export function useDesignerState(
     (next: Locale) => {
       setLanguageState(next);
       settle({ language: next });
+      saveNow();
+    },
+    [settle, saveNow],
+  );
+
+  /* A photo is one deliberate choice, like a template: saved at once. */
+  const setPhoto = useCallback(
+    (next: string | null) => {
+      setPhotoState(next ?? undefined);
+      settle({ photo: next });
       saveNow();
     },
     [settle, saveNow],
@@ -620,6 +648,7 @@ export function useDesignerState(
     templateId,
     sectionSpacing,
     language,
+    photo,
   });
   live.current = {
     edits,
@@ -628,6 +657,7 @@ export function useDesignerState(
     templateId,
     sectionSpacing,
     language,
+    photo,
   };
 
   const save = useCallback(async () => {
@@ -640,6 +670,7 @@ export function useDesignerState(
       formats,
       section_spacing: sectionSpacing,
       language,
+      photo,
     };
     try {
       await api.putPresentation(runId, sent);
@@ -661,6 +692,7 @@ export function useDesignerState(
       setSavedTemplate(sent.template_id);
       setSavedSpacing(sent.section_spacing);
       setSavedLanguage(sent.language);
+      setSavedPhoto(sent.photo);
       /*
        * Then the one question a completed write can answer: has the document
        * moved on since the request left?
@@ -678,6 +710,7 @@ export function useDesignerState(
           same(sent.formats, now.formats) &&
           same(sent.section_spacing, now.sectionSpacing) &&
           sent.language === now.language &&
+          sent.photo === now.photo &&
           sent.template_id === now.templateId
           ? 'saved'
           : 'dirty',
@@ -689,7 +722,17 @@ export function useDesignerState(
     } finally {
       setWritten((n) => n + 1);
     }
-  }, [api, runId, templateId, edits, style, formats, sectionSpacing, language]);
+  }, [
+    api,
+    runId,
+    templateId,
+    edits,
+    style,
+    formats,
+    sectionSpacing,
+    language,
+    photo,
+  ]);
 
   /**
    * The autosave itself: a request, waited out, then honoured.
@@ -850,6 +893,8 @@ export function useDesignerState(
     sectionSpacing,
     language,
     setLanguage,
+    photo,
+    setPhoto,
     setSpace,
     selection,
     selectedFormat,

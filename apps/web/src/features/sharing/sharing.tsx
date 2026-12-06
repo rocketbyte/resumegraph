@@ -143,6 +143,7 @@ const FIELDS: { key: keyof ShareVisibility; label: () => string }[] = [
   { key: 'phone', label: m.share_field_phone },
   { key: 'location', label: m.share_field_location },
   { key: 'links', label: m.share_field_links },
+  { key: 'photo', label: m.share_field_photo },
 ];
 
 const sameVisibility = (a: ShareVisibility, b: ShareVisibility) =>

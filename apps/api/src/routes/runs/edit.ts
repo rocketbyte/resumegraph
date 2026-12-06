@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import {
+  isStorablePhoto,
   asResumeObject,
   applyPresentation,
   PutPresentationRequestSchema,
@@ -103,6 +104,11 @@ export function registerEditRoutes(
 
     const parsed = await readBody(c, PutPresentationRequestSchema);
     if (!parsed.success) return invalidRequest(c, parsed.error);
+
+    /* Inline only (`resume-photo`): an address would be fetched by the PDF
+       renderer, wherever the client pointed it. */
+    if (parsed.data.photo !== undefined && !isStorablePhoto(parsed.data.photo))
+      return c.json({ error: 'invalid_presentation' }, 400);
 
     /*
      * Validate by applying. Any cheaper check would be a second, weaker copy of

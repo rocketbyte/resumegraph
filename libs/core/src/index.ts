@@ -132,4 +132,5 @@ export * from './lib/from-record.js';
 export * from './lib/translation.js';
 
 // Sharing a resume as a link (#142).
+export * from './lib/photo.js';
 export * from './lib/sharing.js';

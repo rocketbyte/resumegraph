@@ -28,6 +28,13 @@ export const ShareVisibilitySchema = z.object({
   phone: z.boolean(),
   location: z.boolean(),
   links: z.boolean(),
+  /**
+   * The resume's photo (`resume-photo`). A face identifies a person more
+   * surely than an email does, so it is off until the owner chooses it, and
+   * DEFAULTED rather than required: every share stored before the photo
+   * existed parses as not showing one.
+   */
+  photo: z.boolean().default(false),
 });
 export type ShareVisibility = z.infer<typeof ShareVisibilitySchema>;
 
@@ -36,6 +43,7 @@ export const DEFAULT_SHARE_VISIBILITY: ShareVisibility = {
   phone: false,
   location: false,
   links: true,
+  photo: false,
 };
 
 /**
@@ -67,8 +75,19 @@ export function publicCopy(
       contact,
       ...(visibility.links ? {} : { links: [] }),
     },
-    presentation: presentation && { ...presentation, edits: [] },
+    presentation:
+      presentation &&
+      withoutWithheldPhoto({ ...presentation, edits: [] }, visibility),
   };
+}
+
+function withoutWithheldPhoto(
+  presentation: ResumePresentation,
+  visibility: ShareVisibility,
+): ResumePresentation {
+  if (visibility.photo) return presentation;
+  const { photo: _withheld, ...rest } = presentation;
+  return rest;
 }
 
 /** A share link id: 22 base64url characters, 128 random bits. */

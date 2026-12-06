@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { documentShapeKey } from '@resumegraph/core';
 import type {
   DocumentStyle,
@@ -34,6 +34,7 @@ import {
   type SpaceTarget,
 } from '@resumekit/react';
 import '@resumekit/react/document.css';
+import { ResumePhotoUpload } from './ResumePhotoUpload.js';
 import { editsFromFields } from './serialize.js';
 import { readAppliedCollapsed } from '../../shell/sidebarState.js';
 
@@ -120,6 +121,13 @@ export interface TemplateEditorProps {
   sectionSpacing?: ResumeSectionSpacing;
   /** The language the document prints in. Absent is English. */
   language?: string;
+  /** The resume's photo, as stored (`resume-photo`). Absent draws the initials. */
+  photo?: string;
+  /**
+   * How the candidate changes the photo. Absent, the portrait slot draws the
+   * photo (or the initials) and offers no control.
+   */
+  onPhotoChange?: (photo: string | null) => void;
   /**
    * How a gap in the document records its own size.
    *
@@ -129,6 +137,18 @@ export interface TemplateEditorProps {
    * control.
    */
   onSpaceChange?: (target: SpaceTarget, space: SectionSpaceId) => void;
+}
+
+/** The photo control, where the screen offers one (`resume-photo`). */
+function MaybePhotoUpload({
+  onChange,
+  children,
+}: {
+  onChange: ((photo: string | null) => void) | undefined;
+  children: ReactNode;
+}) {
+  if (!onChange) return children;
+  return <ResumePhotoUpload onChange={onChange}>{children}</ResumePhotoUpload>;
 }
 
 /** For a store that is not there — the read-only document mounts none. */
@@ -319,6 +339,8 @@ function TemplateEditorImpl({
   sectionSpacing,
   onSpaceChange,
   language,
+  photo,
+  onPhotoChange,
   library,
 }: TemplateEditorProps) {
   const { Document } = TEMPLATE_RENDERERS[templateId];
@@ -432,62 +454,65 @@ function TemplateEditorImpl({
         style={style}
         formats={formats}
         language={language}
+        photo={photo}
       >
-        <DocumentOverlayProvider base={base} edits={snapshot}>
-          <DocumentSpacingProvider value={spacing}>
-            {/*
-             * Presentation goes through context, NOT through node props: `<Frame>`
-             * children are Craft's initial tree, so a `style` passed here would be
-             * frozen at mount and the toolbar would appear to do nothing.
-             */}
-            <PagedSheet
-              /*
-               * The spacing is in the key because it changes every distance on the
-               * page. The sheet's own observer would catch it — padding changes the
-               * flow's height — but a measurement that is certain to happen beats
-               * one that depends on an observer this file has already been bitten
-               * by.
-               */
-              measureKey={`${templateId}:${JSON.stringify([style, sectionSpacing, language])}`}
-              /*
-               * As large as the canvas has room for, up to 15%; on a canvas
-               * narrower than the paper (a phone, a tablet beside the rail) the
-               * page shrinks to fit rather than being cut off. The zoom control
-               * shows the percentage and takes it further either way.
-               */
-              maxZoom={1.15}
-              minZoom={ZOOM_MIN}
-              /* See `fitDelay` — a beat, but only when there is a collapse to
-               * wait out. */
-              fitDelayMs={fitDelay}
-            >
-              <DocumentTree
+        <MaybePhotoUpload onChange={onPhotoChange}>
+          <DocumentOverlayProvider base={base} edits={snapshot}>
+            <DocumentSpacingProvider value={spacing}>
+              {/*
+               * Presentation goes through context, NOT through node props: `<Frame>`
+               * children are Craft's initial tree, so a `style` passed here would be
+               * frozen at mount and the toolbar would appear to do nothing.
+               */}
+              <PagedSheet
                 /*
-                 * The one thing that must be rebuilt, and the only thing that is.
-                 * The editor freezes its projection at mount, so an entry the
-                 * candidate adds — or the gap a removed one leaves — reaches the
-                 * page only through a new tree.
-                 *
-                 * Keyed on the document's SHAPE and not on the overlay: an
-                 * addition's words are stored inside its own `append` edit, so
-                 * serializing the overlay whole made every character typed into a
-                 * new role read as a structural change. The tree was rebuilt
-                 * mid-word and the field went out from under the candidate's caret —
-                 * which is what a lost focus while typing in a new entry actually
-                 * was. A shape changes a handful of times per document; a keystroke
-                 * never changes it.
+                 * The spacing is in the key because it changes every distance on the
+                 * page. The sheet's own observer would catch it — padding changes the
+                 * flow's height — but a measurement that is certain to happen beats
+                 * one that depends on an observer this file has already been bitten
+                 * by.
                  */
-                key={`${templateId}:${shape}`}
-                Document={Document}
-                presented={readPresented}
-                base={base}
-                onEditsChange={onEditsChange}
-                structural={snapshot}
-                onSelectionChange={onSelectionChange}
-              />
-            </PagedSheet>
-          </DocumentSpacingProvider>
-        </DocumentOverlayProvider>
+                measureKey={`${templateId}:${JSON.stringify([style, sectionSpacing, language])}`}
+                /*
+                 * As large as the canvas has room for, up to 15%; on a canvas
+                 * narrower than the paper (a phone, a tablet beside the rail) the
+                 * page shrinks to fit rather than being cut off. The zoom control
+                 * shows the percentage and takes it further either way.
+                 */
+                maxZoom={1.15}
+                minZoom={ZOOM_MIN}
+                /* See `fitDelay` — a beat, but only when there is a collapse to
+                 * wait out. */
+                fitDelayMs={fitDelay}
+              >
+                <DocumentTree
+                  /*
+                   * The one thing that must be rebuilt, and the only thing that is.
+                   * The editor freezes its projection at mount, so an entry the
+                   * candidate adds — or the gap a removed one leaves — reaches the
+                   * page only through a new tree.
+                   *
+                   * Keyed on the document's SHAPE and not on the overlay: an
+                   * addition's words are stored inside its own `append` edit, so
+                   * serializing the overlay whole made every character typed into a
+                   * new role read as a structural change. The tree was rebuilt
+                   * mid-word and the field went out from under the candidate's caret —
+                   * which is what a lost focus while typing in a new entry actually
+                   * was. A shape changes a handful of times per document; a keystroke
+                   * never changes it.
+                   */
+                  key={`${templateId}:${shape}`}
+                  Document={Document}
+                  presented={readPresented}
+                  base={base}
+                  onEditsChange={onEditsChange}
+                  structural={snapshot}
+                  onSelectionChange={onSelectionChange}
+                />
+              </PagedSheet>
+            </DocumentSpacingProvider>
+          </DocumentOverlayProvider>
+        </MaybePhotoUpload>
       </DocumentPresentationProvider>
     ),
     /*
@@ -504,6 +529,8 @@ function TemplateEditorImpl({
       spacing,
       sectionSpacing,
       language,
+      photo,
+      onPhotoChange,
       templateId,
       shape,
       snapshot,
