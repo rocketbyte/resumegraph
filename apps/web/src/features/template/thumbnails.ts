@@ -27,6 +27,20 @@ import { HipsterThumb } from './templates/hipster/HipsterThumb.js';
 import { ScholarThumb } from './templates/scholar/ScholarThumb.js';
 import { PortraitThumb } from './templates/portrait/PortraitThumb.js';
 import { CurveThumb } from './templates/curve/CurveThumb.js';
+import { LedgerThumb } from './templates/ledger/LedgerThumb.js';
+import { TerminalThumb } from './templates/terminal/TerminalThumb.js';
+import { PosterThumb } from './templates/poster/PosterThumb.js';
+import { TilesThumb } from './templates/tiles/TilesThumb.js';
+import { RegentThumb } from './templates/regent/RegentThumb.js';
+import { GazetteThumb } from './templates/gazette/GazetteThumb.js';
+import { SandstoneThumb } from './templates/sandstone/SandstoneThumb.js';
+import { ClinicThumb } from './templates/clinic/ClinicThumb.js';
+import { IndexGridThumb } from './templates/index-grid/IndexGridThumb.js';
+import { FacetThumb } from './templates/facet/FacetThumb.js';
+import { NordThumb } from './templates/nord/NordThumb.js';
+import { AtelierThumb } from './templates/atelier/AtelierThumb.js';
+import { BlueprintThumb } from './templates/blueprint/BlueprintThumb.js';
+import { RibbonThumb } from './templates/ribbon/RibbonThumb.js';
 
 /**
  * A miniature per template, for the chooser.
@@ -69,4 +83,18 @@ export const TEMPLATE_THUMBS: Record<TemplateId, ComponentType> = {
   scholar: ScholarThumb,
   portrait: PortraitThumb,
   curve: CurveThumb,
+  ledger: LedgerThumb,
+  terminal: TerminalThumb,
+  poster: PosterThumb,
+  tiles: TilesThumb,
+  regent: RegentThumb,
+  gazette: GazetteThumb,
+  sandstone: SandstoneThumb,
+  clinic: ClinicThumb,
+  'index-grid': IndexGridThumb,
+  facet: FacetThumb,
+  nord: NordThumb,
+  atelier: AtelierThumb,
+  blueprint: BlueprintThumb,
+  ribbon: RibbonThumb,
 };
