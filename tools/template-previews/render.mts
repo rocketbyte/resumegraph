@@ -29,6 +29,7 @@ import {
   readdirSync,
   rmSync,
   writeFileSync,
+  statSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -62,6 +63,8 @@ const PAGE = { width: 816, height: 1056 };
 /** The image's width in pixels: sharp at twice a picker card's width. */
 const WIDTH = 480;
 const QUALITY = 88;
+/** The size `render.spec.ts` allows a gallery photograph. */
+const MAX_SITE_BYTES = 64 * 1024;
 
 const args = process.argv.slice(2);
 const site = args.includes('--site');
@@ -165,16 +168,21 @@ async function photograph(jobs: Job[], width: number): Promise<void> {
         .locator('.sheet')
         .screenshot({ path: png, animations: 'disabled' });
       mkdirSync(dirname(out), { recursive: true });
-      execFileSync('cwebp', [
-        '-quiet',
-        '-q',
-        String(QUALITY),
-        '-m',
-        '6',
-        png,
-        '-o',
-        out,
-      ]);
+      // The site holds each photograph to 64 KB: a dense page (Blueprint's
+      // grid) steps the quality down until it fits rather than failing.
+      for (let q = QUALITY; ; q -= 4) {
+        execFileSync('cwebp', [
+          '-quiet',
+          '-q',
+          String(q),
+          '-m',
+          '6',
+          png,
+          '-o',
+          out,
+        ]);
+        if (!site || statSync(out).size <= MAX_SITE_BYTES || q <= 50) break;
+      }
       const fill = Math.round((bottom / PAGE.height) * 100);
       console.log(
         `${id} (${language}): text to ${fill}% of the page → ${out.slice(ROOT.length + 1)}`,
