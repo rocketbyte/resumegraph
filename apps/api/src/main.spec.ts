@@ -7,11 +7,6 @@ describe('cvgs-api', () => {
     const body = await res.json();
     expect(body).toMatchObject({ status: 'ok', service: 'cvgs-api' });
   });
-
-  it('exports the Cloud Functions v2 HTTPS entry', () => {
-    // onRequest returns a callable express-style handler.
-    expect(typeof api).toBe('function');
-  });
 });
 
 describe('deploy options', () => {

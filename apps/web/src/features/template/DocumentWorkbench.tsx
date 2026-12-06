@@ -12,6 +12,7 @@ import type {
   TemplateId,
 } from '@resumegraph/core';
 import type { SpaceTarget } from '@resumekit/react';
+import { AddSection } from './AddSection.js';
 import { ControlRail } from './ControlRail.js';
 import { TemplateEditor } from './TemplateEditor.js';
 import type { TemplateClient } from '../../api.js';
@@ -33,7 +34,7 @@ export interface DocumentWorkbenchProps {
   base: ResumeObject;
   presented: ResumeObject;
   onEditsChange: (edits: ResumeEdits) => void;
-  /** The document's structural operations, and how the rail adds to them. */
+  /** The document's structural operations, and how the document adds to them. */
   structural?: ResumeEdits;
   onStructuralChange?: (structural: ResumeEdits) => void;
 
@@ -49,6 +50,9 @@ export interface DocumentWorkbenchProps {
   /** The language the document prints in, and how to change it. */
   language?: Locale;
   onLanguageChange?: (language: Locale) => void;
+  /** The resume's photo, and how the candidate changes it (`resume-photo`). */
+  photo?: string;
+  onPhotoChange?: (photo: string | null) => void;
 
   /**
    * The screen's framing of its own document — what it IS, which differs
@@ -111,6 +115,8 @@ export function DocumentWorkbench({
   onSpaceChange,
   language,
   onLanguageChange,
+  photo,
+  onPhotoChange,
   hint,
   actions,
   library,
@@ -165,13 +171,21 @@ export function DocumentWorkbench({
             sectionSpacing={sectionSpacing}
             onSpaceChange={onSpaceChange}
             language={language}
+            photo={photo}
+            onPhotoChange={onPhotoChange}
             library={library}
           />
+          {onStructuralChange && (
+            <AddSection
+              structural={structural ?? []}
+              onStructuralChange={onStructuralChange}
+              outOfOrder={outOfOrder}
+            />
+          )}
         </div>
       </div>
 
       <ControlRail
-        outOfOrder={outOfOrder}
         templateId={templateId}
         onChooseTemplate={onChooseTemplate}
         templateClient={templateClient}
@@ -181,8 +195,6 @@ export function DocumentWorkbench({
         onLanguageChange={onLanguageChange}
         selectedFormat={selectedFormat}
         onFieldChange={onFieldChange}
-        structural={structural}
-        onStructuralChange={onStructuralChange}
         note={hint}
         actions={actions}
       />

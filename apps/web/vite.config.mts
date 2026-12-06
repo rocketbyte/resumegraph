@@ -114,6 +114,27 @@ function refuseProductionInDev(mode: string): Plugin {
 
 export default defineConfig(({ mode, command }) => config(mode, command));
 
+/**
+ * A shared resume's address (`/r/{link_id}`, #142) is served by the second
+ * entry, `share.html`, as Hosting's rewrite does in production. The dev and
+ * preview servers fall back to `index.html` for every unknown path otherwise.
+ */
+const shareEntry: Plugin = {
+  name: 'share-entry',
+  configureServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url?.startsWith('/r/')) req.url = '/share.html';
+      next();
+    });
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url?.startsWith('/r/')) req.url = '/share.html';
+      next();
+    });
+  },
+};
+
 const config = (mode: string, command: 'build' | 'serve'): UserConfig => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/web',
@@ -135,6 +156,7 @@ const config = (mode: string, command: 'build' | 'serve'): UserConfig => ({
   },
   plugins: [
     refuseProductionInDev(mode),
+    shareEntry,
     /*
      * Compiles messages/{en,es}.json into one typed, tree-shakable function per
      * message (`src/paraglide`, generated and git-ignored). The locale is the
@@ -218,6 +240,26 @@ const config = (mode: string, command: 'build' | 'serve'): UserConfig => ({
      * from its own uploaded copy and never needs the served one.
      */
     sourcemap: uploadingSourceMaps,
+    /* The app, and the public page for a shared resume (#142). */
+    rollupOptions: {
+      input: {
+        main: `${import.meta.dirname}/index.html`,
+        share: `${import.meta.dirname}/share.html`,
+      },
+      output: {
+        /*
+         * Vite's own runtime (the import helper, the preload polyfill) in a
+         * chunk of its own. Shared by both entries, it otherwise lands beside
+         * the app's stylesheet, and the share entry, which must start the
+         * resume's request before anything else, would wait for that
+         * stylesheet first.
+         */
+        manualChunks: (id) =>
+          /vite\/(preload-helper|modulepreload-polyfill)/.test(id)
+            ? 'vite-runtime'
+            : undefined,
+      },
+    },
     commonjsOptions: {
       transformMixedEsModules: true,
     },

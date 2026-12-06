@@ -77,6 +77,12 @@ export * from './lib/checkout-intent.js';
 // Purchase records (no payment instrument data — see the schema's note).
 export * from './lib/purchase.js';
 
+// The referral program: codes, the discount, commissions, the overview (#160).
+export * from './lib/referral.js';
+// One-use coupons for a complimentary plan (#164).
+export * from './lib/coupon.js';
+// Browsers validate without `new Function`, so a strict CSP stays quiet.
+
 // Resume/job intake contract.
 export * from './lib/intake.js';
 
@@ -100,6 +106,9 @@ export * from './lib/suggestions.js';
 export * from './lib/insights.js';
 
 // Ports (interfaces implemented by adapters).
+// Skills assessments: topics from the career profile, scores, never answers (#146).
+export * from './lib/assessment.js';
+
 export * from './lib/ports/index.js';
 
 // The subscription lifecycle and the one availability rule (meter + UI).
@@ -121,3 +130,7 @@ export * from './lib/from-record.js';
 
 // Translating a resume, and keeping every language as a version (#100).
 export * from './lib/translation.js';
+
+// Sharing a resume as a link (#142).
+export * from './lib/photo.js';
+export * from './lib/sharing.js';

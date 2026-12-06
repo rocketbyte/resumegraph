@@ -159,3 +159,12 @@ export function documentTitle(
     ? `Resume — ${formatDate(summary.created_at)}`
     : 'Tailored resume';
 }
+
+/**
+ * A run as a listing serves it: its stored summary plus `updated_at`, which a
+ * store keeps beside the summary rather than in it, since every autosave moves
+ * it and the stored summary is rewritten only when a listing would change.
+ */
+export function listedSummary(record: RunRecord): RunSummary {
+  return { ...toRunSummary(record), updated_at: record.updated_at };
+}

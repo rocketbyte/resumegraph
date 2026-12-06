@@ -4,7 +4,7 @@ import { ImportError, type BlankRunClient } from '../api.js';
 import {
   useAvailability,
   useRefreshUsage,
-} from '../features/billing/BillingProvider.js';
+} from '../features/billing/billingState.js';
 import { UsageGate } from '../features/billing/UsageGate.js';
 import { m } from '../i18n/index.js';
 import { IconPlus, IconUpload } from '@tabler/icons-react';

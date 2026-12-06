@@ -19,6 +19,9 @@ import type {
   ApplicationStore,
   InterviewRoundStore,
   ReminderStore,
+  SharedResumeStore,
+  AssessmentProvider,
+  AssessmentResultStore,
   CoverLetterStore,
   DocumentRenderer,
   PendingMergeStore,
@@ -28,6 +31,8 @@ import type {
   TemplateConfigStore,
   PurchaseStore,
   RateLimiter,
+  ReferralStore,
+  CouponStore,
   FailureLog,
   ResumeExtractor,
   ResumeFileStore,
@@ -72,7 +77,15 @@ import {
 } from './adapters/paypal/client.js';
 import { createPayPalPayments, PAYPAL } from './adapters/paypal/payments.js';
 import { createFirestorePaymentState } from './payments/state.js';
-import { createReconciler } from './billing/reconcile.js';
+import {
+  makeStopRefundedBilling,
+  stoppingRefundedBilling,
+} from './payments/refund.js';
+import {
+  createReconciler,
+  makeReconcileSweep,
+  type ReconcileSweep,
+} from './billing/reconcile.js';
 import {
   makeApplyPaymentEvent,
   type ApplyPaymentEvent,
@@ -106,7 +119,14 @@ import {
   createInMemoryIdentityDirectory,
   createInMemoryGuestSessionStore,
   createInMemoryResumeVersionStore,
+  createInMemorySharedResumeStore,
+  createInMemoryAssessmentResultStore,
+  createInMemoryReferralStore,
+  createInMemoryCouponStore,
+  type InMemoryReferralData,
 } from './dev/memory.js';
+import { createFirestoreReferralStore } from './adapters/firestore-referral-store.js';
+import { createFirestoreCouponStore } from './adapters/firestore-coupon-store.js';
 import { createFirestoreRateLimiter } from './adapters/firestore-rate-limiter.js';
 import { createFirebaseIdentityDirectory } from './adapters/firebase-identity-directory.js';
 import { createFirestoreGuestSessionStore } from './adapters/firestore-guest-session-store.js';
@@ -119,6 +139,18 @@ import {
 import { createFirestoreDeletionLedger } from './adapters/firestore-deletion-ledger.js';
 import { createFirestoreFinancialHold } from './adapters/firestore-financial-hold.js';
 import { createFirestoreResumeVersionStore } from './adapters/firestore-resume-version-store.js';
+import { createFirestoreSharedResumeStore } from './adapters/firestore-shared-resume-store.js';
+import { createFirestoreAssessmentResultStore } from './adapters/firestore-assessment-result-store.js';
+import {
+  createSynapsetAssessmentProvider,
+  unavailableAssessmentProvider,
+} from './adapters/synapset-assessments.js';
+import {
+  makePublicLimit,
+  readPublicLimitConfig,
+  type PublicLimit,
+  type PublicLimitConfig,
+} from './metering/public-limit.js';
 import {
   makeAccountDeletion,
   type AccountDeletion,
@@ -172,7 +204,13 @@ export interface PaymentStack {
   cancelUrl: string;
 }
 
-export interface RunsDeps {
+/**
+ * Everything the API's routes depend on, chosen once in the composition root.
+ * Interfaces only — ports, decorated stores, and the reporting functions — so a
+ * route never reaches an SDK. (Named `RunsDeps` until #156, from when it served
+ * only the runs routes.)
+ */
+export interface ApiDeps {
   pipeline: Pipeline;
   runStore: RunStore;
   coverLetterStore: CoverLetterStore;
@@ -198,12 +236,18 @@ export interface RunsDeps {
   usageView: (uid: string) => Promise<UsageView>;
   subscriptionStore: SubscriptionStore;
   purchaseStore: PurchaseStore;
+  /** Referral codes, claims and commissions (#160). */
+  referralStore: ReferralStore;
+  /** One-use coupons for a complimentary plan (#164). */
+  couponStore: CouponStore;
   payments?: PaymentStack;
   owner: OwnerResolver;
   /** Refuses an account's request over its hourly limit for costly unmetered work. */
   rateLimit: RateLimit;
   /** Guest limits: per network, and the day's guest import budget (#117). */
   guestLimit: GuestLimit;
+  /** Limits on the public share endpoints, per network (#142). */
+  publicLimit: PublicLimit;
   /** When each guest started; read by the guest expiry sweep (#117). */
   guestSessions: GuestSessionStore;
   /** The sign-in identities — whether one is still a guest (#117). */
@@ -239,12 +283,23 @@ export interface RunsDeps {
   rendererVersion?: string;
   /** Deleting the caller's account, and finishing deletions that failed (#28). */
   accountDeletion: AccountDeletion;
+  /**
+   * Re-reads every subscription the provider may still bill, and checks the
+   * notification setup (`paymentReconcileSweep`). Absent without payments.
+   */
+  reconcileSweep?: ReconcileSweep;
   /** Everything held about the caller, as their copy (#28). */
   personalDataExport: (uid: string) => Promise<PersonalDataExport>;
   /** Whether requests must carry an App Check token, and how to verify one (#98). */
   appCheck: AppCheckConfig;
   /** Every language each resume has been in (#100). */
   resumeVersionStore: ResumeVersionStore;
+  /** Resumes shared as links, and their counts (#142). */
+  sharedResumeStore: SharedResumeStore;
+  /** Assessment questions and grading (#146); unavailable when not configured. */
+  assessmentProvider: AssessmentProvider;
+  /** Each account's assessment scores, one per topic (#146). */
+  assessmentResultStore: AssessmentResultStore;
   /** Translates a batch of resume strings. Costs a model call. */
   translator: ReturnType<typeof makeResumeTranslator>;
 }
@@ -266,6 +321,8 @@ export interface DepOverrides {
   usageView?: (uid: string) => Promise<UsageView>;
   subscriptionStore?: SubscriptionStore;
   purchaseStore?: PurchaseStore;
+  referralStore?: ReferralStore;
+  couponStore?: CouponStore;
   payments?: PaymentStack;
   owner?: OwnerResolver;
   identity?: IdentityResolver;
@@ -280,9 +337,24 @@ export interface DepOverrides {
   financialHold?: FinancialRecordHold;
   appCheck?: AppCheckConfig;
   resumeVersionStore?: ResumeVersionStore;
+  sharedResumeStore?: SharedResumeStore;
+  assessmentProvider?: AssessmentProvider;
+  assessmentResultStore?: AssessmentResultStore;
   guestSessionStore?: GuestSessionStore;
   guestLimitConfig?: GuestLimitConfig;
+  publicLimitConfig?: PublicLimitConfig;
   verifyGuestToken?: TokenVerifier;
+}
+
+/**
+ * Whether this process is the deployed Cloud Functions / Cloud Run runtime.
+ * Deploy-time discovery loads the module without these variables, so it reads
+ * as not deployed.
+ */
+export function isDeployedRuntime(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return Boolean(env['K_SERVICE'] ?? env['FUNCTION_TARGET']);
 }
 
 /**
@@ -300,8 +372,17 @@ function buildDocumentRenderer():
     const message =
       '[export] CVGS_RENDER_URL is not set; PDF export will report itself ' +
       'unavailable. See apps/api/.env.deploy.example.';
-    console.error(message);
-    Sentry.captureMessage(message, 'error');
+    /*
+     * Reported where it is a misconfiguration: a deployed runtime. A local API
+     * has no renderer by design, and reported this on every start (Sentry
+     * RESUME-GRAPH-API-1D), which buried the one report that would matter.
+     */
+    if (isDeployedRuntime()) {
+      console.error(message);
+      Sentry.captureMessage(message, 'error');
+    } else {
+      console.warn(message);
+    }
     return undefined;
   }
   const assets = loadExportAssets();
@@ -330,8 +411,7 @@ function buildDocumentRenderer():
 export function deployedMisconfiguration(
   env: NodeJS.ProcessEnv = process.env,
 ): string | null {
-  const deployed = Boolean(env['K_SERVICE'] ?? env['FUNCTION_TARGET']);
-  if (!deployed) return null;
+  if (!isDeployedRuntime(env)) return null;
   if (env['CVGS_AUTH'] === 'dev') return 'CVGS_AUTH=dev in a deployed runtime';
   if (env['CVGS_STORE'] === 'memory') {
     return 'CVGS_STORE=memory in a deployed runtime';
@@ -361,7 +441,7 @@ export const PRODUCTION_PROJECTS: readonly string[] = ['resume-graph-stack'];
 export function localProductionAccess(
   env: NodeJS.ProcessEnv = process.env,
 ): string | null {
-  if (env['K_SERVICE'] ?? env['FUNCTION_TARGET']) return null;
+  if (isDeployedRuntime(env)) return null;
   if (env['CVGS_STORE'] === 'memory' || env['FIRESTORE_EMULATOR_HOST']) {
     return null;
   }
@@ -434,6 +514,8 @@ function buildPayments(
   purchases: PurchaseStore,
   counters: ReturnType<typeof createFirestoreUsageCounters>,
   memory: boolean,
+  /** The in-memory referral data, so a dev payment can earn a commission. */
+  referralData?: InMemoryReferralData,
 ): PaymentStack | undefined {
   const config = readPayPalConfig();
   if (!config) return undefined;
@@ -449,12 +531,26 @@ function buildPayments(
   }
 
   const state = memory
-    ? createInMemoryPaymentState(subscriptions, purchases, counters)
+    ? createInMemoryPaymentState(
+        subscriptions,
+        purchases,
+        counters,
+        undefined,
+        referralData,
+      )
     : createFirestorePaymentState();
 
+  const port = createPayPalPayments(
+    createPayPalClient(config),
+    readPlanIdMap(),
+  );
   return {
-    port: createPayPalPayments(createPayPalClient(config), readPlanIdMap()),
-    apply: makeApplyPaymentEvent(state, PAYPAL),
+    port,
+    // A refund that ends a subscription also stops the provider billing it.
+    apply: stoppingRefundedBilling(
+      makeApplyPaymentEvent(state, PAYPAL),
+      makeStopRefundedBilling(port, subscriptions),
+    ),
     returnUrl: `${appUrl}/billing/return`,
     cancelUrl: `${appUrl}/settings?checkout=cancelled`,
   };
@@ -508,7 +604,7 @@ function neverRefusing(meter: UsageMeter): UsageMeter {
  * #7). Tests pass overrides (fake LLM + in-memory store) so the whole flow runs
  * offline. Adapters are constructed lazily; no network/key access happens here.
  */
-export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
+export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
   const llm =
     overrides.llm ??
     (process.env['CVGS_LLM'] === 'fake'
@@ -539,9 +635,31 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     overrides.purchaseStore ??
     (memory ? createInMemoryPurchaseStore() : createFirestorePurchaseStore());
 
+  const memoryReferrals = memory ? createInMemoryReferralStore() : undefined;
+  const referralStore = traceStore(
+    'referrals',
+    overrides.referralStore ??
+      memoryReferrals ??
+      createFirestoreReferralStore(),
+  );
+
+  const couponStore = traceStore(
+    'coupons',
+    overrides.couponStore ??
+      (memory
+        ? createInMemoryCouponStore(subscriptionStore)
+        : createFirestoreCouponStore()),
+  );
+
   const payments =
     overrides.payments ??
-    buildPayments(subscriptionStore, purchaseStore, counters, memory);
+    buildPayments(
+      subscriptionStore,
+      purchaseStore,
+      counters,
+      memory,
+      memoryReferrals?.data,
+    );
   /*
    * Observability is applied HERE, as a decorator around a dependency at the one
    * place that dependency is already being chosen — not written into the
@@ -559,6 +677,22 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       (memory ? createInMemoryFailureLog() : createFirestoreFailureLog()),
   );
   const reportFailure = makeReportFailure(failureLog);
+
+  /*
+   * One reconciler for the meter and the usage view, so its per-account
+   * throttle bounds provider calls across both. A stale record (past its
+   * period end) is re-read before it is enforced or shown.
+   */
+  const reconcile =
+    payments &&
+    reportingFailures(
+      createReconciler(payments.port, payments.apply, subscriptionStore),
+      (error) =>
+        void reportFailure(error, {
+          process: 'store.read',
+          step: 'subscription_reconcile',
+        }),
+    );
 
   const runStore = traceStore(
     'runs',
@@ -628,6 +762,35 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
         ? createInMemoryResumeVersionStore()
         : createFirestoreResumeVersionStore()),
   );
+  const sharedResumeStore = traceStore(
+    'shared_resumes',
+    overrides.sharedResumeStore ??
+      (memory
+        ? createInMemorySharedResumeStore()
+        : createFirestoreSharedResumeStore()),
+  );
+  const assessmentResultStore = traceStore(
+    'assessment_results',
+    overrides.assessmentResultStore ??
+      (memory
+        ? createInMemoryAssessmentResultStore()
+        : createFirestoreAssessmentResultStore()),
+  );
+  /*
+   * Synapset, when both its URL and key are set; otherwise the section says it
+   * is unavailable and nothing else changes (#146). The key is a runtime secret
+   * (Secret Manager in a deployment), the URL plain config.
+   */
+  const synapsetUrl = process.env['SYNAPSET_URL']?.trim();
+  const synapsetKey = process.env['SYNAPSET_API_KEY']?.trim();
+  const assessmentProvider =
+    overrides.assessmentProvider ??
+    (synapsetUrl && synapsetKey
+      ? createSynapsetAssessmentProvider({
+          url: synapsetUrl,
+          apiKey: synapsetKey,
+        })
+      : unavailableAssessmentProvider);
   const rateLimiter = traceStore(
     'rate_limits',
     overrides.rateLimiter ??
@@ -668,6 +831,8 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     },
     pending_merges: (uid) => pendingMergeStore.removeAllForOwner(uid),
     resume_versions: (uid) => resumeVersionStore.removeAllForOwner(uid),
+    shared_resumes: (uid) => sharedResumeStore.removeAllForOwner(uid),
+    assessment_results: (uid) => assessmentResultStore.removeAllForOwner(uid),
     'storage:exports/': (uid) => fileStore.deletePrefix(`exports/${uid}/`),
     'storage:resumes/': (uid) => fileStore.deletePrefix(`resumes/${uid}/`),
     process_failures: (uid) => failureLog.removeAllForOwner(uid),
@@ -675,6 +840,9 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     usage: async (uid) => ((await counters.remove(uid)) ? 1 : 0),
     users: async (uid) => ((await profileStore.remove(uid)) ? 1 : 0),
     guest_sessions: async (uid) => ((await guestSessions.remove(uid)) ? 1 : 0),
+    referral_codes: (uid) => referralStore.removeCodes(uid),
+    referrals: (uid) => referralStore.removeReferral(uid),
+    coupons: (uid) => couponStore.removeRedeemedBy(uid),
   };
 
   const accountDeletion = makeAccountDeletion({
@@ -786,6 +954,9 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     profileMerger: makeProfileMerger(profileDeps),
     translator: makeResumeTranslator(profileDeps),
     resumeVersionStore,
+    sharedResumeStore,
+    assessmentProvider,
+    assessmentResultStore,
     /*
      * Product configuration, not user data. In memory it is simply empty, which
      * is the same thing an unseeded collection means: no overrides, catalog
@@ -805,25 +976,17 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       'usage',
       overrides.meter ??
         (process.env['CVGS_LOAD_TEST'] === '1'
-          ? neverRefusing(createMeter(counters, subscriptionStore))
-          : createMeter(counters, subscriptionStore)),
+          ? neverRefusing(
+              createMeter(counters, subscriptionStore, undefined, reconcile),
+            )
+          : createMeter(counters, subscriptionStore, undefined, reconcile)),
     ),
     usageView:
       overrides.usageView ??
-      makeUsageView(
-        counters,
-        subscriptionStore,
-        payments &&
-          reportingFailures(
-            createReconciler(payments.port, payments.apply, subscriptionStore),
-            (error) =>
-              void reportFailure(error, {
-                process: 'store.read',
-                step: 'subscription_reconcile',
-              }),
-          ),
-      ),
+      makeUsageView(counters, subscriptionStore, reconcile),
     subscriptionStore: traceStore('subscriptions', subscriptionStore),
+    referralStore,
+    couponStore,
     purchaseStore: traceStore('purchases', purchaseStore),
     payments,
     owner: withOwnerReporting(
@@ -837,6 +1000,11 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
       rateLimiter,
       overrides.guestLimitConfig ?? readGuestLimitConfig(),
       (error) => void reportFailure(error, { process: 'guest_limit' }),
+    ),
+    publicLimit: makePublicLimit(
+      rateLimiter,
+      overrides.publicLimitConfig ?? readPublicLimitConfig(),
+      (error) => void reportFailure(error, { process: 'public_limit' }),
     ),
     guestSessions,
     identityDirectory,
@@ -869,6 +1037,16 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
     documentRenderer: overrides.documentRenderer ?? rendering?.renderer,
     rendererVersion: overrides.rendererVersion ?? rendering?.version,
     accountDeletion,
+    ...(payments && {
+      reconcileSweep: makeReconcileSweep({
+        port: payments.port,
+        apply: payments.apply,
+        stopBilling: makeStopRefundedBilling(payments.port, subscriptionStore),
+        subscriptions: subscriptionStore,
+        reportFailure,
+        resolveFailure: makeResolveFailure(failureLog, reportFailure),
+      }),
+    }),
     appCheck,
     personalDataExport: (uid) =>
       buildPersonalDataExport(
@@ -883,6 +1061,8 @@ export function buildDeps(overrides: DepOverrides = {}): RunsDeps {
           subscriptionStore,
           purchaseStore,
           resumeVersionStore,
+          sharedResumeStore,
+          assessmentResultStore,
           readUsage: (owner) => counters.read(owner),
         },
         uid,

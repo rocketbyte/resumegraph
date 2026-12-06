@@ -196,6 +196,9 @@ jobs:
   #     Variable PAYPAL_PLAN_ID_PRO_MONTHLY    ditto — each TERM is its own
   #     Variable PAYPAL_PLAN_ID_PRO_QUARTERLY  PayPal plan, because a plan there
   #     Variable PAYPAL_PLAN_ID_PRO_ANNUAL     carries its own interval + amount
+  #     Variable PAYPAL_PLAN_ID_PRO_{MONTHLY,QUARTERLY,ANNUAL}_REFERRAL[_HALF]
+  #                                         referral plans (#160), printed by the
+  #                                         same sync; unset, no plan discount
   #     Variable CVGS_APP_URL               where PayPal returns the buyer; the
   #                                         SPA origin, since /billing/return is
   #                                         an apps/web route (defaults to
@@ -281,13 +284,18 @@ jobs:
           # `pipefail` the match reads as a miss — which skipped every deploy of
           # a large merge while CI on main showed green.
           #
+          # `pnpm-workspace.yaml` and `pnpm-lock.yaml` are on both lists: they pin
+          # what every surface is built from — `@resumekit/*` above all, whose
+          # templates the SPA, the PDF bundle and the marketing previews draw — so
+          # a dependency bump alone must rebuild and redeploy them.
+          #
           # Marketing's list stays shorter on purpose: `scope:marketing` may not
           # depend on `scope:templates`, so adding it there would republish the
           # site for a lib it cannot import.
-          if grep -Eq '^(apps/(web|api)/|libs/(core|agents|ui-tokens|resume-templates)/|firestore\.|storage\.rules|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)' <<< "${CHANGED}"; then
+          if grep -Eq '^(apps/(web|api)/|libs/(core|agents|ui-tokens|resume-templates)/|pnpm-(workspace\.yaml|lock\.yaml)$|firestore\.|storage\.rules|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)' <<< "${CHANGED}"; then
             app=true
           fi
-          if grep -Eq '^(apps/marketing/|libs/(core|ui-tokens)/|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)' <<< "${CHANGED}"; then
+          if grep -Eq '^(apps/marketing/|libs/(core|ui-tokens)/|pnpm-(workspace\.yaml|lock\.yaml)$|firebase\.json|\.firebaserc|\.github/workflows/ci\.yml)' <<< "${CHANGED}"; then
             marketing=true
           fi
           echo "app=${app}" >> "$GITHUB_OUTPUT"
@@ -398,6 +406,15 @@ jobs:
           PAYPAL_PLAN_ID_PRO_MONTHLY: ${{ vars.PAYPAL_PLAN_ID_PRO_MONTHLY }}
           PAYPAL_PLAN_ID_PRO_QUARTERLY: ${{ vars.PAYPAL_PLAN_ID_PRO_QUARTERLY }}
           PAYPAL_PLAN_ID_PRO_ANNUAL: ${{ vars.PAYPAL_PLAN_ID_PRO_ANNUAL }}
+          # Referral plans (#160): the same terms with a discounted first cycle,
+          # at the full and the half discount. Unset, that term is sold with no
+          # referral discount and the plans page shows none for it.
+          PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL: ${{ vars.PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL }}
+          PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL: ${{ vars.PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL }}
+          PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL: ${{ vars.PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL }}
+          PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL_HALF: ${{ vars.PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL_HALF }}
+          PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL_HALF: ${{ vars.PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL_HALF }}
+          PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL_HALF: ${{ vars.PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL_HALF }}
           CVGS_APP_URL: ${{ vars.CVGS_APP_URL || 'https://app.resumegraph.io' }}
           # PDF export. Defaults are the deployed renderer, so a deploy from a
           # fresh clone still exports rather than silently reporting itself
@@ -419,6 +436,9 @@ jobs:
           CVGS_GUEST_ADDRESS_KEY: ${{ secrets.CVGS_GUEST_ADDRESS_KEY }}
           CVGS_GUEST_RUNS_PER_DAY: ${{ vars.CVGS_GUEST_RUNS_PER_DAY || '100' }}
           CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR: ${{ vars.CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR || '10' }}
+          # Skills assessments (#146). The key is the SYNAPSET_API_KEY secret in
+          # Secret Manager, bound in main.ts; only the service's address is here.
+          SYNAPSET_URL: ${{ vars.SYNAPSET_URL || 'https://synapset-dev-api-cwsrlaqchq-uc.a.run.app' }}
           RELEASE: ${{ needs.changes.outputs.release }}
         run: |
           set -euo pipefail
@@ -442,6 +462,12 @@ jobs:
             echo "PAYPAL_PLAN_ID_PRO_MONTHLY=${PAYPAL_PLAN_ID_PRO_MONTHLY}"
             echo "PAYPAL_PLAN_ID_PRO_QUARTERLY=${PAYPAL_PLAN_ID_PRO_QUARTERLY}"
             echo "PAYPAL_PLAN_ID_PRO_ANNUAL=${PAYPAL_PLAN_ID_PRO_ANNUAL}"
+            echo "PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL=${PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL}"
+            echo "PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL=${PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL}"
+            echo "PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL=${PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL}"
+            echo "PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL_HALF=${PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL_HALF}"
+            echo "PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL_HALF=${PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL_HALF}"
+            echo "PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL_HALF=${PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL_HALF}"
             echo "CVGS_APP_URL=${CVGS_APP_URL}"
             echo "CVGS_RENDER_URL=${CVGS_RENDER_URL}"
             echo "CVGS_RENDER_IMAGE_DIGEST=${CVGS_RENDER_IMAGE_DIGEST}"
@@ -453,6 +479,7 @@ jobs:
             echo "CVGS_GUEST_ADDRESS_KEY=${CVGS_GUEST_ADDRESS_KEY}"
             echo "CVGS_GUEST_RUNS_PER_DAY=${CVGS_GUEST_RUNS_PER_DAY}"
             echo "CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR=${CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR}"
+            echo "SYNAPSET_URL=${SYNAPSET_URL}"
           } > apps/api/.env.deploy
           for key in CVGS_CORS_ORIGIN CVGS_RESUME_BUCKET; do
             if ! grep -q "^${key}=." apps/api/.env.deploy; then

@@ -35,20 +35,22 @@ import { JobPostingDialog } from '../components/JobPostingDialog.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { AddToProfileAction } from '../features/profile/AddToProfileAction.js';
 import { ApplicationAction } from '../features/applications/ApplicationAction.js';
+import { ShareAction } from '../features/sharing/sharing.js';
 import { relativeTime } from '../relativeTime.js';
 import { statusLabel } from '../documentStatus.js';
-import { useHeaderLead } from './headerLead.js';
+import { useAccountPrompt } from '../features/billing/accountPrompt.js';
 import { m, rich } from '../i18n/index.js';
-import { Buddy } from '@/components/buddy/Buddy';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import {
   IconCheck,
   IconDotsVertical,
   IconMessages,
   IconPencil,
+  IconSparkles,
   IconWand,
 } from '@tabler/icons-react';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { LoadingState } from '@/components/LoadingState';
 import { Card } from '@/components/Card';
@@ -164,6 +166,8 @@ export function SavedResume({
     () => profileClient ?? createCareerProfileClient(),
     [profileClient],
   );
+  /* Present only without an account: then the account is what keeps it. */
+  const requestAccount = useAccountPrompt();
 
   if (error) {
     return (
@@ -275,17 +279,17 @@ export function SavedResume({
       {/* A page on its own ground, the way the editor presents the same
           document — one resume should not look like two objects. */}
       <section
-        className="flex flex-col items-center rounded-(--radius-2xl) bg-(--color-canvas-sunken) px-[30px] pt-[30px] pb-[40px] max-[60rem]:p-(--space-4) in-data-guest:bg-transparent in-data-guest:pt-(--space-6) in-data-guest:max-[60rem]:pt-(--space-6) print:bg-transparent print:p-0 print:shadow-none"
+        className="flex flex-col items-center rounded-(--radius-2xl) bg-(--color-canvas-sunken) px-[30px] pt-[30px] pb-[40px] max-[60rem]:p-(--space-4) in-data-guest:bg-transparent in-data-guest:pt-(--space-3) in-data-guest:max-[60rem]:pt-(--space-3) print:bg-transparent print:p-0 print:shadow-none"
         aria-label={m.saved_preview_label()}
         aria-busy={translation.switching !== null}
       >
         {/*
-         * The document's own settings, on a bar attached to the page — apart
+         * The document's own settings, on a bar just above the page — apart
          * from the header's actions on it. The language is a property of the
          * resume, and reads that way here.
          */}
         <div className="flex w-[min(100%,8.5in)] flex-col">
-          <div className="flex items-center gap-(--space-2) rounded-t-(--radius-xl) bg-(--color-surface) px-[12px] py-[8px] shadow-[inset_0_0_0_1px_var(--color-border)] print:hidden">
+          <div className="flex items-center gap-(--space-2) rounded-(--radius-xl) bg-(--color-surface) px-[12px] py-[8px] shadow-[inset_0_0_0_1px_var(--color-border)] print:hidden">
             <span
               className="text-[12.5px] font-medium text-(--color-text-muted)"
               id="preview-language"
@@ -306,8 +310,9 @@ export function SavedResume({
           </div>
           <div
             className={cn(
-              /* Paper: white in both themes, attached to the bar above it. */
-              'rounded-(--radius-xl) rounded-t-none bg-white shadow-[0_2px_4px_oklch(0.4_0.03_60/0.05),0_26px_60px_-30px_oklch(0.4_0.03_60/0.35)] in-data-guest:shadow-[0_0_0_1px_var(--color-border),0_1px_2px_oklch(0.3_0.02_256/0.06)]',
+              /* No paper of its own: the document draws its sheets, and a white
+                 card behind them showed through the gap between pages. */
+              'pt-(--space-4)',
               translation.switching &&
                 'relative [&>:not([role=status])]:opacity-35 [&>:not([role=status])]:transition-opacity [&>:not([role=status])]:duration-160 [&>:not([role=status])]:ease-(--ease-out)',
             )}
@@ -322,7 +327,7 @@ export function SavedResume({
                 className="absolute inset-0 grid place-content-center justify-items-center gap-(--space-2) text-(length:--text-sm) font-medium text-(--color-text)"
                 role="status"
               >
-                <Buddy mood="working" size={64} />
+                <Spinner className="size-5" />
                 {m.tr_translating({
                   language: languageName(translation.switching),
                 })}
@@ -494,10 +499,48 @@ export function SavedResume({
            * keeps, and a card rather than a header button so it can say what
            * it does.
            */}
-          {id && (
+          {requestAccount ? (
+            /*
+             * Without an account there is no career profile to add to, and the
+             * profile's allowance reads as spent — so a guest was told they had
+             * reached a limit they never had. What keeps this work is an
+             * account, and the card says that instead.
+             */
             <SidePanelCard>
-              <AddToProfileAction runId={id} client={recordClient} />
+              <section
+                className="flex flex-col gap-(--space-2)"
+                aria-labelledby="keep-resume"
+              >
+                <h2
+                  id="keep-resume"
+                  className="m-0 flex items-center gap-(--space-2) text-[0.9375rem] font-semibold text-(--color-text)"
+                >
+                  <span
+                    className="inline-flex size-6 items-center justify-center rounded-(--radius-full) bg-(image:--gradient-ai) text-(--color-on-accent)"
+                    aria-hidden="true"
+                  >
+                    <IconSparkles size={14} />
+                  </span>
+                  {m.saved_guest_keep_title()}
+                </h2>
+                <p className="m-0 text-[0.8125rem] leading-[1.5] text-(--color-text-muted)">
+                  {m.saved_guest_keep_text()}
+                </p>
+                <Button
+                  size="sm"
+                  className="mt-(--space-1) self-start"
+                  onClick={requestAccount}
+                >
+                  {m.gate_create_account()}
+                </Button>
+              </section>
             </SidePanelCard>
+          ) : (
+            id && (
+              <SidePanelCard>
+                <AddToProfileAction runId={id} client={recordClient} />
+              </SidePanelCard>
+            )
           )}
           <p className="m-0 px-(--space-1) text-(length:--text-xs) text-(--color-text-subtle)">
             {m.saved_ai_note()}
@@ -529,7 +572,8 @@ function PreviewHeader({
 }) {
   const resumeClient = useMemo(() => client ?? createResumeClient(), [client]);
   const { status: exportStatus, exportPdf } = useExportPdf(resumeClient);
-  const lead = useHeaderLead();
+  /* The guest pages present it the way the wizard presents a step. */
+  const guest = useAccountPrompt() !== null;
   /*
    * Whether the posting is open lives in the ADDRESS, not in this component.
    *
@@ -552,6 +596,14 @@ function PreviewHeader({
     else next.delete('job');
     setParams(next);
   };
+  /* The share card, addressable the same way: the library's Share opens it. */
+  const shareOpen = params.has('share');
+  const setShareOpen = (open: boolean) => {
+    const next = new URLSearchParams(params);
+    if (open) next.set('share', '');
+    else next.delete('share');
+    setParams(next, { replace: true });
+  };
   /*
    * Role, company, and when it last moved — each dropped rather than padded
    * when the run does not carry it, so the line never ends on a dangling
@@ -560,28 +612,31 @@ function PreviewHeader({
   /* Absent reads as `tailored`: every document was, before the blank page. */
   const scratch = run.origin === 'scratch';
 
-  const provenance = [
-    run.job?.title,
-    run.job?.company,
-    // Relative, because the question is "is this the current one?" and a date
-    // makes the reader do the subtraction.
+  const job = [run.job?.title, run.job?.company].filter(Boolean).join(' · ');
+  // Relative, because the question is "is this the current one?" and a date
+  // makes the reader do the subtraction.
+  const updated =
     run.updated_at &&
-      m.saved_updated({ when: relativeTime(run.updated_at) ?? '' }),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    m.saved_updated({ when: relativeTime(run.updated_at) ?? '' });
+  const provenance = [job, updated].filter(Boolean).join(' · ');
 
   return (
     <header
       data-slot="preview-head"
-      className={cn(
-        'flex flex-wrap items-center gap-(--space-4) rounded-(--radius-2xl) bg-(--color-surface) px-[20px] py-[16px] shadow-[inset_0_0_0_1px_var(--color-border),var(--shadow-sm),var(--shadow-md)] min-[901px]:sticky min-[901px]:top-0 min-[901px]:z-3 print:static print:bg-transparent print:p-0 print:shadow-none',
-        /* Guest pages: the brand blue across the window, flat. */
-        'in-data-guest:sticky in-data-guest:top-0 in-data-guest:z-3 in-data-guest:mx-[calc(50%-50vw)] in-data-guest:min-h-(--guest-head-h) in-data-guest:rounded-none in-data-guest:bg-(--guest-head-bg) in-data-guest:px-(--space-5) in-data-guest:py-(--space-4) in-data-guest:text-(--guest-head-ink) in-data-guest:shadow-none',
-      )}
+      className={
+        guest
+          ? /* A centred heading, a line under it, and the actions: one column
+               over the page, on the ground rather than in a card. */
+            'flex flex-col items-center gap-(--space-5) pt-(--space-4) text-center print:hidden'
+          : 'flex flex-wrap items-center gap-(--space-4) rounded-(--radius-2xl) bg-(--color-surface) px-[20px] py-[16px] shadow-[inset_0_0_0_1px_var(--color-border),var(--shadow-sm),var(--shadow-md)] min-[901px]:sticky min-[901px]:top-0 min-[901px]:z-3 print:static print:bg-transparent print:p-0 print:shadow-none'
+      }
     >
-      {lead}
-      <div className="flex min-w-0 flex-col gap-[3px] in-data-guest:absolute in-data-guest:size-px in-data-guest:overflow-hidden in-data-guest:whitespace-nowrap in-data-guest:[clip:rect(0_0_0_0)]">
+      <div
+        className={cn(
+          'flex min-w-[min(18rem,100%)] flex-col',
+          guest ? 'items-center gap-2' : 'flex-1 basis-0 gap-[3px]',
+        )}
+      >
         <div className="flex flex-wrap items-center gap-[10px]">
           {/*
            * What this document IS, which is not the same for both kinds.
@@ -597,7 +652,13 @@ function PreviewHeader({
            * an unfinished status still shows, because that is a fact about a
            * run and a scratch document has no run to be unfinished.
            */}
-          <h1 className="m-0 text-[21px] font-bold tracking-[-0.02em] in-data-guest:text-[20px] in-data-guest:tracking-[-0.025em] in-data-guest:text-inherit">
+          <h1
+            className={
+              guest
+                ? 'm-0 font-heading text-[2.125rem] leading-[1.24] font-bold tracking-[-0.025em] text-balance max-sm:text-[1.75rem]'
+                : 'm-0 text-[21px] font-bold tracking-[-0.02em]'
+            }
+          >
             {scratch ? m.saved_title_resume() : m.saved_title_tailored()}
           </h1>
           {/*
@@ -623,8 +684,22 @@ function PreviewHeader({
           )}
         </div>
         {(provenance || !scratch) && (
-          <p className="m-0 text-[12.5px] text-(--color-text-muted) in-data-guest:text-[color-mix(in_oklab,var(--guest-head-ink)_78%,transparent)]">
-            {provenance}
+          <p
+            className={cn(
+              'm-0 flex min-w-0 whitespace-pre text-(--color-text-muted)',
+              guest
+                ? 'max-w-full flex-wrap justify-center text-base'
+                : 'text-[12.5px]',
+            )}
+          >
+            {/* A long job title gives way, so the actions keep their row. */}
+            {job && (
+              <span className="min-w-0 truncate" title={job}>
+                {job}
+              </span>
+            )}
+            {job && updated && <span aria-hidden="true"> · </span>}
+            {updated && <span className="shrink-0">{updated}</span>}
             {/*
              * The posting is REFERENCE, not an action: it says which job this
              * resume is for, so it sits in the sentence that names that job
@@ -635,7 +710,7 @@ function PreviewHeader({
                 {provenance && <span aria-hidden="true"> · </span>}
                 <button
                   type="button"
-                  className="cursor-pointer p-0 [font:inherit] text-(--color-accent) underline decoration-1 underline-offset-2 hover:decoration-2 in-data-guest:text-[color-mix(in_oklab,var(--guest-head-ink)_78%,transparent)]"
+                  className="shrink-0 cursor-pointer p-0 [font:inherit] text-(--color-accent) underline decoration-1 underline-offset-2 hover:decoration-2"
                   onClick={() => setJobOpen(true)}
                 >
                   {m.saved_view_posting()}
@@ -657,7 +732,12 @@ function PreviewHeader({
        * most needs to read it — that header offered nothing at all before.
        */}
       {run.result && (
-        <div className="ms-auto flex flex-wrap items-center gap-[9px]">
+        <div
+          className={cn(
+            'flex flex-wrap items-center gap-[9px]',
+            guest ? 'justify-center' : 'ms-auto',
+          )}
+        >
           {/*
            * The posting. Reference before action, so it leads the group.
            *
@@ -685,6 +765,13 @@ function PreviewHeader({
             <>
               {!scratch && id && run.status === 'done' && (
                 <ApplicationAction runId={id} />
+              )}
+              {id && (
+                <ShareAction
+                  runId={id}
+                  open={shareOpen}
+                  onOpenChange={setShareOpen}
+                />
               )}
               <DownloadMenu
                 canExport={canExport}

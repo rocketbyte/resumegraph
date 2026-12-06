@@ -28,7 +28,7 @@ import { Alert } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import { LoadingState } from '@/components/LoadingState';
 import { Card } from '@/components/Card';
-import { PAGE, PAGE_TITLE } from '@/components/page';
+import { PAGE, PAGE_HEAD, PAGE_TITLE } from '@/components/page';
 
 export interface EditResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed clients. */
@@ -99,6 +99,8 @@ export function EditResume({
     setSpace,
     language,
     setLanguage,
+    photo,
+    setPhoto,
     setEdits,
     setStyle,
     setSelection,
@@ -200,7 +202,7 @@ export function EditResume({
   if (!base || !presented) {
     return (
       <div data-slot="page" className={PAGE}>
-        <header>
+        <header className={PAGE_HEAD}>
           <h1 className={PAGE_TITLE}>{m.editor_title()}</h1>
         </header>
         <Card>
@@ -400,7 +402,8 @@ export function EditResume({
           onSpaceChange={setSpace}
           language={language}
           onLanguageChange={setLanguage}
-          hint={<>{m.editor_template_hint()}</>}
+          photo={photo}
+          onPhotoChange={setPhoto}
         />
       </DocumentAutosaveProvider>
     </div>

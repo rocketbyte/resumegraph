@@ -110,8 +110,9 @@ Propose nothing that cannot ship here:
   `render.spec.ts`. No widgets, no chat bubbles, no embedded video players, no
   A/B testing snippet, no analytics tag.
 - **`style-src 'self'`** — no inline styles.
-- **No images.** The site ships zero. Illustrations are markup on design tokens;
-  see the mocks in `render.ts`.
+- **Images are product screens only**, from `tools/marketing-shots`: invented sample data,
+  labelled as a sample, inside the budget in `render.spec.ts`. Everything else is markup on
+  design tokens; see the mocks in `render.ts`.
 - **Numbers come from the catalog**, never typed into copy — prices, limits and
   allowances are rendered from `plans.ts` so a repricing needs no copy edit.
 - **Both locales, or it is not done.**

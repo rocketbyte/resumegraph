@@ -13,15 +13,18 @@ export function createFirestoreFinancialHold(): FinancialRecordHold {
     async hold(uid, until) {
       const db = getDb();
       const subscription = db.collection('subscriptions').doc(uid);
-      const [sub, purchases, events] = await Promise.all([
+      const [sub, purchases, events, commissions] = await Promise.all([
         subscription.get(),
         db.collection('purchases').where('owner_id', '==', uid).get(),
         db.collection('payment_events').where('owner_id', '==', uid).get(),
+        // What a referrer earned is theirs, and a financial record (#160).
+        db.collection('commissions').where('referrer_id', '==', uid).get(),
       ]);
       const refs = [
         ...(sub.exists ? [subscription] : []),
         ...purchases.docs.map((d) => d.ref),
         ...events.docs.map((d) => d.ref),
+        ...commissions.docs.map((d) => d.ref),
       ];
       /* Firestore allows 500 writes per batch. */
       for (let i = 0; i < refs.length; i += 400) {
@@ -35,6 +38,7 @@ export function createFirestoreFinancialHold(): FinancialRecordHold {
         subscriptions: sub.exists ? 1 : 0,
         purchases: purchases.size,
         payment_events: events.size,
+        commissions: commissions.size,
       };
       return counts;
     },

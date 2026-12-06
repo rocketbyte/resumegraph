@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   animate,
   m as motion,
@@ -20,6 +20,7 @@ export function ScoreDial({
   to,
   size = 112,
   label,
+  caption,
   delay = 0.2,
   onSettled,
   className,
@@ -29,6 +30,8 @@ export function ScoreDial({
   size?: number;
   /** What the number means, for assistive technology. */
   label: string;
+  /** A word under the number ("match"); without one, the number reads as a percentage. */
+  caption?: string;
   delay?: number;
   onSettled?(): void;
   className?: string;
@@ -37,8 +40,6 @@ export function ScoreDial({
   const value = useMotionValue(reduce ? to : from);
   const [shown, setShown] = useState(reduce ? to : from);
   const length = useTransform(value, (v) => Math.max(0.001, v / 100));
-  /* A fragment id `url(#…)` can reference: React's ids carry punctuation. */
-  const id = `dial${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
   useEffect(() => {
     if (reduce) {
@@ -70,13 +71,6 @@ export function ScoreDial({
       style={{ width: size, height: size }}
     >
       <svg width={size} height={size} aria-hidden="true" className="-rotate-90">
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#3d6ef0" />
-            <stop offset="55%" stopColor="#7c5cf5" />
-            <stop offset="100%" stopColor="#22b8e0" />
-          </linearGradient>
-        </defs>
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -92,19 +86,28 @@ export function ScoreDial({
           fill="none"
           strokeWidth={stroke}
           strokeLinecap="round"
-          stroke={`url(#${id})`}
+          className="stroke-(--color-accent)"
           style={{ pathLength: length }}
         />
       </svg>
       <span
         aria-hidden="true"
-        className="absolute font-heading font-semibold tracking-[-0.03em] tabular-nums"
-        style={{ fontSize: size * 0.26 }}
+        className="absolute flex flex-col items-center font-heading font-bold tracking-[-0.03em] tabular-nums"
+        style={{ fontSize: size * 0.27, lineHeight: 1.05 }}
       >
-        {shown}
-        <span className="text-[0.55em] font-medium text-(--color-text-muted)">
-          %
+        <span>
+          {shown}
+          {!caption && (
+            <span className="text-[0.55em] font-medium text-(--color-text-muted)">
+              %
+            </span>
+          )}
         </span>
+        {caption && (
+          <span className="font-sans text-xs font-medium tracking-normal text-(--color-text-muted)">
+            {caption}
+          </span>
+        )}
       </span>
     </div>
   );

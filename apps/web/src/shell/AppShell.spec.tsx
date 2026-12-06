@@ -173,11 +173,13 @@ function renderShell(
 describe('AppShell', () => {
   it('renders the primary navigation', async () => {
     renderShell();
-    expect(await screen.findByRole('link', { name: /Documents/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'Resumes' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Career profile' })).toBeTruthy();
     /* The action floats in the corner of the workspace, not in the list. */
+    /* It shows once the redirect from "/" lands, which React Router commits
+       as a transition. */
     expect(
-      screen.getByRole('link', { name: 'Tailor a resume to a job' }),
+      await screen.findByRole('link', { name: 'Tailor a resume to a job' }),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: /Cover letters/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Account menu' })).toBeTruthy();
@@ -221,13 +223,13 @@ describe('AppShell', () => {
   });
 
   it.each([
-    ['/resumes', 'Documents'],
+    ['/resumes', 'Resumes'],
     ['/global-resume', 'Career profile'],
-    ['/resumes/run-1', 'Documents'],
+    ['/resumes/run-1', 'Resumes'],
     ['/cover-letters', 'Cover letters'],
   ])('marks exactly one section current on %s', async (path, expected) => {
     renderShell({ path });
-    await screen.findByRole('link', { name: 'Documents' });
+    await screen.findByRole('link', { name: 'Resumes' });
     /*
      * `/resumes` is a prefix of `/resumes/new`; prefix matching used to light
      * up Documents and Tailor to Job together.

@@ -11,9 +11,24 @@
  * inside a live merchant account.
  *
  *   pnpm nx run api:sync-payment-plans
+ *
+ * Two flags, for running it against an account that already sells:
+ *
+ *   --referral-only  touch ONLY the referral plans (#160). The base plans are
+ *                    neither created nor repriced — repricing a live plan
+ *                    changes what its current subscribers pay at renewal — and
+ *                    no product is ever created: it is PAYPAL_PRODUCT_ID, or
+ *                    the product of the configured PAYPAL_PLAN_ID_PRO_MONTHLY.
+ *   --dry-run        read everything, change nothing; print what would be done.
+ *
+ *   npx jiti apps/api/src/dev/sync-payment-plans.ts --referral-only --dry-run
  */
 import {
   BRAND_NAME,
+  discountedCents,
+  discountPercent,
+  DiscountTierSchema,
+  type DiscountTier,
   formatPrice,
   planTerms,
   PLANS,
@@ -68,9 +83,46 @@ function cycle(id: PlanId, term: BillingTerm) {
   return { months, billed };
 }
 
+const ARGS = new Set(process.argv.slice(2));
+const REFERRAL_ONLY = ARGS.has('--referral-only');
+const DRY_RUN = ARGS.has('--dry-run');
+
+/** A write to PayPal, or what it would have been under `--dry-run`. */
+async function write<T>(
+  client: PayPalClient,
+  path: string,
+  body: unknown,
+): Promise<T | null> {
+  if (DRY_RUN) return null;
+  return client.request<T>('POST', path, body);
+}
+
+/**
+ * The product to put referral plans under without ever creating one: the
+ * configured id, or the product the live monthly plan already belongs to.
+ */
+async function existingProduct(client: PayPalClient): Promise<string> {
+  const configured = process.env[PRODUCT_ID_ENV];
+  if (configured) return configured;
+  const monthly = process.env[envVar('pro', 'monthly')];
+  if (!monthly) {
+    throw new Error(
+      `--referral-only needs ${PRODUCT_ID_ENV} or ${envVar('pro', 'monthly')} to find the product`,
+    );
+  }
+  const plan = await client.request<{ product_id?: string }>(
+    'GET',
+    `/v1/billing/plans/${monthly}`,
+  );
+  if (!plan.product_id) throw new Error(`plan ${monthly} names no product`);
+  return plan.product_id;
+}
+
 async function ensureProduct(client: PayPalClient): Promise<string> {
   const configured = process.env[PRODUCT_ID_ENV];
   if (configured) return configured;
+  if (DRY_RUN)
+    throw new Error(`--dry-run would create a product: set ${PRODUCT_ID_ENV}`);
 
   const created = await client.request<{ id: string }>(
     'POST',
@@ -150,8 +202,8 @@ async function syncPlan(
     } else {
       // The price drifted. Push the catalog's value — the catalog is what the
       // marketing page and the account screen advertise, so it is the authority.
-      await client.request(
-        'POST',
+      await write(
+        client,
         `/v1/billing/plans/${match.id}/update-pricing-schemes`,
         {
           pricing_schemes: [
@@ -168,50 +220,180 @@ async function syncPlan(
         },
       );
       console.log(
-        `${label}: ${match.id} (repriced ${formatPrice(current)} → ${formatPrice(billed)})`,
+        `${label}: ${match.id} (${DRY_RUN ? 'would reprice' : 'repriced'} ${formatPrice(current)} → ${formatPrice(billed)})`,
       );
     }
     console.log(`  ${envVar(planId, term)}=${match.id}`);
     return;
   }
 
-  const created = await client.request<{ id: string }>(
-    'POST',
-    '/v1/billing/plans',
-    {
-      product_id: productId,
-      name,
-      description: catalog.includes[0],
-      status: 'ACTIVE',
-      billing_cycles: [
-        {
-          /*
-           * The term's own interval. A quarterly plan bills every 3 months for
-           * the whole quarter, which is why each term is a separate provider
-           * plan rather than a price variant of one.
-           */
-          frequency: { interval_unit: 'MONTH', interval_count: months },
-          tenure_type: 'REGULAR',
-          sequence: 1,
-          // 0 = until cancelled.
-          total_cycles: 0,
-          pricing_scheme: {
-            fixed_price: {
-              value: (billed / 100).toFixed(2),
-              currency_code: catalog.currency,
-            },
+  const created = await write<{ id: string }>(client, '/v1/billing/plans', {
+    product_id: productId,
+    name,
+    description: catalog.includes[0],
+    status: 'ACTIVE',
+    billing_cycles: [
+      {
+        /*
+         * The term's own interval. A quarterly plan bills every 3 months for
+         * the whole quarter, which is why each term is a separate provider
+         * plan rather than a price variant of one.
+         */
+        frequency: { interval_unit: 'MONTH', interval_count: months },
+        tenure_type: 'REGULAR',
+        sequence: 1,
+        // 0 = until cancelled.
+        total_cycles: 0,
+        pricing_scheme: {
+          fixed_price: {
+            value: (billed / 100).toFixed(2),
+            currency_code: catalog.currency,
           },
         },
-      ],
-      payment_preferences: {
-        auto_bill_outstanding: true,
-        setup_fee_failure_action: 'CANCEL',
-        payment_failure_threshold: 3,
       },
+    ],
+    payment_preferences: {
+      auto_bill_outstanding: true,
+      setup_fee_failure_action: 'CANCEL',
+      payment_failure_threshold: 3,
     },
-  );
+  });
+  if (!created) {
+    console.log(`${label}: would create, ${formatPrice(billed)}`);
+    return;
+  }
   console.log(`${label}: ${created.id} (created, ${formatPrice(billed)})`);
   console.log(`  ${envVar(planId, term)}=${created.id}`);
+}
+
+/*
+ * Referral plans (#160): the same plan and term, whose FIRST cycle is the
+ * referral discount and whose later cycles are the catalog price. Their own
+ * name (the match key, as above) and their own env var.
+ */
+const referralPlanName = (
+  id: PlanId,
+  term: BillingTerm,
+  tier: DiscountTier,
+): string => `${planName(id, term)} referral${tier === 'half' ? ' half' : ''}`;
+const referralEnvVar = (
+  id: PlanId,
+  term: BillingTerm,
+  tier: DiscountTier,
+): string => `${envVar(id, term)}_REFERRAL${tier === 'half' ? '_HALF' : ''}`;
+
+/** The two prices of a referral plan, in cents, or null when unreadable. */
+async function referralPricesOf(
+  client: PayPalClient,
+  planId: string,
+): Promise<{ trial: number; regular: number } | null> {
+  const plan = await client.request<PayPalPlan>(
+    'GET',
+    `/v1/billing/plans/${planId}`,
+  );
+  const cents = (tenure: string): number | null => {
+    const value = plan.billing_cycles?.find((c) => c.tenure_type === tenure)
+      ?.pricing_scheme?.fixed_price?.value;
+    if (value === undefined) return null;
+    const n = Math.round(Number(value) * 100);
+    return Number.isFinite(n) ? n : null;
+  };
+  const trial = cents('TRIAL');
+  const regular = cents('REGULAR');
+  return trial === null || regular === null ? null : { trial, regular };
+}
+
+async function syncReferralPlan(
+  client: PayPalClient,
+  productId: string,
+  planId: PlanId,
+  term: BillingTerm,
+  tier: DiscountTier,
+  existing: PayPalPlan[],
+): Promise<void> {
+  const catalog = PLANS[planId];
+  const { months, billed } = cycle(planId, term);
+  const percent = discountPercent(term, tier);
+  const first = discountedCents(billed, percent);
+  const name = referralPlanName(planId, term, tier);
+  const match = existing.find((p) => p.name === name);
+  const label = `${planId} ${term} referral ${tier}`;
+  const money = (cents: number) => ({
+    value: (cents / 100).toFixed(2),
+    currency_code: catalog.currency,
+  });
+
+  if (match) {
+    const current = await referralPricesOf(client, match.id);
+    if (current && current.trial === first && current.regular === billed) {
+      console.log(`${label}: ${match.id} (unchanged)`);
+    } else if (!current) {
+      console.log(
+        `${label}: ${match.id} (prices unreadable — left alone; check it in the dashboard)`,
+      );
+    } else {
+      await write(
+        client,
+        `/v1/billing/plans/${match.id}/update-pricing-schemes`,
+        {
+          pricing_schemes: [
+            {
+              billing_cycle_sequence: 1,
+              pricing_scheme: { fixed_price: money(first) },
+            },
+            {
+              billing_cycle_sequence: 2,
+              pricing_scheme: { fixed_price: money(billed) },
+            },
+          ],
+        },
+      );
+      console.log(
+        `${label}: ${match.id} (${DRY_RUN ? 'would reprice' : 'repriced'} to ${formatPrice(first)} then ${formatPrice(billed)})`,
+      );
+    }
+    console.log(`  ${referralEnvVar(planId, term, tier)}=${match.id}`);
+    return;
+  }
+
+  const created = await write<{ id: string }>(client, '/v1/billing/plans', {
+    product_id: productId,
+    name,
+    description: `${catalog.includes[0]} — ${percent}% off the first payment`,
+    status: 'ACTIVE',
+    billing_cycles: [
+      {
+        frequency: { interval_unit: 'MONTH', interval_count: months },
+        tenure_type: 'TRIAL',
+        sequence: 1,
+        // Once: only the first payment is discounted.
+        total_cycles: 1,
+        pricing_scheme: { fixed_price: money(first) },
+      },
+      {
+        frequency: { interval_unit: 'MONTH', interval_count: months },
+        tenure_type: 'REGULAR',
+        sequence: 2,
+        total_cycles: 0,
+        pricing_scheme: { fixed_price: money(billed) },
+      },
+    ],
+    payment_preferences: {
+      auto_bill_outstanding: true,
+      setup_fee_failure_action: 'CANCEL',
+      payment_failure_threshold: 3,
+    },
+  });
+  if (!created) {
+    console.log(
+      `${label}: would create, ${formatPrice(first)} then ${formatPrice(billed)}`,
+    );
+    return;
+  }
+  console.log(
+    `${label}: ${created.id} (created, ${formatPrice(first)} then ${formatPrice(billed)})`,
+  );
+  console.log(`  ${referralEnvVar(planId, term, tier)}=${created.id}`);
 }
 
 async function main(): Promise<void> {
@@ -225,15 +407,23 @@ async function main(): Promise<void> {
   }
 
   console.log(
-    `syncing plans against ${config.baseUrl.includes('sandbox') ? 'SANDBOX' : 'LIVE'}\n`,
+    `syncing ${REFERRAL_ONLY ? 'referral plans only' : 'plans'} against ${config.baseUrl.includes('sandbox') ? 'SANDBOX' : 'LIVE'}${DRY_RUN ? ' (dry run: nothing is changed)' : ''}\n`,
   );
 
   const client = createPayPalClient(config);
-  const productId = await ensureProduct(client);
+  const productId = REFERRAL_ONLY
+    ? await existingProduct(client)
+    : await ensureProduct(client);
+  console.log(`product ${productId}\n`);
   const existing = await existingPlans(client, productId);
 
   for (const { plan, term } of plansToProvision()) {
-    await syncPlan(client, productId, plan, term, existing);
+    if (!REFERRAL_ONLY) {
+      await syncPlan(client, productId, plan, term, existing);
+    }
+    for (const tier of DiscountTierSchema.options) {
+      await syncReferralPlan(client, productId, plan, term, tier, existing);
+    }
   }
 
   const skipped = plansLeftAlone();

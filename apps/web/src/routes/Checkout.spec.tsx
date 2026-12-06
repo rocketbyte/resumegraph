@@ -1,13 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import {
   creditsAmountCents,
+  discountedCents,
   formatPrice,
   orderedTerms,
   planDetails,
+  planTerms,
+  type ReferralInvite,
 } from '@resumegraph/core';
 import { Checkout } from './Checkout.js';
+import { rememberSeenCode } from '../features/referral/inviteCode.js';
 
 /*
  * The provider's SDK is a network-loading iframe host. Stubbed so these tests
@@ -34,7 +39,10 @@ vi.mock('@paypal/react-paypal-js', () => ({
   usePayPalCardFields: () => ({ cardFieldsForm: cardFieldsFormStub }),
 }));
 
-function renderCheckout(path: string) {
+function renderCheckout(
+  path: string,
+  invite: Parameters<typeof Checkout>[0]['invite'] = null,
+) {
   const onStartCheckout = vi.fn(async () => ({
     reference: 'REF-1',
     approval_url: 'https://paypal.test/approve',
@@ -47,6 +55,7 @@ function renderCheckout(path: string) {
         onStartCheckout={onStartCheckout}
         onConfirm={onConfirm}
         onBack={onBack}
+        invite={invite}
       />
     </MemoryRouter>,
   );
@@ -99,6 +108,107 @@ describe('the link names the selection', () => {
       'value',
       '42',
     );
+  });
+});
+
+describe('a referred buyer (#160)', () => {
+  // Past day 30: the half tier — 10% off monthly instead of 20%.
+  const invite = {
+    code: 'K7QM4XRD',
+    tier: 'half' as const,
+    until: '2099-01-01T00:00:00Z',
+    ends: '2099-01-01T00:00:00Z',
+    offers: [
+      { key: 'pro:monthly', item: 'monthly' as const, percent: 10 },
+      { key: 'credits', item: 'credits' as const, percent: 7.5 },
+    ],
+  };
+  const monthly = planTerms('pro')?.monthly ?? { billed_cents: NaN };
+
+  it('is charged the first payment at the tier it is owed, then the full price', () => {
+    renderCheckout('/checkout?plan=pro&term=monthly', invite);
+    expect(
+      screen.getByText(/referral discount, first month \(10%\)/i),
+    ).toBeTruthy();
+    expect(screen.getByText(/K7QM-4XRD applied/)).toBeTruthy();
+    expect(
+      screen.getByText(formatPrice(discountedCents(monthly.billed_cents, 10))),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        new RegExp(`then \\${formatPrice(monthly.billed_cents)}`, 'i'),
+      ),
+    ).toBeTruthy();
+  });
+
+  it('applies the code from the invite they opened, and the summary takes the discount', async () => {
+    rememberSeenCode('K7QM4XRD');
+    const onApplyCode = vi.fn();
+    function Stateful() {
+      const [applied, setApplied] = useState<ReferralInvite | null>(null);
+      return (
+        <MemoryRouter initialEntries={['/checkout?plan=pro&term=monthly']}>
+          <Checkout
+            onStartCheckout={vi.fn()}
+            onConfirm={vi.fn()}
+            invite={applied}
+            canApplyCode={applied === null}
+            onApplyCode={async (code) => {
+              onApplyCode(code);
+              setApplied(invite);
+            }}
+          />
+        </MemoryRouter>
+      );
+    }
+    render(<Stateful />);
+
+    expect(screen.queryByText(/referral discount/i)).toBeNull();
+    // Filled from the link; nothing is applied until the buyer presses Apply.
+    expect(screen.getByLabelText(/referral or coupon code/i)).toHaveProperty(
+      'value',
+      'K7QM4XRD',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(
+      await screen.findByText(/referral discount, first month \(10%\)/i),
+    ).toBeTruthy();
+    expect(onApplyCode).toHaveBeenCalledExactlyOnceWith('K7QM4XRD');
+  });
+
+  it('takes a coupon in the same field: nothing to pay, and no payment asked for', async () => {
+    function Stateful() {
+      const [free, setFree] = useState(false);
+      return (
+        <MemoryRouter initialEntries={['/checkout?plan=pro&term=annual']}>
+          <Checkout
+            onStartCheckout={vi.fn()}
+            onConfirm={vi.fn()}
+            canApplyCode={!free}
+            freeForever={free}
+            onApplyCode={async () => setFree(true)}
+          />
+        </MemoryRouter>
+      );
+    }
+    render(<Stateful />);
+
+    fireEvent.change(screen.getByLabelText(/referral or coupon code/i), {
+      target: { value: 'K7QM-4XRD-A2B3' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Start using Pro' }),
+    ).toBeTruthy();
+    expect(screen.getByText(formatPrice(0))).toBeTruthy();
+    expect(screen.queryByTestId('paypal')).toBeNull();
+    expect(screen.queryByTitle('Card number')).toBeNull();
+  });
+
+  it('sees no discount on a term the provider cannot discount', () => {
+    renderCheckout('/checkout?plan=pro&term=quarterly', invite);
+    expect(screen.queryByText(/referral discount/i)).toBeNull();
   });
 });
 

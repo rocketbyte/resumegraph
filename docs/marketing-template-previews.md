@@ -7,6 +7,29 @@ every template shown is easy for hiring software to read. The same paper appears
 demo's last scene (Executive) and on every resume example page (`/resume-examples/<job>`,
 `/es/ejemplos-de-curriculum/<puesto>`), enlarged there with `zoom`.
 
+## The gallery shows photographs; the example pages show the template (#157)
+
+Since `marketing-gallery-images` the **home page's gallery** shows each template as a photograph
+of its page, not a live render. At panel size a live render was grey lines on a half-empty sheet in
+fallback fonts; the photograph is a full page in the template's real faces.
+
+- **Where they come from.** `pnpm exec tsx tools/template-previews/render.mts --site` renders each
+  gallery template with `@resumekit/react/static`, trims the sample until it fills one US Letter
+  page, and photographs it 640 px wide. English uses the template picker's sample
+  (`samples.mts`), so the landing page shows the picture the app does; Spanish uses the same
+  people written in Spanish (`samples.es.mts`), rendered with Spanish headings.
+- **Where they go.** `apps/marketing/public` + `templateImagePath(id, lang)` (`src/shots.ts`):
+  `/media/templates/<id>-<lang>-v<n>.webp`. `/media/**` is immutable, so **bump
+  `TEMPLATE_IMAGES_VERSION` before regenerating**, then delete the previous version's files.
+- **When to regenerate.** After upgrading `@resumekit/react`, and when a template joins the gallery.
+- **Budget.** Each image is at most 64 KB (asserted); they load lazily with their size reserved.
+- **Order.** The samples share seven people across the templates, so the records are ordered so two
+  neighbours never show the same person.
+
+Everything below still describes the **example pages** (`/resume-examples/<job>`), the hero's
+papers, and how a record is written: there the paper is enlarged and its text is the content, so it
+stays the template itself.
+
 ## The one thing to understand first
 
 **A panel is the template itself.** Since #113 the paper is the real template's read-only page,
@@ -62,7 +85,10 @@ lines disclose it is not built for screening systems is never shown under this h
      - skill `items` are `·`-separated.
 2. **Link its stylesheet**: `@import '@resumekit/react/static/<id>.css';` in
    `src/papers.css`. `render.spec.ts` holds the imports to the records.
-3. **Build and look.** `pnpm nx run-many -t build test lint typecheck --projects=marketing`, then
+3. **Photograph it for the gallery**: bump `TEMPLATE_IMAGES_VERSION` in `src/shots.ts`, give the
+   template a sample in `tools/template-previews/samples.mts` and `samples.es.mts`, and run
+   `pnpm exec tsx tools/template-previews/render.mts --site`. Remove the previous version's files.
+4. **Build and look.** `pnpm nx run-many -t build test lint typecheck --projects=marketing`, then
    look at the rendered page.
    - A headless screenshot of `/resume-examples/` shows every paper at once.
    - For the gallery, extract the built section with the built stylesheets into one HTML file (the
@@ -115,6 +141,6 @@ center`, never bare `center`.
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Hand-drawn marketing copies (until #113) | Drifted silently; the first pass got four of four panels wrong                                  |
 | `renderToStaticMarkup` of the **editor** | Broken: renders empty resumes (Craft.js fills props in an effect). The read-only render is fine |
-| `<img>` of each template                 | 404 KB as JPEG, unreadable at panel size, invisible to screen readers                           |
+| `<img>` of each template (before #157)   | 404 KB as JPEG and unreadable then. Adopted for the gallery in #157: WebP, ≤ 64 KB, full page   |
 | `dist-export/bundle.css`                 | about 1.3 MB gzipped: every supplied face is embedded in it as base64                           |
 | The library's CSS unpruned               | Carries the editor's chrome; pruning to what a read-only page can match brings it to 15.4 KB    |

@@ -2,6 +2,7 @@ import type { BillingTerm } from '@resumegraph/core';
 import type { OrderSummaryLabels } from './OrderSummary.js';
 import { m } from '../../i18n/index.js';
 import { creditGrants, formatMoney } from '../../i18n/core-text.js';
+import { percentText } from '../referral/format.js';
 
 const TERM: Record<BillingTerm, () => string> = {
   monthly: m.order_term_monthly,
@@ -13,6 +14,13 @@ const RENEWS: Record<BillingTerm, (p: { price: string }) => string> = {
   monthly: m.order_renews_monthly,
   quarterly: m.order_renews_quarterly,
   annual: m.order_renews_annual,
+};
+
+/** The discount row per term: which payment of the plan it takes off. */
+const REFERRAL_ROW: Record<BillingTerm, (p: { percent: string }) => string> = {
+  monthly: m.order_referral_discount_monthly,
+  quarterly: m.order_referral_discount_quarterly,
+  annual: m.order_referral_discount_annual,
 };
 
 /** The order summary's words in the reader's language. */
@@ -38,5 +46,11 @@ export function orderSummaryLabels(): OrderSummaryLabels {
       m.plans_more_for_same({ count, total: price }),
     takeMore: (count) => m.plans_take_more({ count }),
     price: (cents) => formatMoney(cents),
+    referralDiscount: (percent, term) =>
+      (term ? REFERRAL_ROW[term] : m.order_referral_discount)({
+        percent: percentText(percent),
+      }),
+    coupon: m.order_coupon(),
+    freeNote: (plan) => m.order_free_note({ plan }),
   };
 }

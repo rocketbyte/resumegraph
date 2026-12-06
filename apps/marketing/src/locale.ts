@@ -6,9 +6,12 @@ import {
   faqEntries,
   FOOTER_COLUMNS,
   CAREER_PROFILE,
+  STORY,
   TRACKER,
   COMPARISON,
   HERO_DEMO,
+  HERO_RESUME,
+  MENU,
   HERO_VIDEO,
   FIT,
   INCLUDED,
@@ -63,6 +66,8 @@ export type PageKey =
   | 'backToWork'
   | 'coverLetterGuide'
   | 'jobTracker'
+  | 'jobCalendar'
+  | 'skillsAssessments'
   | 'blog'
   | 'examples'
   | ArticleKey
@@ -85,6 +90,14 @@ export const PAGE_PATHS: Record<PageKey, Record<Locale, string>> = {
   affiliates: { en: '/affiliates', es: '/es/afiliados' },
   backToWork: { en: '/back-to-work', es: '/es/de-vuelta-al-trabajo' },
   jobTracker: { en: '/job-tracker', es: '/es/seguimiento-de-postulaciones' },
+  jobCalendar: {
+    en: '/job-search-calendar',
+    es: '/es/calendario-de-busqueda-de-empleo',
+  },
+  skillsAssessments: {
+    en: '/skills-assessments',
+    es: '/es/evaluaciones-de-habilidades',
+  },
   coverLetterGuide: {
     en: '/cover-letter-guide',
     es: '/es/guia-carta-de-presentacion',
@@ -174,6 +187,46 @@ export interface SiteCopy {
       start: string;
     };
   };
+  /* The home page's product story: the same six chapters in both languages. */
+  menu: {
+    label: string;
+    open: string;
+    close: string;
+    pricing: { text: string; href: string };
+    groups: readonly {
+      id: string;
+      title: string;
+      items: readonly {
+        icon: string;
+        text: string;
+        body: string;
+        href: string;
+      }[];
+    }[];
+  };
+  story: {
+    /** Over the recorded walkthrough, under the chapters. */
+    watch: string;
+    eyebrow: string;
+    title: string;
+    lede: string;
+    sample: string;
+    /** Names the hero's row of tabs for a screen reader. */
+    tabs: string;
+    freeLine: (resumes: number, assessments: number) => string;
+    chapters: readonly {
+      id: string;
+      shot: string;
+      /** The hero tab, and the one fact floated over its screen. */
+      tab: string;
+      chip: string;
+      area: string;
+      title: string;
+      body: string;
+      alt: string;
+      points: readonly string[];
+    }[];
+  };
   /* The job application tracker band: its points, and the decorative board. */
   tracker: {
     points: readonly { title: string; body: string }[];
@@ -226,6 +279,19 @@ export interface SiteCopy {
     close: string;
     poster: string;
     sources: readonly { src: string; media?: string }[];
+  };
+  /*
+   * The hero's first screen (#155): a tailored resume in a real template,
+   * rendered as markup, with the match it reached and what changed beside it.
+   */
+  heroResume: {
+    label: string;
+    job: { label: string; title: string; org: string };
+    template: string;
+    score: { label: string; from: string };
+    met: { label: string; value: string };
+    changes: { title: string; items: readonly string[] };
+    resume: TemplatePreview;
   };
   heroDemo: {
     label: string;
@@ -422,6 +488,9 @@ export interface SiteCopy {
      * next person cannot put a number back here by hand.
      */
     heroTrust: string;
+    /** Under the hero's call to action; `heroProofFigure` is set in bold. */
+    heroProof: string;
+    heroProofFigure: string;
   };
   affiliate: {
     /* Written as functions of the terms, so repricing a rate or changing a
@@ -462,11 +531,14 @@ const EN_COPY: SiteCopy = {
   problemFix: 'In the demo',
   comparison: COMPARISON,
   careerProfile: CAREER_PROFILE,
+  menu: MENU,
+  story: STORY,
   tracker: TRACKER,
   coverageLabel: COVERAGE_LABEL,
   requirementMock: { ...REQUIREMENT_MOCK, meta: '4 requirements' },
   interviewMock: { ...INTERVIEW_MOCK, title: 'Quick questions' },
   auditMock: AUDIT_MOCK,
+  heroResume: HERO_RESUME,
   heroDemo: HERO_DEMO,
   heroVideo: HERO_VIDEO,
   subscribe: {
@@ -536,6 +608,8 @@ const EN_COPY: SiteCopy = {
     langSwitchLabel: 'Ver en español',
     heroTrust:
       'No credit card · About 10 minutes · Built from your own experience · Your data never trains AI',
+    heroProof: 'Join 17K+ job seekers',
+    heroProofFigure: '17K+',
   },
   affiliate: {
     rateTitle: (purchase) =>

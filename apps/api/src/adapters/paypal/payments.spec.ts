@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BRAND_NAME,
   PaymentDeclinedError,
   PriceMismatchError,
   WebhookVerificationError,
@@ -99,7 +100,10 @@ describe('checkout', () => {
       'GET /v1/billing/plans/P-PRO-Q': matchingProQuarterly,
       'POST /v1/billing/subscriptions': {
         id: 'I-ABC',
-        links: [{ rel: 'approve', href: 'https://paypal.test/approve' }],
+        links: [
+          { rel: 'self', href: 'https://paypal.test/self' },
+          { rel: 'approve', href: 'https://paypal.test/approve' },
+        ],
       },
     });
     const port = createPayPalPayments(client, PLAN_IDS);
@@ -215,7 +219,10 @@ describe('checkout', () => {
     const client = fakeClient({
       'POST /v2/checkout/orders': {
         id: 'ORDER-1',
-        links: [{ rel: 'payer-action', href: 'https://paypal.test/pay' }],
+        links: [
+          { rel: 'self', href: 'https://paypal.test/self' },
+          { rel: 'payer-action', href: 'https://paypal.test/pay' },
+        ],
       },
     });
 
@@ -229,7 +236,13 @@ describe('checkout', () => {
       cancel_url: 'https://app.test/settings',
     });
 
-    expect(checkout.reference).toBe('ORDER-1');
+    /* Both completion routes, together: `reference` is what the in-page SDK
+       completes against, `approval_url` the provider-site fallback — and it
+       is the link the buyer pays on, never `self`. */
+    expect(checkout).toEqual({
+      reference: 'ORDER-1',
+      approval_url: 'https://paypal.test/pay',
+    });
     const unit = (
       client.calls[0].body as {
         purchase_units: { custom_id: string; amount: { value: string } }[];
@@ -246,52 +259,110 @@ describe('checkout', () => {
   });
 });
 
-/*
- * The dual-route guarantee. Both fields are required together: `reference` is
- * what the in-page SDK completes against, `approval_url` is the provider-site
- * fallback. An adapter that returned only the URL would break in-page checkout
- * without failing any other test here, which is why this is asserted directly.
- */
-describe('checkout offers both completion routes', () => {
-  it('returns a reference and an approval url for a subscription', async () => {
+describe('the referral discount (#160)', () => {
+  const REFERRAL_IDS = {
+    ...PLAN_IDS,
+    'pro:monthly:referral': 'P-PRO-M-REF',
+    'pro:monthly:referral:half': 'P-PRO-M-REF-HALF',
+  };
+  /** $29.95 a month, the first month at $23.96 (20% off) or $26.95 (10%). */
+  const referralPlan = (trial: string) => ({
+    billing_cycles: [
+      {
+        tenure_type: 'TRIAL',
+        total_cycles: 1,
+        pricing_scheme: { fixed_price: { value: trial, currency_code: 'USD' } },
+      },
+      {
+        tenure_type: 'REGULAR',
+        total_cycles: 0,
+        pricing_scheme: {
+          fixed_price: { value: '29.95', currency_code: 'USD' },
+        },
+      },
+    ],
+  });
+  const request = {
+    owner_id: 'uid-1',
+    return_url: 'https://app.test/billing/return',
+    cancel_url: 'https://app.test/settings',
+    referral_discount: 'full' as const,
+  };
+
+  it('charges the discounted credit total and subscribes to the plan for the tier', async () => {
     const client = fakeClient({
-      'GET /v1/billing/plans/P-PRO-Q': matchingProQuarterly,
+      'POST /v2/checkout/orders': {
+        id: 'ORDER-2',
+        links: [{ rel: 'payer-action', href: 'https://paypal.test/pay' }],
+      },
+      'GET /v1/billing/plans/P-PRO-M-REF': referralPlan('23.96'),
+      'GET /v1/billing/plans/P-PRO-M-REF-HALF': referralPlan('26.95'),
       'POST /v1/billing/subscriptions': {
-        id: 'I-ABC',
+        id: 'I-REF',
         links: [{ rel: 'approve', href: 'https://paypal.test/approve' }],
       },
     });
-    const port = createPayPalPayments(client, PLAN_IDS);
+    const port = createPayPalPayments(client, REFERRAL_IDS);
 
-    const checkout = await port.createCheckout({
-      owner_id: 'uid-1',
-      item: { kind: 'subscription', plan: 'pro', term: 'quarterly' },
-      return_url: 'https://app.test/billing/return',
-      cancel_url: 'https://app.test/settings',
+    await port.createCheckout({
+      ...request,
+      item: { kind: 'credits', quantity: 50 },
     });
+    const total = () =>
+      (
+        client.calls.at(-1)?.body as {
+          purchase_units: { amount: { value: string } }[];
+        }
+      ).purchase_units[0].amount.value;
+    // $30.00 less 15%.
+    expect(total()).toBe('25.50');
+    await port.createCheckout({
+      ...request,
+      referral_discount: 'half',
+      item: { kind: 'credits', quantity: 50 },
+    });
+    // $30.00 less 7.5%.
+    expect(total()).toBe('27.75');
 
-    expect(checkout.reference).toBeTruthy();
-    expect(checkout.approval_url).toBeTruthy();
+    await port.createCheckout({
+      ...request,
+      item: { kind: 'subscription', plan: 'pro', term: 'monthly' },
+    });
+    expect(client.calls.at(-1)?.body).toMatchObject({
+      plan_id: 'P-PRO-M-REF',
+    });
+    await port.createCheckout({
+      ...request,
+      referral_discount: 'half',
+      item: { kind: 'subscription', plan: 'pro', term: 'monthly' },
+    });
+    expect(client.calls.at(-1)?.body).toMatchObject({
+      plan_id: 'P-PRO-M-REF-HALF',
+    });
+    // Offered only where a referral plan is configured for that tier.
+    expect(
+      port.offersReferralDiscount(
+        { kind: 'subscription', plan: 'pro', term: 'quarterly' },
+        'full',
+      ),
+    ).toBe(false);
   });
 
-  it('returns a reference and an approval url for credits', async () => {
+  it('refuses a referral plan whose first cycle is not the discounted price', async () => {
     const client = fakeClient({
-      'POST /v2/checkout/orders': {
-        id: 'ORDER-1',
-        links: [{ rel: 'payer-action', href: 'https://paypal.test/pay' }],
-      },
+      'GET /v1/billing/plans/P-PRO-M-REF': referralPlan('19.95'),
     });
-    const port = createPayPalPayments(client, PLAN_IDS);
+    const port = createPayPalPayments(client, REFERRAL_IDS);
 
-    const checkout = await port.createCheckout({
-      owner_id: 'uid-1',
-      item: { kind: 'credits', quantity: 25 },
-      return_url: 'https://app.test/billing/return',
-      cancel_url: 'https://app.test/settings',
-    });
-
-    expect(checkout.reference).toBeTruthy();
-    expect(checkout.approval_url).toBeTruthy();
+    await expect(
+      port.createCheckout({
+        ...request,
+        item: { kind: 'subscription', plan: 'pro', term: 'monthly' },
+      }),
+    ).rejects.toBeInstanceOf(PriceMismatchError);
+    expect(
+      client.calls.some((c) => c.path === '/v1/billing/subscriptions'),
+    ).toBe(false);
   });
 });
 
@@ -572,9 +643,10 @@ describe('webhook translation', () => {
     ).resolves.toBeNull();
   });
 
-  it('returns no event when the notification names an unknown plan', async () => {
-    // A plan someone created in the dashboard and never mapped. Silently
-    // upgrading the account to a guess would be worse than doing nothing.
+  it('raises, never drops, a notification naming an unknown plan', async () => {
+    // A plan nobody mapped. Guessing the plan would be wrong, and dropping it
+    // is how somebody pays and never gets Pro: it is raised, so it is reported
+    // and redelivered once the configuration is fixed.
     const raw = JSON.stringify({
       event_type: 'BILLING.SUBSCRIPTION.ACTIVATED',
       resource: { id: 'I-X', plan_id: 'P-UNKNOWN', custom_id: 'uid-1' },
@@ -583,7 +655,7 @@ describe('webhook translation', () => {
       port({
         'POST /v1/notifications/verify-webhook-signature': verified,
       }).readWebhook(raw, headers),
-    ).resolves.toBeNull();
+    ).rejects.toMatchObject({ reason: 'unknown_plan' });
   });
 });
 
@@ -1081,7 +1153,7 @@ describe('the provider is told who the buyer is paying', () => {
       plan: 'pro',
       term: 'quarterly',
     });
-    expect(context['brand_name']).toBeTruthy();
+    expect(context['brand_name']).toBe(BRAND_NAME);
     /* And asks the provider for subscribe wording, not "pay now". */
     expect(context['user_action']).toBe('SUBSCRIBE_NOW');
   });

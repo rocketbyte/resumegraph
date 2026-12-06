@@ -16,13 +16,14 @@ import {
   type PageKey,
   type SiteCopy,
 } from './locale.js';
-import type { TemplatePreview } from './content.js';
 import { esc } from './html.js';
+import { shotPath, templateImagePath, TEMPLATE_IMAGE_SIZE } from './shots.js';
 import { renderTemplatePaper } from './gallery/papers.js';
 
 export { renderTemplatePaper };
 import {
   HERO_DEMO_SCORE,
+  HERO_RESUME_SCORE,
   HERO_DEMO_TEMPLATE,
   PRODUCT_NAME,
   SITE_URL,
@@ -456,6 +457,296 @@ export function renderHeroTrust(copy: SiteCopy = EN): string {
     .join('');
 }
 
+const PEOPLE =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20" /><circle cx="10" cy="8" r="3.5" /><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3.5 3.5 0 0 1 0 6.8" /></svg>';
+
+/** The hero's social proof, under its call to action. */
+export function renderHeroProof(copy: SiteCopy = EN): string {
+  const { heroProof, heroProofFigure } = copy.ui;
+  const line = esc(heroProof).replace(
+    esc(heroProofFigure),
+    `<strong>${esc(heroProofFigure)}</strong>`,
+  );
+  return `<p class="hero__proof">${PEOPLE}<span>${line}</span></p>`;
+}
+
+/**
+ * The recorded walkthrough is hidden for now. Turning this on brings back the
+ * section under the story and its `VideoObject`, which must only describe a
+ * video the page really shows.
+ */
+const SHOW_WALKTHROUGH = false as boolean;
+
+/* ------------------------------------------------------------- menu ------ */
+
+const CHEVRON =
+  '<svg class="menu__chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>';
+
+const MENU_ICONS: Record<string, string> = {
+  resume:
+    '<rect x="5" y="3" width="14" height="18" rx="3" /><path d="M9 8h6M9 12h6M9 16h3" />',
+  board: '<path d="m4 7 5 5-5 5M11 7l5 5-5 5M18 7l3 5-3 5" />',
+  calendar:
+    '<rect x="4" y="5" width="16" height="16" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" />',
+  reminders: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4" />',
+  letter:
+    '<rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" />',
+  assessments:
+    '<path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 12l2 2 4-4" />',
+  examples:
+    '<rect x="3" y="4" width="8" height="16" rx="2" /><rect x="13" y="4" width="8" height="16" rx="2" />',
+  guide:
+    '<path d="M12 6c-2-2-5-2-8-2v15c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v15" />',
+  blog: '<path d="M5 19 16 8l3 3L8 22H5zM14 6l2-2 4 4-2 2" />',
+  ats: '<path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6zM9 12l2 2 4-4" />',
+  work: '<rect x="3" y="8" width="18" height="12" rx="3" /><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" />',
+  affiliates:
+    '<circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 5a4 4 0 0 1 0 6M19 15c2 1 3 3 3 6" />',
+};
+
+function renderMenuItems(group: SiteCopy['menu']['groups'][number]): string {
+  return group.items
+    .map(
+      (item) => `<li><a class="menu__item" href="${esc(item.href)}">
+        <span class="menu__icon menu__icon--${esc(item.icon)}"><svg viewBox="0 0 24 24" aria-hidden="true">${MENU_ICONS[item.icon] ?? ''}</svg></span>
+        <span class="menu__text"><strong>${esc(item.text)}</strong><span>${esc(item.body)}</span></span>
+      </a></li>`,
+    )
+    .join('');
+}
+
+/**
+ * The masthead's menus, the same on every page. Native popovers: a click opens
+ * one and closes the other, and Escape or a click outside closes it, with no
+ * script. Below the width where the row fits, one button opens everything. A
+ * home link carries a query so it reloads the page and the open menu goes with it.
+ */
+export function renderNav(copy: SiteCopy = EN): string {
+  const { menu } = copy;
+  const buttons = menu.groups
+    .map(
+      (g) =>
+        `<button class="menu__button" type="button" popovertarget="menu-${esc(g.id)}">${esc(g.title)}${CHEVRON}</button>`,
+    )
+    .join('');
+  const panels = menu.groups
+    .map(
+      (g) => `<div class="menu__panel" id="menu-${esc(g.id)}" popover>
+        <ul class="menu__grid">${renderMenuItems(g)}</ul>
+      </div>`,
+    )
+    .join('');
+  const everything = menu.groups
+    .map(
+      (g) =>
+        `<p class="menu__heading">${esc(g.title)}</p><ul class="menu__grid">${renderMenuItems(g)}</ul>`,
+    )
+    .join('');
+  return `<nav class="masthead__nav" aria-label="${esc(menu.label)}">
+          ${buttons}
+          <a href="${esc(menu.pricing.href)}">${esc(menu.pricing.text)}</a>
+        </nav>
+        ${panels}
+        <button class="menu__toggle" type="button" popovertarget="menu-all" aria-label="${esc(menu.open)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
+        <div class="menu__panel menu__panel--all" id="menu-all" popover>
+          <button class="menu__close" type="button" popovertarget="menu-all" popovertargetaction="hide" aria-label="${esc(menu.close)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          ${everything}
+          <a class="menu__pricing" href="${esc(menu.pricing.href)}">${esc(menu.pricing.text)}</a>
+        </div>`;
+}
+
+/* ------------------------------------------------------------ story ------ */
+
+/** One screen of the product: a window frame, marked as sample data. */
+function shot(
+  name: string,
+  alt: string,
+  copy: SiteCopy,
+  loading: 'eager' | 'lazy',
+): string {
+  const load =
+    loading === 'eager'
+      ? 'fetchpriority="high"'
+      : 'loading="lazy" decoding="async"';
+  return `<div class="window window--${name}">
+    <img src="${shotPath(name, copy.lang)}" width="1600" height="1000" alt="${esc(alt)}" ${load} />
+  </div>
+  <figcaption class="window__note">${esc(copy.story.sample)}</figcaption>`;
+}
+
+/** The hero's tabs, in the order a search starts; the first opens selected. */
+const HERO_TABS = [
+  'resume',
+  'board',
+  'calendar',
+  'reminders',
+  'letter',
+  'assessments',
+] as const;
+
+const TAB_ICONS: Record<(typeof HERO_TABS)[number], string> = {
+  resume:
+    '<rect x="5" y="3" width="14" height="18" rx="3" /><path d="M9 8h6M9 12h6M9 16h3" />',
+  board: '<path d="m4 7 5 5-5 5M11 7l5 5-5 5M18 7l3 5-3 5" />',
+  calendar:
+    '<rect x="4" y="5" width="16" height="16" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" />',
+  reminders: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4" />',
+  letter:
+    '<rect x="3" y="5" width="18" height="14" rx="3" /><path d="m4 7 8 6 8-6" />',
+  assessments:
+    '<path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 12l2 2 4-4" />',
+};
+
+/** The chapters in tab order, however the story orders them. */
+function heroTabs(copy: SiteCopy) {
+  return HERO_TABS.flatMap((name) => {
+    const chapter = copy.story.chapters.find((c) => c.shot === name);
+    return chapter ? [{ name, chapter }] : [];
+  });
+}
+
+/**
+ * The tabs that choose the hero's screen. Radios revealed by the stylesheet, as
+ * the pricing terms are, so they work with no script and from the keyboard. The
+ * inputs sit beside the tabs and the panel because the stylesheet needs `~`.
+ */
+export function renderAreas(copy: SiteCopy = EN): string {
+  const tabs = heroTabs(copy);
+  const inputs = tabs
+    .map(
+      ({ name }, i) =>
+        `<input class="tabs__input" type="radio" name="hero-tab" id="hero-tab-${name}"${i === 0 ? ' checked' : ''} />`,
+    )
+    .join('');
+  const labels = tabs
+    .map(
+      ({
+        name,
+        chapter,
+      }) => `<label class="tabs__tab tabs__tab--${name}" for="hero-tab-${name}">
+        <svg viewBox="0 0 24 24" aria-hidden="true">${TAB_ICONS[name]}</svg>
+        <span>${esc(chapter.tab)}</span>
+      </label>`,
+    )
+    .join('');
+  return `${inputs}<div class="tabs" role="group" aria-label="${esc(copy.story.tabs)}">${labels}</div>`;
+}
+
+/** One screen per tab, on the strong panel beside the promise. */
+export function renderHeroShot(copy: SiteCopy = EN): string {
+  const slides = heroTabs(copy)
+    .map(({ name, chapter }) => {
+      if (name === 'resume') return heroResumeSlide(copy, chapter.title);
+      return `<figure class="hero-panel__slide hero-panel__slide--${name}">
+      <figcaption>${esc(chapter.title)}</figcaption>
+      <div class="window window--${name}">
+        <img src="${shotPath(name, copy.lang)}" width="1600" height="1000" alt="${esc(chapter.alt)}" loading="lazy" />
+      </div>
+      <p class="hero-panel__chip">${esc(chapter.chip)}</p>
+      <p class="window__note">${esc(copy.story.sample)}</p>
+    </figure>`;
+    })
+    .join('');
+  return `<div class="hero-panel">${slides}</div>`;
+}
+
+/*
+ * The first screen is the product's result rather than a photo of it: a
+ * tailored resume in the Contemporary template, drawn by the template itself
+ * (`renderTemplatePaper`), with the posting it was made for, the match it
+ * reached and what changed floating round it. Markup, so it is sharp at any
+ * size and costs no image request on the page's first paint.
+ */
+function heroResumeSlide(copy: SiteCopy, title: string): string {
+  const r = copy.heroResume;
+  const { after } = HERO_RESUME_SCORE;
+  /* The ring's arc: a circle of radius 15.9 has a circumference of ~100. */
+  const ring = `<svg class="hero-cv__ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="hero-cv__ring-track" cx="18" cy="18" r="15.9" />
+            <circle class="hero-cv__ring-fill" cx="18" cy="18" r="15.9" pathLength="100" stroke-dasharray="${after} 100" />
+          </svg>`;
+  const changes = r.changes.items
+    .map((item) => `<li>${CHECK} ${esc(item)}</li>`)
+    .join('');
+  return `<figure class="hero-panel__slide hero-panel__slide--resume">
+      <figcaption>${esc(title)}</figcaption>
+      <div class="hero-cv" role="img" aria-label="${esc(r.label)}">
+        <div class="hero-cv__sheet">
+          <p class="hero-cv__template">${esc(r.template)}</p>
+          <div class="tp tp--contemporary">
+${renderTemplatePaper('contemporary', r.resume, copy.lang)}
+          </div>
+        </div>
+        <div class="hero-cv__card hero-cv__card--job">
+          <span class="hero-cv__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" /></svg></span>
+          <span class="hero-cv__job">
+            <span class="hero-cv__eyebrow">${esc(r.job.label)}</span>
+            <strong>${esc(r.job.title)}</strong>
+            <span class="hero-cv__meta">${esc(r.job.org)}</span>
+          </span>
+        </div>
+        <div class="hero-cv__card hero-cv__card--score">
+          <div class="hero-cv__dial">
+            ${ring}
+            <strong>${after}%</strong>
+          </div>
+          <p class="hero-cv__score">
+            <span class="hero-cv__eyebrow">${esc(r.score.label)}</span>
+            <span class="hero-cv__up">${esc(r.score.from)}</span>
+          </p>
+          <p class="hero-cv__met"><span>${esc(r.met.label)}</span><strong>${esc(r.met.value)}</strong></p>
+        </div>
+        <div class="hero-cv__card hero-cv__card--changes">
+          <p class="hero-cv__eyebrow">${esc(r.changes.title)}</p>
+          <ul>${changes}</ul>
+        </div>
+      </div>
+      <p class="window__note">${esc(copy.story.sample)}</p>
+    </figure>`;
+}
+
+/**
+ * The product, one screen at a time. Each card is sticky, so the next one rises
+ * over it: no script, no animation library, and the browser's own scrolling.
+ * Below the sticky width they are an ordinary stack.
+ */
+export function renderStory(copy: SiteCopy = EN): string {
+  const { story } = copy;
+  const cards = story.chapters
+    .map(
+      (
+        c,
+        i,
+      ) => `<li class="story__card story__card--${i + 1}" id="${esc(c.id)}">
+        <div class="story__copy">
+          <p class="section__eyebrow">${esc(c.area)}</p>
+          <h3>${esc(c.title)}</h3>
+          <p>${esc(c.body)}</p>
+          <ul class="story__points">${c.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+        </div>
+        <figure class="story__shot">${shot(c.shot, c.alt, copy, 'lazy')}</figure>
+      </li>`,
+    )
+    .join('');
+  return `<header class="section__head story__head">
+      <p class="section__eyebrow">${esc(story.eyebrow)}</p>
+      <h2 id="story-title">${esc(story.title)}</h2>
+      <p class="lede">${esc(story.lede)}</p>
+    </header>
+    <ol class="story__stack">${cards}</ol>
+    ${SHOW_WALKTHROUGH ? renderWalkthrough(copy) : ''}`;
+}
+
+/** What Free holds, from the numbers the meter enforces. */
+export function renderPricingLede(
+  catalog: Pick<PricingCatalog, 'PLANS'>,
+  copy: SiteCopy = EN,
+): string {
+  const { limit, assessments } = catalog.PLANS.free;
+  if (assessments === null) throw new Error('Free has an assessment limit');
+  return esc(copy.story.freeLine(limit, assessments));
+}
+
 /* ---------------------------------------------------------- problem ------ */
 
 /** Three beats, as plain type under a hairline — no card, no chip, no icon. */
@@ -862,40 +1153,22 @@ const CHECK =
   '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10.5 4 4 8-9" /></svg>';
 
 /**
- * The hero's figure: the recorded walkthrough where the page has one, the
- * markup demo where it does not.
+ * The recorded walkthrough, after the story. Plain click-to-play: nothing loads
+ * until the visitor asks, and it needs no script.
  */
-export function renderHeroFigure(copy: SiteCopy = EN): string {
-  return copy.heroVideo
-    ? renderHeroVideo(copy.heroVideo)
-    : renderHeroDemo(copy);
-}
-
-/**
- * The walkthrough. No `autoplay`: the page script starts it unless reduced
- * motion is asked for, and with no script it waits on its poster. The frame
- * keeps its size when the video docks to the corner, so the hero does not
- * jump. The close button only shows while docked.
- */
-export function renderHeroVideo(
-  video: NonNullable<SiteCopy['heroVideo']>,
-): string {
+export function renderWalkthrough(copy: SiteCopy = EN): string {
+  const video = copy.heroVideo;
+  if (!video) return '';
   const sources = video.sources
     .map(
       (s) =>
         `<source src="${esc(s.src)}"${s.media ? ` media="${esc(s.media)}"` : ''} type="video/mp4" />`,
     )
-    .join('\n              ');
-  return `<figure class="hero-video">
-          <div class="hero-video__frame">
-            <video class="hero-video__media" muted loop playsinline controls preload="none" poster="${esc(video.poster)}" aria-label="${esc(video.label)}">
-              ${sources}
-            </video>
-            <button class="hero-video__close" type="button" aria-label="${esc(video.close)}">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg>
-            </button>
-          </div>
-        </figure>`;
+    .join('');
+  return `<div class="walkthrough">
+      <h3>${esc(copy.story.watch)}</h3>
+      <video controls playsinline preload="none" poster="${esc(video.poster)}" aria-label="${esc(video.label)}">${sources}</video>
+    </div>`;
 }
 
 /**
@@ -1473,7 +1746,6 @@ export function renderTemplateGallery(
     .map((id) => {
       const tpl = catalog.TEMPLATES[id];
       if (!tpl) throw new Error(`Gallery preview for unknown template ${id}`);
-      const p = g.previews[id] as TemplatePreview;
       /*
        * Opens "start a new resume" in the app with this template carried
        * through it, whether the visitor starts blank or uploads a resume.
@@ -1481,9 +1753,7 @@ export function renderTemplateGallery(
       const href = templateUrl(appUrl, id);
       return `<li class="tpl" data-template="${esc(id)}">
               <div class="tpl__frame">
-                <div class="tp tp--${esc(id)}" aria-hidden="true">
-                  ${renderTemplatePaper(id, p, copy.lang)}
-                </div>
+                <img class="tpl__img" src="${esc(templateImagePath(id, copy.lang))}" width="${TEMPLATE_IMAGE_SIZE.width}" height="${TEMPLATE_IMAGE_SIZE.height}" alt="" loading="lazy" decoding="async" />
                 <a class="tpl__pick btn btn--primary btn--sm" href="${esc(href)}"
                   >${esc(g.selectLabel)}<span class="sr-only">: ${esc(
                     tpl.name,
@@ -1864,7 +2134,7 @@ export function renderLangToggle(page: PageKey, locale: Locale): string {
           hreflang="${other}"
           lang="${other}"
           aria-label="${esc(LANG_NAME[other])}"
-          >${esc(LANG_LABEL[other])}</a
+          ><svg class="lang__globe" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25" /><path d="M2.75 10h14.5M10 2.75c2 2 3 4.5 3 7.25s-1 5.25-3 7.25c-2-2-3-4.5-3-7.25s1-5.25 3-7.25z" /></svg>${esc(LANG_LABEL[other])}</a
         >`;
 }
 
@@ -1999,6 +2269,7 @@ export function renderStructuredData(
       inLanguage: copy.lang,
       featureList: copy.features(catalog.TRANSLATION_LANGUAGES.length),
       offers,
+      screenshot: new URL(shotPath('board', copy.lang), SITE_URL).toString(),
     },
     {
       '@type': 'FAQPage',
@@ -2015,7 +2286,7 @@ export function renderStructuredData(
    * The hero walkthrough, so the page can surface as a video result. Built from
    * the constant the player reads: the thumbnail and file are the ones served.
    */
-  const video = copy.heroVideo;
+  const video = SHOW_WALKTHROUGH ? copy.heroVideo : undefined;
   if (video) {
     const full = video.sources.find((s) => !s.media) ?? video.sources[0];
     graph.push({

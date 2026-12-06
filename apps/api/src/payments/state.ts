@@ -1,7 +1,9 @@
 import {
   currentPeriod,
   rollUsage,
+  type Commission,
   type Purchase,
+  type Referral,
   type Subscription,
   type Usage,
 } from '@resumegraph/core';
@@ -32,6 +34,10 @@ export interface PaymentStateSnapshot {
   usage: Usage;
   /** The purchase named by `options.purchaseByReference`, when one was asked for. */
   purchase: Purchase | null;
+  /** The referral this account claimed, so a payment can earn its commission (#160). */
+  referral: Referral | null;
+  /** The commission `purchase` earned, so a refund can reverse it. */
+  commission: Commission | null;
 }
 
 export interface PaymentStateChange {
@@ -41,6 +47,10 @@ export interface PaymentStateChange {
   purchase?: Purchase;
   /** Rewrite of the purchase that was read — used to mark a refund. */
   updated_purchase?: Purchase;
+  /** The referral, with its first payment recorded. */
+  referral?: Referral;
+  /** A commission earned, or the one that was read, reversed. */
+  commission?: Commission;
 }
 
 export interface ApplyOptions {
@@ -69,6 +79,8 @@ const EVENTS = 'payment_events';
 const SUBSCRIPTIONS = 'subscriptions';
 const USAGE = 'usage';
 const PURCHASES = 'purchases';
+const REFERRALS = 'referrals';
+const COMMISSIONS = 'commissions';
 
 export function createFirestorePaymentState(
   now: () => Date = () => new Date(),
@@ -85,12 +97,15 @@ export function createFirestorePaymentState(
         const eventSnap = await tx.get(eventRef);
         if (eventSnap.exists) return false;
 
-        const [subSnap, usageSnap] = await Promise.all([
+        const referralRef = db.collection(REFERRALS).doc(uid);
+        const [subSnap, usageSnap, referralSnap] = await Promise.all([
           tx.get(subRef),
           tx.get(usageRef),
+          tx.get(referralRef),
         ]);
 
         let purchase: Purchase | null = null;
+        let commission: Commission | null = null;
         if (options?.purchaseByReference) {
           const found = await tx.get(
             db
@@ -99,6 +114,12 @@ export function createFirestorePaymentState(
               .limit(1),
           );
           purchase = found.empty ? null : (found.docs[0].data() as Purchase);
+          if (purchase) {
+            const earned = await tx.get(
+              db.collection(COMMISSIONS).doc(purchase.id),
+            );
+            commission = earned.exists ? (earned.data() as Commission) : null;
+          }
         }
 
         const change = mutate({
@@ -111,6 +132,10 @@ export function createFirestorePaymentState(
             currentPeriod(now()),
           ),
           purchase,
+          referral: referralSnap.exists
+            ? (referralSnap.data() as Referral)
+            : null,
+          commission,
         });
 
         tx.set(eventRef, {
@@ -122,6 +147,13 @@ export function createFirestorePaymentState(
         if (change.usage) tx.set(usageRef, change.usage);
         for (const record of [change.purchase, change.updated_purchase]) {
           if (record) tx.set(db.collection(PURCHASES).doc(record.id), record);
+        }
+        if (change.referral) tx.set(referralRef, change.referral);
+        if (change.commission) {
+          tx.set(
+            db.collection(COMMISSIONS).doc(change.commission.id),
+            change.commission,
+          );
         }
         return true;
       });

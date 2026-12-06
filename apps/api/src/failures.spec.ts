@@ -6,7 +6,7 @@ import {
   type FailureLog,
 } from '@resumegraph/core';
 import { createApp } from './app.js';
-import { buildDeps, type RunsDeps } from './composition.js';
+import { buildDeps, type ApiDeps } from './composition.js';
 import { createInMemoryFailureLog } from './dev/memory.js';
 import { isExpectedOutcome, makeReportFailure } from './failures.js';
 import { createInMemoryRunStore } from './testing/in-memory-run-store.js';
@@ -163,7 +163,7 @@ describe('every domain error has a deliberate status', () => {
         throw error;
       },
       reportFailure: makeReportFailure(createInMemoryFailureLog()),
-    } as unknown as RunsDeps);
+    } as unknown as ApiDeps);
 
   it('answers a model failure 502', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);

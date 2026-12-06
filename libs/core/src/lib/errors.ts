@@ -147,6 +147,44 @@ export class WebhookVerificationError extends DomainError {
 }
 
 /**
+ * A verified provider notification the product acts on, which it cannot apply.
+ *
+ * - `unknown_plan`: it names a provider plan the configuration does not map.
+ *   Configuration can be fixed, so the notification is refused and the
+ *   provider redelivers it.
+ * - `no_owner`: it carries no account reference — made outside this product.
+ *   Nothing will change on redelivery, so it is acknowledged and reported.
+ *
+ * Deliberately NOT a `DomainError`: either is a failure someone must look at.
+ */
+export class UnmappedPaymentNotificationError extends Error {
+  constructor(
+    readonly reason: 'unknown_plan' | 'no_owner',
+    readonly notification_type: string,
+  ) {
+    super(`payment notification could not be applied: ${reason}`);
+    this.name = 'UnmappedPaymentNotificationError';
+  }
+}
+
+/**
+ * A stored subscription the provider cannot reconcile:
+ *
+ * - `unknown_to_provider`: the provider does not know it — made against another
+ *   environment (sandbox records in a live deployment), or purged;
+ * - `owner_mismatch`: the provider says it belongs to another account.
+ *
+ * Either way the record cannot be kept current, so it is reported every time
+ * it is met rather than skipped. Not a `DomainError`: someone must look at it.
+ */
+export class SubscriptionReconcileError extends Error {
+  constructor(readonly reason: 'unknown_to_provider' | 'owner_mismatch') {
+    super(`subscription could not be reconciled: ${reason}`);
+    this.name = 'SubscriptionReconcileError';
+  }
+}
+
+/**
  * The provider would charge an amount other than the one the catalog advertises.
  *
  * Refusing here is deliberate: provider plan ids are configuration, so the
@@ -234,4 +272,45 @@ export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = safeParse(schema, input);
   if (!result.ok) throw result.error;
   return result.value;
+}
+
+/**
+ * No assessment provider is configured, so the section cannot run. The rest of
+ * the app is unaffected (#146). A deployment choice, not a failure.
+ */
+export class AssessmentsNotConfiguredError extends DomainError {
+  constructor() {
+    super(
+      'the assessment service is not configured',
+      'assessments_unavailable',
+    );
+  }
+}
+
+/** The assessment service is down, at capacity, or refused our key (#146). */
+export class AssessmentServiceError extends DomainError {
+  constructor(
+    message: string,
+    readonly retryAfterSeconds = 30,
+    readonly providerStatus?: number,
+  ) {
+    super(message, 'assessment_service_error');
+  }
+}
+
+/** The assessment service will not write questions on this topic (#146). */
+export class AssessmentTopicRejectedError extends DomainError {
+  constructor() {
+    super('the assessment service rejected the topic', 'topic_rejected');
+  }
+}
+
+/**
+ * The paper being graded no longer exists at the provider: it expired during
+ * the take (#146).
+ */
+export class AssessmentExpiredError extends DomainError {
+  constructor() {
+    super('the assessment expired', 'assessment_expired');
+  }
 }

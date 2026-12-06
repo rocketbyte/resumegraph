@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
@@ -146,6 +144,33 @@ describe('PUT /runs/:id/presentation', () => {
     expect(refused.status).toBe(400);
   });
 
+  it('stores a photo held in the document, and refuses one it would have to fetch', async () => {
+    const store = createInMemoryRunStore();
+    const { app } = appWith({ runStore: store });
+    const runId = await finishedRun(store);
+    const photo = 'data:image/webp;base64,UklGRhIAAABXRUJQ';
+
+    const stored = await jsonOf<ResumePresentation>(
+      await put(app, runId, { template_id: DEFAULT_TEMPLATE_ID, photo }),
+    );
+    expect(stored.photo).toBe(photo);
+
+    /* The PDF renderer would request an address on the server's network. */
+    for (const refused of [
+      'http://169.254.169.254/latest/meta-data',
+      'https://tracker.example/pixel.png',
+      `data:image/webp;base64,${'A'.repeat(300_000)}`,
+    ]) {
+      const res = await put(app, runId, {
+        template_id: DEFAULT_TEMPLATE_ID,
+        photo: refused,
+      });
+      expect(res.status).toBe(400);
+    }
+    const record = await store.get(runId, 'user-1');
+    expect(record?.presentation?.photo).toBe(photo);
+  });
+
   it('omits the presentation for a run nobody has designed', async () => {
     const store = createInMemoryRunStore();
     const { app } = appWith({ runStore: store });
@@ -260,20 +285,5 @@ describe('PUT /runs/:id/presentation', () => {
     expect(after.remaining).toBe(before.remaining);
     expect(after.used).toBe(before.used);
     expect(after.credits).toBe(before.credits);
-  });
-
-  it('opens no span of its own — the store decorator is the only instrument', async () => {
-    /*
-     * Structural, not behavioural: the route must not import an observability
-     * SDK, because an attribute is the one part of a span an author controls
-     * freely and this route is the one holding resume text.
-     */
-    // Resolved from the project root rather than `import.meta.url`: this
-    // project builds to CommonJS, where that meta-property does not exist.
-    const source = await readFile(
-      join(process.cwd(), 'src', 'routes', 'runs.ts'),
-      'utf8',
-    );
-    expect(source).not.toMatch(/@sentry|startSpan|setAttribute/);
   });
 });

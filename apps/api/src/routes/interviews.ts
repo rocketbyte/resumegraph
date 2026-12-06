@@ -7,20 +7,24 @@ import {
   InterviewRoundPatchSchema,
   NewInterviewRoundSchema,
   ScheduleQuerySchema,
-  applicationEtag,
   applyRoundPatch,
   newInterviewRound,
   scheduleItemOf,
   toIcs,
   toInterviewRoundView,
-  versionFromIfMatch,
   type ActivityRecord,
   type InterviewRound,
   type ScheduleItem,
 } from '@resumegraph/core';
-import type { z } from 'zod';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { allApplications } from './application-links.js';
+import {
+  invalidRequest,
+  readBody,
+  notFound,
+  taggedJson,
+  ifMatchVersion,
+} from './http.js';
 
 type RoundEvent =
   | 'interview_scheduled'
@@ -33,34 +37,17 @@ type RoundEvent =
  * (`interview-schedule`, #126). Free on every plan, like the tracker: no
  * allowance, no model call.
  */
-export function interviewRoutes(deps: RunsDeps): Hono {
+export function interviewRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   const rounds = deps.interviewRoundStore;
   const applications = deps.applicationStore;
   const appUrl = (process.env['CVGS_APP_URL'] ?? '').replace(/\/$/, '');
 
-  const bodyOf = (c: Context) =>
-    c.req.json().catch(() => ({}) as Record<string, never>);
-  const invalid = (c: Context, error: z.ZodError) =>
-    c.json(
-      {
-        error: 'invalid_request',
-        issues: error.issues.map((i) => ({
-          path: i.path.join('.'),
-          message: i.message,
-        })),
-      },
-      400,
-    );
-  const notFound = (c: Context) => c.json({ error: 'not_found' }, 404);
   const withEtag = (
     c: Context,
     round: InterviewRound,
     status: 200 | 201 = 200,
-  ) => {
-    c.header('ETag', applicationEtag(round.version));
-    return c.json(toInterviewRoundView(round), status);
-  };
+  ) => taggedJson(c, round.version, toInterviewRoundView(round), status);
 
   /** One entry on the application's log; the application's version is untouched. */
   const logEvent = (owner: string, round: InterviewRound, kind: RoundEvent) =>
@@ -89,8 +76,8 @@ export function interviewRoutes(deps: RunsDeps): Hono {
   r.post('/applications/:id/interviews', async (c) => {
     const owner = await deps.owner(c);
     const id = c.req.param('id');
-    const parsed = NewInterviewRoundSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const parsed = await readBody(c, NewInterviewRoundSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     if (!(await applications.get(owner, id))) return notFound(c);
     const existing = await rounds.listForApplication(owner, id);
     if (existing.length >= INTERVIEW_LIMITS.perApplication) {
@@ -119,11 +106,10 @@ export function interviewRoutes(deps: RunsDeps): Hono {
 
   r.patch('/interviews/:id', async (c) => {
     const owner = await deps.owner(c);
-    const ifMatch = c.req.header('If-Match');
-    if (!ifMatch) return c.json({ error: 'precondition_required' }, 428);
-    const expected = versionFromIfMatch(ifMatch);
-    const parsed = InterviewRoundPatchSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) return invalid(c, parsed.error);
+    const expected = ifMatchVersion(c);
+    if (expected instanceof Response) return expected;
+    const parsed = await readBody(c, InterviewRoundPatchSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     let change: RoundEvent | undefined;
     const updated = await rounds.update(owner, c.req.param('id'), (current) => {
@@ -178,7 +164,7 @@ export function interviewRoutes(deps: RunsDeps): Hono {
   r.get('/schedule', async (c) => {
     const owner = await deps.owner(c);
     const query = ScheduleQuerySchema.safeParse(c.req.query());
-    if (!query.success) return invalid(c, query.error);
+    if (!query.success) return invalidRequest(c, query.error);
     const { from, to } = query.data;
     const [inWindow, apps, due] = await Promise.all([
       rounds.listInWindow(owner, from, to),

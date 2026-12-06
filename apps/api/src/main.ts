@@ -10,6 +10,7 @@ import { createApp } from './app.js';
 import {
   buildDeps,
   deployedMisconfiguration,
+  isDeployedRuntime,
   localProductionAccess,
 } from './composition.js';
 
@@ -46,6 +47,8 @@ const ANTHROPIC_API_KEY = defineSecret('ANTHROPIC_API_KEY');
 const PAYPAL_CLIENT_ID = defineSecret('PAYPAL_CLIENT_ID');
 const PAYPAL_CLIENT_SECRET = defineSecret('PAYPAL_CLIENT_SECRET');
 const PAYPAL_WEBHOOK_ID = defineSecret('PAYPAL_WEBHOOK_ID');
+/** The assessment service's key (#146); its URL is plain config (`SYNAPSET_URL`). */
+const SYNAPSET_API_KEY = defineSecret('SYNAPSET_API_KEY');
 
 /*
  * Capacity, tuned per environment in `.env.deploy` rather than in code
@@ -90,6 +93,7 @@ const SECRETS = [
   PAYPAL_CLIENT_ID,
   PAYPAL_CLIENT_SECRET,
   PAYPAL_WEBHOOK_ID,
+  SYNAPSET_API_KEY,
 ];
 
 /**
@@ -223,6 +227,55 @@ export const guestExpirySweep = onSchedule(
 );
 
 /**
+ * The payment backstop (`payment-events-hardening`): every subscription the
+ * provider may still bill is re-read and applied, so a renewal, a failed
+ * charge or a cancellation whose notification was lost is recorded within six
+ * hours, and a webhook missing a notification type is reported. Each record
+ * reports its own failure; this is the sweep itself failing.
+ */
+export const paymentReconcileSweep = onSchedule(
+  {
+    schedule: 'every 6 hours',
+    region: 'us-central1',
+    timeoutSeconds: 540,
+    memory: '256MiB',
+    maxInstances: 1,
+    secrets: [PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID],
+  },
+  async () => {
+    const misconfigured = deployedMisconfiguration();
+    if (misconfigured) throw new Error(misconfigured);
+    if (!deps.reconcileSweep) return;
+    try {
+      const result = await deps.reconcileSweep();
+      const summary = {
+        checked: result.checked,
+        failed: result.failed,
+        gaps: result.gaps.length,
+      };
+      /*
+       * Logged at error level when anything needs a look, so the log-based
+       * alert (`tools/setup-monitoring.sh`) fires without depending on Sentry.
+       * Each problem is already reported; this line is the heartbeat.
+       */
+      if (summary.failed > 0 || summary.gaps > 0) {
+        console.error('payment reconcile sweep found problems', summary);
+      } else {
+        console.info('payment reconcile sweep', summary);
+      }
+    } catch (error) {
+      await deps.reportFailure(error, {
+        process: 'payment.reconcile',
+        step: 'sweep',
+      });
+      throw error;
+    } finally {
+      await flush(2000).catch(() => undefined);
+    }
+  },
+);
+
+/**
  * Start a local listener only when nothing else owns the process.
  *
  * Three contexts must NOT bind a port:
@@ -237,10 +290,7 @@ export const guestExpirySweep = onSchedule(
  * - **Tests.**
  */
 const underFirebaseCli = process.env['FUNCTIONS_CONTROL_API'] === 'true';
-const underFunctionsRuntime = Boolean(
-  process.env['K_SERVICE'] ?? process.env['FUNCTION_TARGET'],
-);
-if (!underFirebaseCli && !process.env['VITEST'] && !underFunctionsRuntime) {
+if (!underFirebaseCli && !process.env['VITEST'] && !isDeployedRuntime()) {
   /* Never production data from a developer's machine. */
   const unsafe = localProductionAccess();
   if (unsafe) {

@@ -9,6 +9,7 @@ import {
   type LlmResult,
 } from '@resumegraph/core';
 import type { z } from 'zod';
+import { isDevRuntime } from '../runtime.js';
 
 /**
  * A LangChain message-like object whose content is a list of content blocks —
@@ -226,10 +227,7 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
       // Only a genuine schema mismatch is a ValidationError (repair candidate).
       const result = schema.safeParse(output);
       if (!result.success) {
-        if (
-          process.env['CVGS_STORE'] === 'memory' ||
-          process.env['CVGS_AUTH'] === 'dev'
-        ) {
+        if (isDevRuntime()) {
           console.error(
             '[anthropic] output did not match schema:',
             result.error.issues

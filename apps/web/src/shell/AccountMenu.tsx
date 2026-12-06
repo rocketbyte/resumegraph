@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  IconDeviceDesktop,
   IconLogout,
+  IconMoon,
   IconSelector,
   IconSettings,
   IconSparkles,
+  IconSun,
 } from '@tabler/icons-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -33,6 +36,14 @@ export interface AccountMenuProps {
   onNavigate?: () => void;
   collapsed?: boolean;
 }
+
+/* The three appearances as one segmented row of icons; each keeps its name for
+   readers and as a tooltip. */
+const APPEARANCES = [
+  { value: 'light', label: m.theme_light, icon: IconSun },
+  { value: 'dark', label: m.theme_dark, icon: IconMoon },
+  { value: 'system', label: m.theme_system, icon: IconDeviceDesktop },
+] as const;
 
 function useThemePref() {
   const [pref, setPref] = useState<ThemePref>(() => themeController.get());
@@ -66,7 +77,7 @@ export function AccountMenu({
         }
       >
         <Avatar className="size-8 rounded-lg">
-          <AvatarFallback className="rounded-lg">
+          <AvatarFallback className="rounded-lg bg-(image:--gradient-ai) font-semibold text-white">
             {initials(who)}
           </AvatarFallback>
         </Avatar>
@@ -86,7 +97,7 @@ export function AccountMenu({
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex items-center gap-2 py-1.5 font-normal">
             <Avatar className="size-8 rounded-lg">
-              <AvatarFallback className="rounded-lg">
+              <AvatarFallback className="rounded-lg bg-(image:--gradient-ai) font-semibold text-white">
                 {initials(who)}
               </AvatarFallback>
             </Avatar>
@@ -116,21 +127,24 @@ export function AccountMenu({
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuGroup>
+        <DropdownMenuGroup className="flex items-center justify-between gap-2 pe-1">
           <DropdownMenuLabel>{m.account_appearance()}</DropdownMenuLabel>
           <DropdownMenuRadioGroup
             value={theme}
             onValueChange={(value) => themeController.set(value as ThemePref)}
+            className="flex gap-0.5 rounded-(--radius-md) bg-(--color-surface-2) p-0.5"
           >
-            <DropdownMenuRadioItem value="light">
-              {m.theme_light()}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="dark">
-              {m.theme_dark()}
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="system">
-              {m.theme_system()}
-            </DropdownMenuRadioItem>
+            {APPEARANCES.map(({ value, label, icon: Icon }) => (
+              <DropdownMenuRadioItem
+                key={value}
+                value={value}
+                aria-label={label()}
+                title={label()}
+                className="size-7 justify-center rounded-(--radius-sm) p-0 text-(--color-text-muted) data-checked:bg-(--color-surface) data-checked:text-(--color-text) data-checked:shadow-(--shadow-sm) [&>[data-slot=dropdown-menu-radio-item-indicator]]:hidden"
+              >
+                <Icon aria-hidden />
+              </DropdownMenuRadioItem>
+            ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

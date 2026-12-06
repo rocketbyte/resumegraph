@@ -93,6 +93,8 @@ const matchedOnce = (n: number) =>
     : `${n} matched resumes or cover letters, yours to use any time`;
 const translationsOnce = (n: number) =>
   `${n} resume translations, yours to use any time`;
+const assessmentsOnce = (n: number) =>
+  `${n} skills assessments, yours to use any time`;
 
 /*
  * What every plan shares, stated once so the plans cannot describe the same
@@ -108,7 +110,9 @@ const CAREER_PROFILE =
 const TEMPLATES = 'Every resume template, with unlimited edits';
 const PLAIN_TEXT = 'Copy or download your resume as ATS-safe plain text';
 /* The job-search tracker (#122–#124): on every plan, never metered. */
-const JOB_TRACKER = 'Track every application on a board, free';
+const JOB_TRACKER = 'Track every application, interview and reminder, free';
+/* True while the plan's `assessments` is null: there is no cap to state. */
+const UNLIMITED_ASSESSMENTS = 'Unlimited skills assessments';
 /* `template_export`: the designed resume and its cover letters, as files. */
 const DESIGNED_EXPORT =
   'Export your designed resume and cover letters, ready to print';
@@ -117,9 +121,24 @@ const DESIGNED_EXPORT =
  * Each plan's allowances, stated once for the meter and the copy. Free's are a
  * one-time grant (`renews: false`); the paid plans' come back each month.
  */
-const FREE = { limit: 2, source_additions: 5, translations: 2 } as const;
-const STARTER = { limit: 30, source_additions: 30, translations: 50 } as const;
-const PRO = { limit: 100, source_additions: 150, translations: 100 } as const;
+const FREE = {
+  limit: 2,
+  source_additions: 5,
+  translations: 2,
+  assessments: 3,
+} as const;
+const STARTER = {
+  limit: 30,
+  source_additions: 30,
+  translations: 50,
+  assessments: null,
+} as const;
+const PRO = {
+  limit: 100,
+  source_additions: 150,
+  translations: 100,
+  assessments: null,
+} as const;
 
 export const PLANS = {
   free: {
@@ -156,6 +175,7 @@ export const PLANS = {
       translationsOnce(FREE.translations),
       PLAIN_TEXT,
       JOB_TRACKER,
+      assessmentsOnce(FREE.assessments),
     ],
   },
   /*
@@ -187,6 +207,7 @@ export const PLANS = {
       DESIGNED_EXPORT,
       PLAIN_TEXT,
       JOB_TRACKER,
+      UNLIMITED_ASSESSMENTS,
     ],
   },
   pro: {
@@ -226,6 +247,7 @@ export const PLANS = {
       DESIGNED_EXPORT,
       PLAIN_TEXT,
       JOB_TRACKER,
+      UNLIMITED_ASSESSMENTS,
     ],
   },
 } as const;
@@ -401,11 +423,23 @@ export function planTranslations(plan: PlanId): number {
   return PLANS[plan].translations;
 }
 
+/**
+ * Skills assessments a plan includes (#149), or null when it sets no cap.
+ *
+ * Its own allowance, and one credits never pay for: a credit buys a matched
+ * resume and its letter. Null rather than a large number, because a figure
+ * behind a page that says unlimited is a limit nobody decided on.
+ */
+export function planAssessments(plan: PlanId): number | null {
+  return PLANS[plan].assessments;
+}
+
 /** Which metered operation a reservation is for. */
 export const METERED_OPERATIONS = [
   'run',
   'source_addition',
   'translation',
+  'assessment',
 ] as const;
 export type MeteredOperation = (typeof METERED_OPERATIONS)[number];
 export const MeteredOperationSchema = z.enum(METERED_OPERATIONS);
@@ -417,6 +451,9 @@ export function planAllowance(
 ): number {
   if (operation === 'run') return planLimit(plan);
   if (operation === 'translation') return planTranslations(plan);
+  if (operation === 'assessment') {
+    return planAssessments(plan) ?? Number.POSITIVE_INFINITY;
+  }
   return planSourceAdditions(plan);
 }
 
@@ -688,6 +725,8 @@ export const UsageSchema = z.object({
   source_additions: z.int().min(0).default(0),
   /** Model translations this period (#100). Defaulted, like the counter above. */
   translations: z.int().min(0).default(0),
+  /** Graded assessments this period (#149). Defaulted, like the counters above. */
+  assessments: z.int().min(0).default(0),
   credit_balance: z.int().min(0).default(0),
   /**
    * What the account has drawn from Free's one-time grant, ever. Carried
@@ -697,10 +736,14 @@ export const UsageSchema = z.object({
   grant_count: z.int().min(0).default(0),
   grant_source_additions: z.int().min(0).default(0),
   grant_translations: z.int().min(0).default(0),
+  grant_assessments: z.int().min(0).default(0),
 });
 export type Usage = z.infer<typeof UsageSchema>;
 
-type Counted = Pick<Usage, 'count' | 'source_additions' | 'translations'>;
+type Counted = Pick<
+  Usage,
+  'count' | 'source_additions' | 'translations' | 'assessments'
+>;
 
 /** The counters a plan is enforced against: the month's, or Free's grant. */
 export function allowanceUsed(plan: PlanId, usage: Usage): Counted {
@@ -709,11 +752,13 @@ export function allowanceUsed(plan: PlanId, usage: Usage): Counted {
         count: usage.count,
         source_additions: usage.source_additions ?? 0,
         translations: usage.translations ?? 0,
+        assessments: usage.assessments ?? 0,
       }
     : {
         count: usage.grant_count ?? 0,
         source_additions: usage.grant_source_additions ?? 0,
         translations: usage.grant_translations ?? 0,
+        assessments: usage.grant_assessments ?? 0,
       };
 }
 
@@ -741,14 +786,21 @@ export function rollUsage(
           grant_count: existing.grant_count,
           grant_source_additions: existing.grant_source_additions ?? 0,
           grant_translations: existing.grant_translations ?? 0,
+          grant_assessments: existing.grant_assessments ?? 0,
         }
       : current && existing?.plan === 'free'
         ? {
             grant_count: existing.count ?? 0,
             grant_source_additions: existing.source_additions ?? 0,
             grant_translations: existing.translations ?? 0,
+            grant_assessments: existing.assessments ?? 0,
           }
-        : { grant_count: 0, grant_source_additions: 0, grant_translations: 0 };
+        : {
+            grant_count: 0,
+            grant_source_additions: 0,
+            grant_translations: 0,
+            grant_assessments: 0,
+          };
   const credit_balance = existing?.credit_balance ?? 0;
   if (existing && current)
     return { ...(existing as Usage), credit_balance, ...grant };
@@ -759,6 +811,7 @@ export function rollUsage(
     count: 0,
     source_additions: 0,
     translations: 0,
+    assessments: 0,
     credit_balance,
     ...grant,
   };
@@ -839,7 +892,19 @@ export const UsageViewSchema = z.object({
   translations_limit: z.int().optional(),
   translations_used: z.int().optional(),
   translations_remaining: z.int().optional(),
+  /** The assessment allowance (#149). A null limit is an unlimited plan. */
+  assessments_limit: z.int().nullable().optional(),
+  assessments_used: z.int().optional(),
+  assessments_remaining: z.int().optional(),
   period: z.string(),
+  /**
+   * Whether the allowance comes back next month: false on Free (a one-time
+   * grant) and on a cancelled plan. Absent from older servers: read as the
+   * plan's own `renews`.
+   */
+  renews: z.boolean().optional(),
+  /** True once a cancelled plan's allowance is over: only credits remain. */
+  allowance_ended: z.boolean().optional(),
   credits: z.int().min(0),
   subscription: SubscriptionViewSchema.nullable(),
   /**

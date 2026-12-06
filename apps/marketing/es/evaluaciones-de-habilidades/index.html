@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <!--
+      Runs before the stylesheet on purpose: it may redirect, and a visitor
+      should not pay for a CSS download of a page they are about to leave.
+
+      Only the ROOT redirects. A visitor who deep-links to /privacy or /terms
+      gets the page they asked for — bouncing a deep link by browser language
+      breaks shared URLs and is what makes an auto-translating site
+      uncrawlable. Both language trees stay reachable at their own URLs, so the
+      hreflang cluster still resolves for a crawler, which sends no
+      Accept-Language and therefore lands on English exactly as before.
+
+      An explicit choice always wins and is remembered, so the toggle is never
+      overridden on the next visit.
+    -->
+    <script>
+      /* Language preference. See `openspec/changes/marketing-spanish-locale`.
+         Identical on every page so one CSP hash covers all of them. */
+      !(function () {
+        try {
+          var K = 'rg-lang',
+            q = /[?&]lang=(en|es)/.exec(location.search);
+          if (q) {
+            /* Remembered, then dropped from the address bar. */
+            history.replaceState(
+              null,
+              '',
+              location.pathname +
+                location.search
+                  .replace(/[?&]lang=(en|es)/, '')
+                  .replace(/^&/, '?') +
+                location.hash,
+            );
+            localStorage.setItem(K, q[1]);
+          }
+          if (location.pathname !== '/') return;
+          var v = q ? q[1] : localStorage.getItem(K);
+          if (!v) {
+            var n =
+              (navigator.languages && navigator.languages[0]) ||
+              navigator.language ||
+              '';
+            v = /^es/i.test(n) ? 'es' : 'en';
+          }
+          if (v === 'es') location.replace('/es');
+        } catch (e) {}
+      })();
+      /* The home hero fills the screen: the first scroll down from the top
+         lands on the section below it, then scrolling is the browser's again.
+         Not on touch, and not where the hero is taller than the screen. */
+      !(function () {
+        var busy = 0;
+        function next(e) {
+          var hero = document.querySelector('.hero-band'),
+            rest = document.querySelector('.page-rest');
+          if (!hero || !rest) return;
+          if (busy) return e.preventDefault();
+          if (
+            scrollY > 4 ||
+            hero.getBoundingClientRect().bottom > innerHeight + 1
+          )
+            return;
+          e.preventDefault();
+          busy = 1;
+          setTimeout(function () {
+            busy = 0;
+          }, 900);
+          rest.scrollIntoView({
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'auto'
+              : 'smooth',
+          });
+        }
+        addEventListener(
+          'wheel',
+          function (e) {
+            if (e.deltaY > 0) next(e);
+          },
+          { passive: false },
+        );
+        addEventListener('keydown', function (e) {
+          if (
+            /^(PageDown|ArrowDown| )$/.test(e.key) &&
+            !e.shiftKey &&
+            !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)
+          )
+            next(e);
+        });
+      })();
+      /* The template gallery: an endless, slow scroll that stops under the
+         pointer or keyboard focus and yields to the visitor's own scrolling.
+         The repeated panels are hidden from assistive technology and Tab.
+         Without this, or with reduced motion, it is an ordinary row. */
+      !(function () {
+        function init() {
+          var row = document.querySelector('.tpls');
+          if (!row || matchMedia('(prefers-reduced-motion: reduce)').matches)
+            return;
+          var cards = [].slice.call(row.children);
+          if (cards.length < 2) return;
+          cards.forEach(function (c) {
+            var d = c.cloneNode(true);
+            d.setAttribute('aria-hidden', 'true');
+            [].forEach.call(d.querySelectorAll('a'), function (a) {
+              a.tabIndex = -1;
+            });
+            row.appendChild(d);
+          });
+          row.classList.add('is-looping');
+          var span = 0,
+            pos = 0,
+            last = 0,
+            hold = 0,
+            over = false,
+            focus = false,
+            seen = true;
+          function measure() {
+            span = row.children[cards.length].offsetLeft - cards[0].offsetLeft;
+          }
+          function manual() {
+            hold = Date.now() + 1500;
+          }
+          measure();
+          addEventListener('resize', measure);
+          row.addEventListener('pointerenter', function () {
+            over = true;
+          });
+          row.addEventListener('pointerleave', function () {
+            over = false;
+          });
+          row.addEventListener('focusin', function () {
+            focus = true;
+          });
+          row.addEventListener('focusout', function (e) {
+            focus = row.contains(e.relatedTarget);
+          });
+          ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(
+            function (t) {
+              row.addEventListener(t, manual, { passive: true });
+            },
+          );
+          row.addEventListener('scroll', function () {
+            if (Date.now() > hold) return;
+            pos = row.scrollLeft;
+            if (pos >= span) row.scrollLeft = pos -= span;
+            else if (pos <= 0) row.scrollLeft = pos += span;
+          });
+          if ('IntersectionObserver' in window)
+            new IntersectionObserver(function (es) {
+              seen = es[0].isIntersecting;
+            }).observe(row);
+          var nav = document.createElement('div');
+          nav.className = 'tpls__nav';
+          [
+            ['prev', -1, '\u2039'],
+            ['next', 1, '\u203a'],
+          ].forEach(function (b) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tpls__btn';
+            btn.setAttribute('aria-label', row.dataset[b[0]] || b[0]);
+            btn.textContent = b[2];
+            btn.addEventListener('click', function () {
+              hold = Date.now() + 2500;
+              var step = cards[1].offsetLeft - cards[0].offsetLeft;
+              if (b[1] < 0 && row.scrollLeft < step) row.scrollLeft += span;
+              row.scrollBy({ left: b[1] * step, behavior: 'smooth' });
+            });
+            nav.appendChild(btn);
+          });
+          row.parentNode.insertBefore(nav, row.nextSibling);
+          function tick(t) {
+            var dt = last ? Math.min(t - last, 50) : 0;
+            last = t;
+            if (
+              !over &&
+              !focus &&
+              seen &&
+              !document.hidden &&
+              Date.now() > hold
+            ) {
+              pos += dt * 0.035;
+              if (pos >= span) pos -= span;
+              row.scrollLeft = pos;
+            }
+            requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        }
+        if (document.readyState === 'loading')
+          document.addEventListener('DOMContentLoaded', init);
+        else init();
+      })();
+      /* The hero walkthrough: plays muted once the page has loaded, unless
+         reduced motion is asked for, so its download never competes with the
+         first paint. While it plays and the visitor has scrolled past it, it
+         docks to the corner; scrolling back returns it. Below the fold, as on
+         a phone, it is seen in place first. Closing it pauses it for the
+         visit. When the footer comes into view, the docked player rides up
+         with it rather than covering it. */
+      !(function () {
+        function init() {
+          var fig = document.querySelector('.hero-video');
+          if (!fig) return;
+          var v = fig.querySelector('video'),
+            shut = false,
+            away = false;
+          function update() {
+            if (shut || !away) fig.classList.remove('is-docked');
+            else if (!v.paused) fig.classList.add('is-docked');
+          }
+          function start() {
+            var started = v.play();
+            if (started && started.catch) started.catch(function () {});
+          }
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            if (document.readyState === 'complete') start();
+            else addEventListener('load', start);
+          }
+          var foot = document.querySelector('footer');
+          function lift() {
+            var over = foot
+              ? innerHeight - foot.getBoundingClientRect().top
+              : 0;
+            fig.style.setProperty('--dock-lift', Math.max(0, over) + 'px');
+          }
+          addEventListener('scroll', lift, { passive: true });
+          addEventListener('resize', lift);
+          lift();
+          v.addEventListener('play', update);
+          fig
+            .querySelector('.hero-video__close')
+            .addEventListener('click', function () {
+              shut = true;
+              v.pause();
+              update();
+            });
+          if ('IntersectionObserver' in window)
+            new IntersectionObserver(
+              function (es) {
+                away =
+                  es[0].intersectionRatio < 0.25 &&
+                  es[0].boundingClientRect.top < 0;
+                update();
+              },
+              { threshold: [0, 0.25, 1] },
+            ).observe(fig.querySelector('.hero-video__frame'));
+        }
+        if (document.readyState === 'loading')
+          document.addEventListener('DOMContentLoaded', init);
+        else init();
+      })();
+    </script>
+    <!-- Cookieless visit counts (Umami). Only on resumegraph.io, never for a browser that asks not to be tracked; see the privacy page. -->
+    <script
+      defer
+      src="https://cloud.umami.is/script.js"
+      data-website-id="3d58dac6-b370-4516-b50c-be3a8783ffbe"
+      data-domains="resumegraph.io"
+      data-do-not-track="true"
+    ></script>
+
+    <title>Evaluaciones de habilidades gratis — Resume Graph</title>
+    <meta
+      name="description"
+      content="Practica las pruebas que las empresas envían antes de la entrevista: evalúa lo que dice tu perfil, revisa cada respuesta y comparte tu puntaje solo si quieres."
+    />
+    <!--HREFLANG-->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Resume Graph" />
+    <meta
+      property="og:title"
+      content="Evaluaciones de habilidades gratis — Resume Graph"
+    />
+    <meta
+      property="og:description"
+      content="Practica las pruebas que las empresas envían antes de la entrevista: evalúa lo que dice tu perfil, revisa cada respuesta y comparte tu puntaje solo si quieres."
+    />
+    <meta
+      name="twitter:title"
+      content="Evaluaciones de habilidades gratis — Resume Graph"
+    />
+    <meta
+      name="twitter:description"
+      content="Practica las pruebas que las empresas envían antes de la entrevista: evalúa lo que dice tu perfil, revisa cada respuesta y comparte tu puntaje solo si quieres."
+    />
+    <meta name="theme-color" content="#0c6ade" />
+    <meta name="color-scheme" content="light" />
+    <meta name="robots" content="index, follow" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!--
+      Nunito is served from this origin — see `src/fonts.css`. Only its
+      latin file is preloaded: one variable file carries every weight above the fold.
+      Preloading latin-ext as well would put the Spanish accents on the critical path to compete
+      with the text nobody has scrolled to yet.
+    -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/nunito-latin.woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/src/site.css" />
+
+    <!--BREADCRUMBS-->
+  </head>
+
+  <body>
+    <a class="skip" href="#main">Saltar al contenido</a>
+
+    <header class="masthead">
+      <div class="masthead__inner">
+        <a class="brand" href="/es" aria-label="Inicio de Resume Graph">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="-6 8 352 352">
+              <defs>
+                <linearGradient
+                  id="brand-1-sheetfill"
+                  x1="0"
+                  y1="0"
+                  x2="1"
+                  y2="1"
+                >
+                  <stop id="brand-1-s0" offset="0" stop-color="#d8e7fc" />
+                  <stop id="brand-1-s1" offset="1" stop-color="#dbe8fa" />
+                </linearGradient>
+                <linearGradient
+                  id="brand-1-bar"
+                  gradientUnits="userSpaceOnUse"
+                  x1="76"
+                  y1="104"
+                  x2="200"
+                  y2="250"
+                >
+                  <stop offset="0" stop-color="#7190ff" />
+                  <stop offset=".68" stop-color="#3446e0" />
+                  <stop offset="1" stop-color="#3446e0" />
+                </linearGradient>
+                <filter id="brand-1-blur" x="-1" y="-1" width="3" height="3">
+                  <feGaussianBlur stdDeviation="9" />
+                </filter>
+              </defs>
+              <path
+                id="brand-1-sheet"
+                transform="translate(170 184) rotate(-6)"
+                fill="url(#brand-1-sheetfill)"
+                stroke="#b7d1f7"
+                stroke-width="2.5"
+                d="M-78,-160 Q0,-164 78,-160 C115.5564,-160 146,-129.5564 146,-92 Q150,0 146,92 C146,129.5564 115.5564,160 78,160 Q0,164 -78,160 C-115.5564,160 -146,129.5564 -146,92 Q-150,0 -146,-92 C-146,-129.5564 -115.5564,-160 -78,-160Z"
+              />
+              <g fill="url(#brand-1-bar)">
+                <rect x="76" y="104" width="188" height="33" rx="16.5" />
+                <rect x="76" y="165" width="145" height="33" rx="16.5" />
+                <rect x="76" y="226" width="78" height="33" rx="16.5" />
+              </g>
+              <circle
+                id="brand-1-halo"
+                cx="197"
+                cy="242.5"
+                r="24"
+                fill="#7f93ff"
+                opacity=".45"
+                filter="url(#brand-1-blur)"
+              />
+              <circle
+                id="brand-1-dot"
+                cx="197"
+                cy="242.5"
+                r="17"
+                fill="#6f87ff"
+              />
+            </svg>
+          </span>
+          <span class="brand__name">Resume <em>Graph</em></span>
+        </a>
+        <!--NAV-->
+        <!--LANG_TOGGLE-->
+        <a class="btn btn--primary btn--sm" href="%APP_URL%/try?from=nav"
+          >Empezar gratis</a
+        >
+      </div>
+    </header>
+
+    <main id="main">
+      <article class="clg">
+        <header class="clg-hero">
+          <p class="section__eyebrow">Evaluaciones de habilidades</p>
+          <h1>Llega a la prueba técnica con la práctica hecha.</h1>
+          <p class="clg-hero__lede">
+            Muchas empresas envían una prueba antes de la entrevista. Practica
+            con las habilidades de tu propio perfil, conoce tu puntaje real y
+            muéstralo en el enlace de tu currículum si quieres.
+          </p>
+          <nav class="clg-toc" aria-label="En esta página">
+            <a href="#temas">Tus temas</a><a href="#prueba">La prueba</a
+            ><a href="#resultados">Tus resultados</a
+            ><a href="#compartir">Compartir</a><a href="#planes">Planes</a>
+          </nav>
+        </header>
+        <figure class="clg-shot">
+          <div class="window">
+            <img
+              src="/media/shot-assessments-es.webp"
+              width="1600"
+              height="1000"
+              alt="Evaluaciones de habilidades de una contadora, con puntajes en normas contables y conciliación de cuentas"
+              fetchpriority="high"
+            />
+          </div>
+          <figcaption class="window__note">Datos de ejemplo</figcaption>
+        </figure>
+        <section class="clg-section" id="temas">
+          <h2>Temas que salen de tus habilidades</h2>
+          <p class="clg-intro">
+            Cada habilidad de tu perfil profesional se convierte en un tema, así
+            practicas justo lo que afirmas saber. Tu primer currículum adaptado
+            crea ese perfil.
+          </p>
+        </section>
+        <section class="clg-section" id="prueba">
+          <h2>Una prueba real, sin los nervios</h2>
+          <p class="clg-intro">Cada tema explica qué cubre antes de empezar.</p>
+          <div class="clg-cards">
+            <article class="clg-card">
+              <h3>21 preguntas, tres niveles</h3>
+              <p>
+                Las preguntas recorren tres niveles de dificultad, con barra de
+                progreso y un cronómetro que cuenta hacia arriba.
+              </p>
+            </article>
+            <article class="clg-card">
+              <h3>A salvo de una mala conexión</h3>
+              <p>
+                Tus respuestas se conservan si la página se recarga, así un
+                corte no te cuesta la prueba.
+              </p>
+            </article>
+          </div>
+        </section>
+        <section class="clg-section" id="resultados">
+          <h2>Aprende de cada respuesta</h2>
+          <p class="clg-intro">
+            Un puntaje solo no te ayuda a mejorar, por eso recibes lo demás.
+          </p>
+          <div class="clg-cards">
+            <article class="clg-card">
+              <h3>Tu puntaje, por nivel</h3>
+              <p>
+                Mira tu puntaje total, cómo te fue en cada nivel y cuánto
+                tardaste.
+              </p>
+            </article>
+            <article class="clg-card">
+              <h3>Por qué cada respuesta es correcta</h3>
+              <p>
+                Revisa cada pregunta con la respuesta correcta y su razón.
+                Repite con preguntas nuevas cuando quieras.
+              </p>
+            </article>
+          </div>
+        </section>
+        <section class="clg-section" id="compartir">
+          <h2>Privado hasta que lo compartas</h2>
+          <p class="clg-intro">
+            Nada es público por defecto. Si activas un puntaje, tus enlaces de
+            currículum lo muestran con su fecha, marcado como realizado en
+            Resume Graph. Si lo desactivas, desaparece de todos los enlaces.
+            Nunca guardamos tus respuestas, solo tus puntajes.
+          </p>
+        </section>
+        <section class="clg-section" id="planes">
+          <h2>Qué incluye</h2>
+          <p class="clg-intro">
+            El plan gratis incluye
+            <!--FREE_ASSESSMENTS-->
+            evaluaciones. Pro las hace ilimitadas.
+          </p>
+        </section>
+        <section class="clg-cta">
+          <h2>Practica antes de que cuente.</h2>
+          <p>Empieza con tu currículum y luego pon a prueba lo que dice.</p>
+          <a
+            class="btn btn--primary btn--lg"
+            href="%APP_URL%/assessments?from=skills-assessments"
+            >Hacer una evaluación</a
+          >
+          <p class="clg-cta__meta">Sin tarjeta</p>
+        </section>
+      </article>
+    </main>
+
+    <footer class="site-foot">
+      <div class="site-foot__inner">
+        <div class="site-foot__brand">
+          <a class="brand" href="/es" aria-label="Inicio de Resume Graph">
+            <span class="brand__mark" aria-hidden="true">
+              <svg viewBox="-6 8 352 352">
+                <defs>
+                  <linearGradient
+                    id="brand-2-sheetfill"
+                    x1="0"
+                    y1="0"
+                    x2="1"
+                    y2="1"
+                  >
+                    <stop id="brand-2-s0" offset="0" stop-color="#d8e7fc" />
+                    <stop id="brand-2-s1" offset="1" stop-color="#dbe8fa" />
+                  </linearGradient>
+                  <linearGradient
+                    id="brand-2-bar"
+                    gradientUnits="userSpaceOnUse"
+                    x1="76"
+                    y1="104"
+                    x2="200"
+                    y2="250"
+                  >
+                    <stop offset="0" stop-color="#7190ff" />
+                    <stop offset=".68" stop-color="#3446e0" />
+                    <stop offset="1" stop-color="#3446e0" />
+                  </linearGradient>
+                  <filter id="brand-2-blur" x="-1" y="-1" width="3" height="3">
+                    <feGaussianBlur stdDeviation="9" />
+                  </filter>
+                </defs>
+                <path
+                  id="brand-2-sheet"
+                  transform="translate(170 184) rotate(-6)"
+                  fill="url(#brand-2-sheetfill)"
+                  stroke="#b7d1f7"
+                  stroke-width="2.5"
+                  d="M-78,-160 Q0,-164 78,-160 C115.5564,-160 146,-129.5564 146,-92 Q150,0 146,92 C146,129.5564 115.5564,160 78,160 Q0,164 -78,160 C-115.5564,160 -146,129.5564 -146,92 Q-150,0 -146,-92 C-146,-129.5564 -115.5564,-160 -78,-160Z"
+                />
+                <g fill="url(#brand-2-bar)">
+                  <rect x="76" y="104" width="188" height="33" rx="16.5" />
+                  <rect x="76" y="165" width="145" height="33" rx="16.5" />
+                  <rect x="76" y="226" width="78" height="33" rx="16.5" />
+                </g>
+                <circle
+                  id="brand-2-halo"
+                  cx="197"
+                  cy="242.5"
+                  r="24"
+                  fill="#7f93ff"
+                  opacity=".45"
+                  filter="url(#brand-2-blur)"
+                />
+                <circle
+                  id="brand-2-dot"
+                  cx="197"
+                  cy="242.5"
+                  r="17"
+                  fill="#6f87ff"
+                />
+              </svg>
+            </span>
+            <span class="brand__name">Resume <em>Graph</em></span>
+          </a>
+          <p>Currículums adaptados para cada solicitud que envíes.</p>
+          <!--SOCIAL-->
+        </div>
+        <div class="site-foot__cols">
+          <!--FOOTER_COLUMNS-->
+        </div>
+      </div>
+      <div class="site-foot__bar">
+        <p class="site-foot__legal">© 2026 Resume Graph</p>
+        <!--PAY_MARKS-->
+      </div>
+    </footer>
+  </body>
+</html>

@@ -14,7 +14,7 @@ import {
 import {
   useAvailability,
   useRefreshUsage,
-} from '../features/billing/BillingProvider.js';
+} from '../features/billing/billingState.js';
 import {
   CoverLetterCard,
   CoverLetterRow,
@@ -33,7 +33,7 @@ import {
 import { LibraryGroups } from '../features/library/LibraryGroups.js';
 import { titleOf } from '../documentTitle.js';
 import { m } from '../i18n/index.js';
-import { IconArrowRight } from '@tabler/icons-react';
+import { IconArchive, IconArrowRight, IconMail } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/LoadingState';
 import { EmptyState } from '@/components/EmptyState';
@@ -211,12 +211,12 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
         <LoadingState label={m.covers_loading()} />
       ) : shown.length === 0 ? (
         view === 'archived' ? (
-          <EmptyState title={m.lib_empty_archived_title()}>
+          <EmptyState icon={IconArchive} title={m.lib_empty_archived_title()}>
             {m.covers_empty_archived()}
           </EmptyState>
         ) : (
           <EmptyState
-            mood="writing"
+            icon={IconMail}
             title={m.covers_empty_title()}
             action={
               <Button onClick={() => setComposing(true)}>

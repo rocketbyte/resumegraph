@@ -2071,7 +2071,85 @@ search** (Applications · Calendar), above Workspace.
 | 139 | `tailor-wizard`                   | modifies `tailoring-ux`, `runs-api`                                                                              | ✍️     |
 | 140 | `tailor-wizard-polish`            | modifies `tailoring-ux`, `domain-model`, `answer-attribution`                                                    | ✍️     |
 | 141 | `browser-extension`               | `browser-extension` (new), modifies `authentication`                                                             | ✍️     |
+| 142 | `public-resume-link`              | `resume-sharing` (new), modifies `data-retention`                                                                | ✍️     |
+| 143 | `web-soft-look`                   | modifies `design-system`                                                                                         | ✍️     |
+| 144 | `web-coach-buddy`                 | modifies `design-system`                                                                                         | ✍️     |
+| 145 | `skills-assessments-soon`         | `skills-assessments` (new)                                                                                       | ✍️     |
+| 146 | `skills-assessments-core`         | modifies `skills-assessments`, `resume-sharing`                                                                  | ✍️     |
+| 147 | `web-warm-look`                   | modifies `design-system`, `app-shell`, `skills-assessments`                                                      | ✍️     |
+| 148 | `assessment-question-pools`       | modifies `skills-assessments`                                                                                    | ✍️     |
+| 149 | `assessment-plan-allowance`       | modifies `usage-metering`, `skills-assessments`, `billing-plans`                                                 | ✍️     |
+| 150 | `marketing-site-refresh`          | modifies `marketing-site`, `design-system`                                                                       | ✍️     |
+| 151 | `web-professional-tone`           | modifies `design-system`                                                                                         | ✅     |
+| 152 | `tailor-wizard-simple`            | modifies `tailoring-ux`                                                                                          | ✅     |
+| 153 | `web-canvas-type`                 | modifies `design-system`                                                                                         | ✅     |
+| 154 | `template-preview-images`         | modifies `tailoring-ux`                                                                                          | ✅     |
+| 155 | `marketing-soft-colours`          | modifies `marketing-site`                                                                                        | ✅     |
+| 156 | `api-route-hygiene`               | modifies `api-protection`                                                                                        | ✍️     |
+| 157 | `marketing-gallery-images`        | modifies `marketing-site`                                                                                        | ✍️     |
+| 158 | `guest-pages-wizard-style`        | modifies `guest-access`                                                                                          | ✍️     |
+| 159 | `menu-referral`                   | visual only (shell)                                                                                              | ✍️     |
+| 160 | `referral-program`                | `referrals` (modifies `payments`, `data-retention`)                                                              | 🔨     |
+| 161 | `cancelled-plan-allowance`        | modifies `usage-metering`, `payments`                                                                            | 🔨     |
+| 162 | `payment-events-hardening`        | modifies `payments`                                                                                              | 🔨     |
+| 163 | `subscription-refund-reverts`     | modifies `payments`                                                                                              | 🔨     |
+| 164 | `free-forever-coupons`            | `coupons`                                                                                                        | 🔨     |
+| 166 | `editor-style-panel`              | modifies `template-editing`                                                                                      | 🔨     |
+| 167 | `resume-photo`                    | modifies `template-editing`, `resume-sharing`                                                                    | 🔨     |
+| 168 | `library-real-thumbnails`         | modifies `resume-library`                                                                                        | 🔨     |
 
+- `library-real-thumbnails`: a library card shows **the resume itself** (its first page, with its
+  edits, style and photo) instead of a drawing of its template. The card fetches its one resume
+  only **once it is on screen**, through the endpoint the editor uses, and draws it in the browser;
+  the listing stays summary-only. **Zero LLM spend; no new PII.**
+- `resume-photo`: the candidate **adds a photo** in any template's portrait slot (press or drop;
+  × removes). resumekit prepares it in the browser (centred square, upright, ≤ 512 px, WebP,
+  **EXIF dropped**) and it is stored **inline in the presentation** as a `data:` URL; the API
+  refuses anything else (no URL the PDF renderer would fetch). **Shares leave it out unless the
+  owner ticks Photo.** **Zero LLM spend; PII: the photo, deleted with the resume, the share and the
+  account.**
+- `free-forever-coupons`: the operator makes **one-use coupons from the terminal**
+  (`api:create-coupons`, no route makes one, stored only as a hash). The checkout field becomes
+  **Referral or coupon code**. A coupon gives that one account **Pro, complimentary, forever** (the
+  existing hand-granted plan) in one transaction with spending it. Checkout then shows **$0.00** and
+  **Start using Pro** instead of PayPal. Refused when spent, unknown, or the account already has a
+  running plan. **Zero LLM spend; PII: one uid per redeemed coupon, erased with the account.**
+- `subscription-refund-reverts`: a refunded subscription payment changed nothing and PayPal kept
+  billing. Now a **full refund of the current period's payment ends the plan** (Free, bought credits
+  kept) and **PayPal is told to stop billing**, retried until it confirms; an earlier period's
+  refund leaves the plan; **partial refunds take nothing back**; the sweep recovers missed refunds.
+  **Bought credits are permanent** otherwise. **Zero LLM spend; no PII.**
+- `payment-events-hardening`: an audit found no PayPal webhook delivered to production in 30 days
+  and no subscription payment ever recorded as a purchase (so no referral commission on one). A
+  **6-hourly reconcile sweep** re-reads every open subscription with its **completed payments**,
+  and **reports a webhook missing an event type**; `api:sync-payment-webhook` subscribes the one
+  list of handled types; a notification that **cannot be applied is reported**, never dropped.
+  **Zero LLM spend; no PII.**
+- `cancelled-plan-allowance`: a cancelled plan kept renewing its monthly allowance on every month
+  boundary until its paid period ended. Now the allowance lasts the **month it was cancelled in**;
+  after that only **purchased credits** are drawn, while the plan's features hold to the period
+  end, then free. A cancelled record with no period end is free; an active record **16 days past
+  its period end** with no renewal is free (manual grants exempt); the **meter reconciles** a stale
+  record with the provider, like the usage view. `GET /usage` adds `renews` and `allowance_ended`.
+  **Zero LLM spend; no PII.**
+- `referral-program`: the referral page had a place and no program. A member now makes **one shared
+  code** that anyone can use, valid for **60 days**, then makes a new one. A person who enters it
+  (from the `/invite/CODE` page, which names the referrer and the discount even signed out — a new
+  account made from it has the code applied and lands on the **plans priced with the discount** — or
+  by hand; free-plan accounts only, one code each) gets **a discount on their first payment: 20%
+  monthly, 25% quarterly, 30% annual, 15% credits within 30 days of applying it, half to day 60**,
+  and the member earns
+  **30% of monthly payments, 20% of quarterly and annual ones and 25% of credits** for 12 months
+  from that first payment, as long as it comes within 60 days of entering the code. The commission is
+  written **in the same transaction as the purchase**, so it cannot be lost or counted twice, and a
+  refund or reversal reverses it the same way. No new webhook and no scheduled job: "payable" is a
+  commission older than the 30-day hold, worked out when it is read. The page shows how many people
+  use the code and the **estimated earnings** (earned so far plus the renewals still to come). The
+  copy **sells the benefit ("up to 30%") and never explains the mechanics** (windows, half tier,
+  hold, threshold, per-term rates); a screen that needs a figure shows the exact one charged. The
+  discount on a plan is a paid first cycle on a separate referral provider plan per tier; on credits, a lower
+  order total. Payouts are made by hand. **Zero LLM spend**; PII: a first name and initial shown to
+  the referrer, read from the profile, never stored again.
 - `tailor-wizard`: tailoring becomes one **full-screen wizard** for guests (`/try/tailor`, the
   landing page's "Match my resume") and accounts (`/resumes/new`, the floating button) — Resume →
   Job → Analysis → Coaching → Building → Template → the preview. The waits show the run's own data:
@@ -2089,6 +2167,77 @@ search** (Applications · Calendar), above Workspace.
   structured data, validated by `NewApplicationSchema`, duplicates recognised by link. Signs in once
   through the app's connect page (`POST /auth/extension-token`, a Firebase custom token, allowlisted
   extension ids). **No model call; sends nothing until Save.**
+- `public-resume-link`: an owner **shares a frozen copy** of a resume at an unguessable link
+  (`/r/{link_id}`), on every plan, with a small "Made with Resume Graph" link. **Contact details
+  are removed before the copy is stored** unless the owner shows them; never indexed; stopping
+  sharing, deleting the resume or the account erases the copy. A **view count** deduplicated by the
+  viewer's browser, storing nothing about viewers; public endpoints limited per address (keyed
+  hash), failing closed. A lean second web entry (`share.html`). **No model call.**
+- `web-soft-look`: the app stops reading as boring **without leaving soft grey**. Lighter
+  hairlines and rounder corners (10 / 14 / 16px), a gentler motion curve, every page in
+  Applications' centred column, and **Nunito**, a soft, rounded face.
+  Colour carries a role: a violet **spark** hue and a blue-to-violet gradient mark AI work (the
+  Tailor action, the avatar), plan ticks are green, Upgrade is accent-tinted. Appearance is one
+  row of icons in the account menu. **Tokens plus a few shell components; no data or model
+  change.**
+- `web-coach-buddy`: the buddy is **Avo, the avocado**, as the design-system spec names it (the
+  mole had replaced it without a spec change), and it is shown **only where it coaches**: the
+  tailoring wizard and the interview coach. Empty states show their section's icon instead, and
+  the buddy leaves errors, the editor and the dialog title. **Ari**, a career coach drawn as a
+  person, joins the mole as an alternate. **Inline SVG, no dependency.**
+- `skills-assessments-soon`: **Assessments** returns to the sidebar as the last Workspace row,
+  marked Soon, and opens a page announcing skills tests (aptitude, technical, personality) so
+  candidates can practice before the real one. **Collects nothing; no API or model change.**
+- `skills-assessments-core`: Assessments works. Topics are the **career profile's skills** (no
+  model call). A full-screen topic page and a **take wizard** (progress, a timer counting up,
+  Back/Next, radio and checkbox answers from a registry) grade on the server and show a results
+  screen (score ring, per-level scores, review), with Retake. A score is published to every
+  public link **only when the owner opts in per topic** ("Verified skills"). Questions come from
+  **Synapset** (owner of the `AssessmentProvider` adapter) over a server-only key; it receives
+  topic names and answers, never resume text or account ids. One record per account and topic,
+  **no answers stored**. **Free, rate limited; no resumegraph model call.**
+- `web-warm-look`: the app turns **warm**: cream neutrals under the existing **blue accent**, in
+  `warm.css` over the tokens so marketing's surfaces do not move. A smaller type
+  scale, plain buttons with a springy press, and three sidebar groups: Job search, Workspace and
+  **Your career** (Career profile, Assessments). Assessments gains a Next up card with Avo, a tile
+  per skill and **milestones derived from the list, never stored**. **No data, API or model change.**
+- `assessment-question-pools`: a **retake brings new questions**. Each topic draws on a pool of up
+  to 100 on Synapset, shared by every account and asked for by a fixed brief per kind of skill.
+  **Nothing is built until Start**, and pools grow in small chunks. The candidate picks one of eight
+  languages, each with its own pool. A **cursor per language** lives with the result, and grading
+  moves it; two to four earlier questions mix in, and a spent pool is drawn at random. Lifetime and
+  caps are Synapset's. **Positions only; nothing about the candidate leaves the app.**
+- `web-professional-tone`: the app looks and sounds like a **professional tool**. The buddy is
+  **removed** (Avo, the alternates, their props and keyframes); each screen shows its phase list,
+  score, question card, a spinner or a section icon instead. Copy loses its cheering ("Legendary!",
+  "You're on a roll") and the coach's first person, in English and Spanish. Supersedes the buddy
+  requirements of #131, #144 and #150. **No PII, data, API or model change.**
+- `tailor-wizard-simple`: the tailor wizard made **simple and calm**: four steps (Your resume, The
+  job, A few questions, Ready), one centred column per screen, one main button. The match is a score
+  and two lines with the details one click away; each question asks where it happened (no job
+  preselected) and can be **skipped** ("I don't have this experience"). No gradients, halo,
+  scanner or confetti. **No API, model or PII change.**
+- `web-canvas-type`: the app takes the approved canvas's **type and colour**: Plus Jakarta Sans in
+  place of Nunito, slate text and a deeper, calmer accent blue (light theme). The marketing site
+  keeps its own stack. **No API, data, model or PII change.**
+- `template-preview-images`: the wizard's template picker shows each template as a **real page**:
+  the template rendered with an invented sample resume, trimmed to fill one US Letter page and
+  photographed at reduced scale as a WebP beside its thumbnail. A generator in
+  `tools/template-previews/` re-creates them after a resumekit upgrade. **No API, data or PII change.**
+- `marketing-soft-colours`: the marketing site takes the **app's primary blue** and swaps its strong
+  colours (saturated bands, the yellow button) for deep, low-chroma tones around that blue. In the
+  wizard, the resume sources get soft colour tiles. **No content, API or PII change.**
+- `api-route-hygiene`: the API's hand-copied route code becomes shared helpers — one body parser and
+  one `400 invalid_request` shape (`{ path, message }` issues), one usage log, one dev-runtime check,
+  one allowance refund that reports its own failure, one upload decoder — and two silent failures
+  (the cover letter's career-profile read, the template configuration read) now reach Sentry.
+  `routes/runs.ts` splits by concern, hot paths read less and in parallel, and a lint rule keeps
+  observability SDKs out of routes and adapters. **No endpoint or success-body change; no PII
+  change.**
+- `marketing-gallery-images`: the landing page's template gallery shows each template as a **photograph
+  of its page** (the template picker's generator, `--site`): filled to one US Letter page, in the
+  template's real faces, 640 px wide, in English and in Spanish, lazy and size-reserved. The example
+  pages keep the live render. **No API, data, model or PII change.**
 - `job-applications-core`: an **application** — role and company required; location, work mode,
   employment type, an https posting link (stored, never fetched), source (a fixed set, never free
   text), the posting as pasted,

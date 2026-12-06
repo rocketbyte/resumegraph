@@ -32,9 +32,9 @@
     "@resumegraph/core": "workspace:*",
     "@resumegraph/ui-tokens": "workspace:*",
     "firebase": "^12.19.0",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/chrome": "0.3.4"
+    "@types/chrome": "0.3.7"
   }
 }

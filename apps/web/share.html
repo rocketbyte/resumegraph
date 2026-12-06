@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Resume Graph</title>
+    <!--
+      A shared resume (#142) is found only by the people its owner sent the
+      link to. Hosting sends the same as a header; this covers a proxy that
+      drops it. No analytics script: nothing is learned about who reads it.
+    -->
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <base href="/" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      The logo, as the tab icon — the same `favicon.svg` the marketing site
+      serves, so the app's tab and the landing page's tab are one brand.
+      The ONLY icon, which is the point: a `.ico` fallback was listed here
+      beside it and won, because a browser takes the LAST `rel="icon"` it
+      supports rather than the first. The tab kept showing the mark this
+      change exists to replace. The marketing site ships the SVG alone and
+      that is now the whole of the rule — a fallback that can only ever be
+      the wrong brand is worse than no fallback.
+    -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- The home-screen icon: a different rel, so it cannot outrank the tab icon. -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Pre-paint theme boot: set data-theme before first paint to avoid FOUC.
+         Kept in sync with THEME_BOOT_SNIPPET in src/lib/theme.ts. -->
+    <script>
+      (function () {
+        try {
+          var p = localStorage.getItem('cvgs.theme');
+          var d =
+            p === 'dark' ||
+            ((p === null || p === 'system') &&
+              matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.setAttribute(
+            'data-theme',
+            d ? 'dark' : 'light',
+          );
+        } catch (e) {}
+      })();
+    </script>
+    <!--
+      One sans for the interface, one serif for documents — see `--font-sans`
+      and `--font-serif` in the token library, which both apps read so the two
+      properties cannot drift into different typefaces.
+    -->
+    <!--
+      The resume is the page, so its request opens the API's connection first.
+      The interface font is requested by the entry rather than here: a
+      stylesheet in the head holds the first paint, and the scripts behind it,
+      until it arrives; the resume brings its own fonts.
+    -->
+    <link rel="preconnect" href="%VITE_API_BASE_URL%" crossorigin />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/share/main.tsx"></script>
+  </body>
+</html>

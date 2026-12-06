@@ -290,7 +290,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Plus Jakarta Sans is served from this origin — see `src/fonts.css`. Only its
+      Nunito is served from this origin — see `src/fonts.css`. Only its
       latin file is preloaded: one variable file carries every weight above the fold.
       Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
@@ -299,7 +299,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/plus-jakarta-sans-latin.woff2"
+      href="/fonts/nunito-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -373,18 +373,11 @@
               />
             </svg>
           </span>
-          <span class="brand__name">Resume Graph</span>
+          <span class="brand__name">Resume <em>Graph</em></span>
         </a>
-        <nav class="masthead__nav" aria-label="Primary">
-          <a href="/#problem">Why match</a>
-          <a href="/#how">How it works</a>
-          <a href="/#tracker">Job tracker</a>
-          <a href="/#pricing">Pricing</a>
-          <a href="/blog">Blog</a>
-          <a href="/affiliates">Affiliates</a>
-        </nav>
+        <!--NAV-->
         <!--LANG_TOGGLE-->
-        <a class="btn btn--primary btn--sm" href="%APP_URL%?from=nav"
+        <a class="btn btn--primary btn--sm" href="%APP_URL%/try?from=nav"
           >Start free</a
         >
       </div>
@@ -394,7 +387,7 @@
       <article class="legal">
         <header class="legal__head">
           <h1>Privacy Policy</h1>
-          <p class="legal__updated">Last updated 23 October 2026</p>
+          <p class="legal__updated">Last updated 27 October 2026</p>
         </header>
 
         <p class="legal__lede">
@@ -534,6 +527,15 @@
             identifier. PayPal handles your payment details under its own
             privacy statement.
           </li>
+          <li>
+            <strong>Synapset (Rocketbyte)</strong> — writes and grades skills
+            assessments, if you take one. It receives the name of the skill
+            being tested and, when grading, the options you chose. Never your
+            resume, your name or your account. Questions are kept per skill for
+            30 days and shared by every account; your answers are not kept. Your
+            scores stay with us, and appear on a shared resume only when you
+            switch them on.
+          </li>
         </ul>
 
         <h2>Where it is processed</h2>
@@ -648,23 +650,6 @@
           follows you elsewhere, so there is nothing to consent to.
         </p>
 
-        <h2>The browser extension</h2>
-        <p>
-          The optional Resume Graph extension for Chrome saves a job posting to
-          your tracker. It reads a page <strong>only when you click it</strong>,
-          and only the tab you clicked it on: the job posting there (the role,
-          company, location, link and description). Nothing is sent to us until
-          you press Save, and then only the fields you saw in the form, to
-          create the application in your account. It is the same record, kept
-          and deleted the same way, as an application you type into the app.
-        </p>
-        <p>
-          The extension does not read your browsing history or other tabs, runs
-          no analytics and loads no code from anywhere else. The only thing it
-          keeps on your device is its sign-in session, which Sign out in the
-          extension, or removing the extension, deletes.
-        </p>
-
         <h2>Children</h2>
         <p>
           The product is for people looking for work and is not intended for
@@ -751,7 +736,7 @@
                 />
               </svg>
             </span>
-            <span class="brand__name">Resume Graph</span>
+            <span class="brand__name">Resume <em>Graph</em></span>
           </a>
           <p>Recruiter-grade matching for every application you send.</p>
           <!--SOCIAL-->

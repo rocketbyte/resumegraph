@@ -1,5 +1,8 @@
 import {
   ApplicationLimitError,
+  AssessmentExpiredError,
+  AssessmentsNotConfiguredError,
+  AssessmentTopicRejectedError,
   ApplicationVersionConflictError,
   DomainError,
   FailureProcessSchema,
@@ -41,6 +44,11 @@ const EXPECTED_OUTCOMES = [
   // An edit against an older version, or a record cap (#122): the system working.
   ApplicationVersionConflictError,
   ApplicationLimitError,
+  // Assessments not configured here, a topic the service will not write, and a
+  // paper that expired mid-take (#146): stated to the candidate, not broken.
+  AssessmentsNotConfiguredError,
+  AssessmentTopicRejectedError,
+  AssessmentExpiredError,
 ] as const;
 
 export function isExpectedOutcome(error: unknown): boolean {
@@ -62,6 +70,8 @@ export type Operation =
   | 'billing.price'
   | 'rate_limit'
   | 'guest_limit'
+  | 'public_limit'
+  | 'share.view'
   | 'failure_log';
 
 export interface FailureContext {

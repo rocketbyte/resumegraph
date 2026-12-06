@@ -63,6 +63,18 @@ export function readPlanIdMap(
     'pro:quarterly': env['PAYPAL_PLAN_ID_PRO_QUARTERLY'],
     'pro:annual': env['PAYPAL_PLAN_ID_PRO_ANNUAL'],
     'starter:monthly': env['PAYPAL_PLAN_ID_STARTER'],
+    /*
+     * Referral plans (#160): the same plan and term, first cycle discounted.
+     * Optional — a term without one is sold at its normal price to everyone.
+     */
+    'pro:monthly:referral': env['PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL'],
+    'pro:quarterly:referral': env['PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL'],
+    'pro:annual:referral': env['PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL'],
+    'pro:monthly:referral:half':
+      env['PAYPAL_PLAN_ID_PRO_MONTHLY_REFERRAL_HALF'],
+    'pro:quarterly:referral:half':
+      env['PAYPAL_PLAN_ID_PRO_QUARTERLY_REFERRAL_HALF'],
+    'pro:annual:referral:half': env['PAYPAL_PLAN_ID_PRO_ANNUAL_REFERRAL_HALF'],
   };
 }
 

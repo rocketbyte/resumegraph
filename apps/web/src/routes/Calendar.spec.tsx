@@ -11,6 +11,7 @@ import type { ScheduleItem } from '@resumegraph/core';
 import { Calendar } from './Calendar';
 import type { ApplicationClient } from '../api';
 import { dayKey } from '../features/interviews/rounds';
+import { formatDate } from '../i18n/index.js';
 
 const today = new Date();
 const at = (dayOffset: number, hour: number) => {
@@ -98,14 +99,16 @@ describe('Calendar', () => {
 
   it('reads the month it shows, and marks each day with its count', async () => {
     const c = client();
-    renderCalendar(c, `/calendar?view=month&date=${dayKey(today)}`);
+    // Tomorrow's month, not today's: on the last of a month they differ.
+    const tomorrow = at(1, 0);
+    renderCalendar(c, `/calendar?view=month&date=${dayKey(tomorrow)}`);
     const grid = await screen.findByRole('grid');
     await waitFor(() => expect(c.schedule).toHaveBeenCalled());
-    const tomorrow = at(1, 0);
-    const cell = within(grid)
-      .getAllByRole('gridcell')
-      .find((el) => el.getAttribute('data-day') === dayKey(tomorrow));
-    expect(cell?.getAttribute('aria-label')).toContain('1 item');
+    const day = formatDate(tomorrow, { dateStyle: 'full' });
+    const cell = within(grid).getByRole('gridcell', {
+      name: (name) => name.startsWith(`${day},`),
+    });
+    expect(cell.getAttribute('aria-label')).toContain('1 item');
   });
 
   it('schedules from an empty slot, asking which application', async () => {

@@ -17,10 +17,12 @@ import {
   type ResumeObject,
 } from '@resumegraph/core';
 import { InvalidMergePlanError } from '@resumegraph/agents';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { modelBusyResponse } from './model-busy.js';
-
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB, as resume intake
+import { invalidRequest, readBody, notFound } from './http.js';
+import { decodeUpload } from '../uploads.js';
+import { releaseReservation } from '../metering/release.js';
+import { logUsage } from '../usage-log.js';
 
 /** The proposal, as the candidate sees it — counts and conflicts, no resumes. */
 function toProposal(merge: PendingMerge): MergeProposal {
@@ -52,21 +54,14 @@ function toProposal(merge: PendingMerge): MergeProposal {
  * the tailoring one, because a plan that advertises a number of tailored resumes
  * has to deliver that number regardless of what was folded in.
  */
-export function profileSourceRoutes(deps: RunsDeps): Hono {
+export function profileSourceRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   r.post('/career-profile/sources', async (c) => {
     const owner = await deps.owner(c);
     await deps.rateLimit(owner, 'source_add');
-    const parsed = AddSourceRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, AddSourceRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     /*
      * No record yet is a FIRST SOURCE, not an error.
@@ -93,7 +88,7 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
     if ('run_id' in parsed.data) {
       const run = await deps.runStore.get(parsed.data.run_id, owner);
       // Same response for a missing run, another owner's, and an unfinished one.
-      if (!run?.result) return c.json({ error: 'not_found' }, 404);
+      if (!run?.result) return notFound(c);
       /*
        * The resume as its owner SEES it — every edit applied, unfinished
        * entries left out — not the writer's draft underneath. An email typed
@@ -125,8 +120,8 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
         added_at: new Date().toISOString(),
       };
     } else {
-      const bytes = new Uint8Array(Buffer.from(parsed.data.data, 'base64'));
-      if (bytes.byteLength > MAX_UPLOAD_BYTES) {
+      const bytes = decodeUpload(parsed.data.data);
+      if (!bytes) {
         return c.json({ error: 'payload_too_large' }, 413);
       }
       try {
@@ -170,7 +165,7 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
     try {
       if (!incoming) {
         const structured = await deps.profileStructurer(incomingText as string);
-        logUsage(owner, 'profile_structurer', structured.usage);
+        logUsage({ owner }, 'profile_structurer', structured.usage);
         incoming = structured.resume;
       }
 
@@ -195,7 +190,7 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
           // Another tab created the record between the read and the write. The
           // allowance is returned and the caller re-adds against the record that
           // now exists, which is the merge path.
-          await deps.meter.release(reservation);
+          await releaseReservation(deps, reservation, { ownerId: owner });
           return c.json(
             { error: 'conflict', current_version: seeded.current.version },
             409,
@@ -208,7 +203,7 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
         existing: profile.resume,
         incoming,
       });
-      if (decision.usage) logUsage(owner, 'profile_merger', decision.usage);
+      if (decision.usage) logUsage({ owner }, 'profile_merger', decision.usage);
 
       const conflicts = findConflicts(decision.plan, profile.resume, incoming);
       const now = new Date();
@@ -239,13 +234,7 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
         ownerId: owner,
         retry: 'resend',
       });
-      await deps.meter.release(reservation).catch(
-        (error: unknown) =>
-          void deps.reportFailure(error, {
-            process: 'meter.release',
-            ownerId: owner,
-          }),
-      );
+      await releaseReservation(deps, reservation, { ownerId: owner });
       return (
         modelBusyResponse(c, err, reference ? { reference } : {}) ??
         c.json({ error: 'merge_failed', ...(reference && { reference }) }, 500)
@@ -256,27 +245,22 @@ export function profileSourceRoutes(deps: RunsDeps): Hono {
   r.get('/career-profile/merges/:id', async (c) => {
     const owner = await deps.owner(c);
     const merge = await deps.pendingMergeStore.get(c.req.param('id'), owner);
-    if (!merge) return c.json({ error: 'not_found' }, 404);
+    if (!merge) return notFound(c);
     return c.json(toProposal(merge));
   });
 
   r.post('/career-profile/merges/:id/apply', async (c) => {
     const owner = await deps.owner(c);
     const merge = await deps.pendingMergeStore.get(c.req.param('id'), owner);
-    if (!merge) return c.json({ error: 'not_found' }, 404);
+    if (!merge) return notFound(c);
 
-    const parsed = ApplyMergeRequestSchema.safeParse(
-      await c.req.json().catch(() => ({ resolutions: [] })),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, ApplyMergeRequestSchema, {
+      resolutions: [],
+    });
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     const profile = await deps.careerProfileStore.get(owner);
-    if (!profile) return c.json({ error: 'not_found' }, 404);
+    if (!profile) return notFound(c);
 
     /*
      * Refused when the record moved since the proposal was worked out.
@@ -352,23 +336,4 @@ function withSource(
       found.source_ids.push(sourceId);
   }
   return next;
-}
-
-/**
- * Per-call token usage, so this path has the same cost signal a run has.
- *
- * Counts only — never resume text, never an entry title, never a matching
- * decision. The uid is the only identifier, as `sentry-observability` (#24) set.
- */
-function logUsage(
-  owner: string,
-  node: string,
-  usage: { inputTokens: number; outputTokens: number },
-): void {
-  console.info('[usage]', {
-    owner,
-    node,
-    input_tokens: usage.inputTokens,
-    output_tokens: usage.outputTokens,
-  });
 }

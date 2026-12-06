@@ -97,6 +97,11 @@ const PUBLIC = new Set([
   'GET /health',
   'POST /payments/webhook',
   'GET /templates',
+  // A shared link, opened by anyone who has it (#142).
+  'GET /public/resumes/:link',
+  'POST /public/resumes/:link/views',
+  // A referral invite: whose code and the discount, read before sign-up (#160).
+  'GET /public/referral/:code',
 ]);
 
 describe('the guest gate', () => {

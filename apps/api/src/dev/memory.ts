@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type AssessmentResult,
+  type AssessmentResultStore,
   type ActivityRecord,
   type ApplicationRecord,
   type ApplicationStore,
   type Page,
   currentPeriod,
   rollUsage,
-  toRunSummary,
+  listedSummary,
   type CareerProfile,
   type CareerProfileStore,
   type CareerProfileWrite,
@@ -19,6 +21,8 @@ import {
   GUEST_LIMITS,
   type ResumeVersion,
   type ResumeVersionStore,
+  type SharedResume,
+  type SharedResumeStore,
   type PendingMerge,
   type PendingMergeStore,
   type CoverLetterStore,
@@ -42,6 +46,15 @@ import {
   type InterviewRoundStore,
   type Reminder,
   type ReminderStore,
+  claimRefusal,
+  redeemCoupon,
+  type Coupon,
+  type CouponStore,
+  codeIsLive,
+  type Commission,
+  type Referral,
+  type ReferralCode,
+  type ReferralStore,
 } from '@resumegraph/core';
 import type { UsageCounters } from '../metering/counters.js';
 import type { PaymentState } from '../payments/state.js';
@@ -114,7 +127,7 @@ export function createInMemoryRunStore(): RunStore {
     async listByOwner(owner_id) {
       return [...store.values()]
         .filter((r) => r.owner_id === owner_id)
-        .map(toRunSummary)
+        .map(listedSummary)
         .sort(byNewest);
     },
     async listPageByOwner(owner_id, { limit, cursor }) {
@@ -366,6 +379,19 @@ export function createInMemorySubscriptionStore(): SubscriptionStore {
       store.set(subscription.uid, { ...subscription });
       return { ...subscription };
     },
+    async listBillingToStop(limit) {
+      return [...store.values()]
+        .filter((s) => s.refunded_at && !s.billing_stopped_at)
+        .slice(0, limit)
+        .map((s) => ({ ...s }));
+    },
+    async listOpen(after, limit) {
+      return [...store.values()]
+        .filter((s) => s.status !== 'ended' && (!after || s.uid > after))
+        .sort((a, b) => a.uid.localeCompare(b.uid))
+        .slice(0, limit)
+        .map((s) => ({ ...s }));
+    },
   };
 }
 
@@ -409,6 +435,8 @@ export function createInMemoryPaymentState(
   purchases: PurchaseStore,
   counters: UsageCounters,
   now: () => Date = () => new Date(),
+  /** The referral data, shared with `createInMemoryReferralStore` (#160). */
+  referrals: InMemoryReferralData = newReferralData(),
 ): PaymentState {
   const applied = new Set<string>();
   const recorded = new Map<string, Purchase>();
@@ -424,10 +452,16 @@ export function createInMemoryPaymentState(
           ) ?? null)
         : null;
 
+      const referral = referrals.referrals.get(uid) ?? null;
+      const commission = purchase
+        ? (referrals.commissions.get(purchase.id) ?? null)
+        : null;
       const change = mutate({
         subscription: await subscriptions.get(uid),
         usage: await counters.read(uid),
         purchase,
+        referral: referral && structuredClone(referral),
+        commission: commission && structuredClone(commission),
       });
 
       if (change.subscription) await subscriptions.upsert(change.subscription);
@@ -439,6 +473,10 @@ export function createInMemoryPaymentState(
         if (!record) continue;
         recorded.set(record.id, record);
         await purchases.record(record);
+      }
+      if (change.referral) referrals.referrals.set(uid, change.referral);
+      if (change.commission) {
+        referrals.commissions.set(change.commission.id, change.commission);
       }
       void now;
       return true;
@@ -623,7 +661,12 @@ export function createInMemoryFinancialHold(): FinancialRecordHold & {
     held,
     async hold(uid, until) {
       held.set(uid, until);
-      return { subscriptions: 0, purchases: 0, payment_events: 0 };
+      return {
+        subscriptions: 0,
+        purchases: 0,
+        payment_events: 0,
+        commissions: 0,
+      };
     },
   };
 }
@@ -672,6 +715,55 @@ export function createInMemoryResumeVersionStore(): ResumeVersionStore & {
     },
     async removeAllForOwner(ownerId) {
       return removeWhere(store, (v) => v.owner_id === ownerId);
+    },
+    all: () => [...store.values()],
+  };
+}
+
+export function createInMemorySharedResumeStore(): SharedResumeStore & {
+  all(): SharedResume[];
+} {
+  const store = new Map<string, SharedResume>();
+  const ofRun = (ownerId: string, runId: string) =>
+    [...store.values()].find(
+      (s) => s.owner_id === ownerId && s.run_id === runId,
+    );
+  return {
+    async getByLink(linkId) {
+      const found = store.get(linkId);
+      return found ? structuredClone(found) : null;
+    },
+    async getByRun(ownerId, runId) {
+      const found = ofRun(ownerId, runId);
+      return found ? structuredClone(found) : null;
+    },
+    async put(share) {
+      assertFirestoreStorable(share);
+      store.set(share.link_id, structuredClone(share));
+    },
+    async listByOwner(ownerId) {
+      return [...store.values()]
+        .filter((s) => s.owner_id === ownerId)
+        .map((s) => structuredClone(s));
+    },
+    async countView(linkId, at) {
+      const found = store.get(linkId);
+      if (!found) return false;
+      store.set(linkId, {
+        ...found,
+        view_count: found.view_count + 1,
+        last_viewed_at: at,
+      });
+      return true;
+    },
+    async removeByRun(ownerId, runId) {
+      return removeWhere(
+        store,
+        (s) => s.owner_id === ownerId && s.run_id === runId,
+      );
+    },
+    async removeAllForOwner(ownerId) {
+      return removeWhere(store, (s) => s.owner_id === ownerId);
     },
     all: () => [...store.values()],
   };
@@ -956,6 +1048,176 @@ export function createInMemoryReminderStore(): ReminderStore {
     },
     async removeAllForOwner(owner_id) {
       return dropWhere((r) => r.owner_id === owner_id);
+    },
+  };
+}
+
+export function createInMemoryAssessmentResultStore(): AssessmentResultStore {
+  const store = new Map<string, AssessmentResult>();
+  const id = (ownerId: string, topicKey: string) =>
+    `${ownerId}\u0000${topicKey}`;
+  const owned = (ownerId: string) =>
+    [...store.values()]
+      .filter((r) => r.owner_id === ownerId)
+      .map((r) => structuredClone(r));
+  return {
+    async get(ownerId, topicKey) {
+      const found = store.get(id(ownerId, topicKey));
+      return found ? structuredClone(found) : null;
+    },
+    async listByOwner(ownerId) {
+      return owned(ownerId);
+    },
+    async listPublic(ownerId) {
+      return owned(ownerId).filter((r) => r.public);
+    },
+    async update(ownerId, topicKey, next) {
+      const current = store.get(id(ownerId, topicKey)) ?? null;
+      const updated = next(current ? structuredClone(current) : null);
+      assertFirestoreStorable(updated);
+      store.set(id(ownerId, topicKey), structuredClone(updated));
+      return structuredClone(updated);
+    },
+    async setPublic(ownerId, topicKey, isPublic) {
+      const found = store.get(id(ownerId, topicKey));
+      if (!found) return null;
+      const updated = { ...found, public: isPublic };
+      store.set(id(ownerId, topicKey), updated);
+      return structuredClone(updated);
+    },
+    async remove(ownerId, topicKey) {
+      return store.delete(id(ownerId, topicKey));
+    },
+    async removeAllForOwner(ownerId) {
+      return removeWhere(store, (r) => r.owner_id === ownerId);
+    },
+  };
+}
+
+/** The referral collections, held where the payment state can write them too. */
+export interface InMemoryReferralData {
+  codes: Map<string, ReferralCode>;
+  referrals: Map<string, Referral>;
+  commissions: Map<string, Commission>;
+}
+
+export function newReferralData(): InMemoryReferralData {
+  return { codes: new Map(), referrals: new Map(), commissions: new Map() };
+}
+
+/**
+ * In-memory `ReferralStore`, with the Firestore adapter's rules: a code is
+ * created only when it does not exist, and a claim checks and writes in one
+ * step (nothing awaits in between, which is what makes it atomic here).
+ */
+export function createInMemoryReferralStore(
+  data: InMemoryReferralData = newReferralData(),
+): ReferralStore & { data: InMemoryReferralData } {
+  const clone = <T>(value: T): T => structuredClone(value);
+  return {
+    data,
+    async liveCode(owner_id, now) {
+      const live = [...data.codes.values()]
+        .filter((c) => c.owner_id === owner_id && codeIsLive(c, now))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return live[0] ? clone(live[0]) : null;
+    },
+    async getCode(code) {
+      const found = data.codes.get(code);
+      return found ? clone(found) : null;
+    },
+    async createCode(code) {
+      if (data.codes.has(code.code)) return false;
+      data.codes.set(code.code, clone(code));
+      return true;
+    },
+    async claim({ referred_id, code, has_subscription, now }) {
+      const found = data.codes.get(code) ?? null;
+      const reason = claimRefusal({
+        code: found,
+        referred_id,
+        existing: data.referrals.get(referred_id) ?? null,
+        has_subscription,
+        now,
+      });
+      if (reason) return { ok: false, reason };
+      const held = found as ReferralCode;
+      const referral: Referral = {
+        referred_id,
+        referrer_id: held.owner_id,
+        code: held.code,
+        claimed_at: now.toISOString(),
+      };
+      data.referrals.set(referred_id, referral);
+      data.codes.set(held.code, { ...held, uses: held.uses + 1 });
+      return { ok: true, referral: clone(referral) };
+    },
+    async get(referred_id) {
+      const found = data.referrals.get(referred_id);
+      return found ? clone(found) : null;
+    },
+    async listByReferrer(referrer_id) {
+      return [...data.referrals.values()]
+        .filter((r) => r.referrer_id === referrer_id)
+        .map(clone);
+    },
+    async listCommissions(referrer_id) {
+      return [...data.commissions.values()]
+        .filter((c) => c.referrer_id === referrer_id)
+        .map(clone);
+    },
+    async removeCodes(owner_id) {
+      let removed = 0;
+      for (const [key, code] of data.codes) {
+        if (code.owner_id !== owner_id) continue;
+        data.codes.delete(key);
+        removed += 1;
+      }
+      return removed;
+    },
+    async removeReferral(referred_id) {
+      return data.referrals.delete(referred_id) ? 1 : 0;
+    },
+  };
+}
+
+/**
+ * In-memory `CouponStore` over the given subscription store. The coupon is
+ * read and spent with no await in between, so one code cannot be redeemed twice.
+ */
+export function createInMemoryCouponStore(
+  subscriptions: SubscriptionStore,
+): CouponStore {
+  const coupons = new Map<string, Coupon>();
+  return {
+    async create(code, coupon) {
+      if (coupons.has(code)) return false;
+      coupons.set(code, { ...coupon });
+      return true;
+    },
+    async redeem({ code, uid, now }) {
+      const subscription = await subscriptions.get(uid);
+      const result = redeemCoupon({
+        coupon: coupons.get(code) ?? null,
+        uid,
+        subscription,
+        now,
+      });
+      if (!result.ok) return result;
+      if (result.writes) {
+        coupons.set(code, result.writes.coupon);
+        await subscriptions.upsert(result.writes.subscription);
+      }
+      return { ok: true };
+    },
+    async removeRedeemedBy(uid) {
+      let removed = 0;
+      for (const [code, coupon] of coupons) {
+        if (coupon.redeemed_by !== uid) continue;
+        coupons.delete(code);
+        removed += 1;
+      }
+      return removed;
     },
   };
 }

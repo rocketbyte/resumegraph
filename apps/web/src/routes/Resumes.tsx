@@ -30,7 +30,12 @@ import {
   type LibraryView,
 } from '../components/LibraryViewsMenu.js';
 import { m, rich } from '../i18n/index.js';
-import { IconArrowRight } from '@tabler/icons-react';
+import {
+  IconArchive,
+  IconArrowRight,
+  IconFileText,
+  IconSearch,
+} from '@tabler/icons-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { buttonVariants } from '@/components/ui/button';
 import { LoadingState } from '@/components/LoadingState';
@@ -236,6 +241,8 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
 
   // Filtering is client-side over the already-loaded summaries: the list is
   // owner-scoped and summary-only, and there is no server search endpoint.
+  /* Nothing to filter or lay out yet: the first-use screen stands alone. */
+  const noDocuments = runs?.length === 0;
   const visible = useMemo(() => {
     if (!runs) return null;
     return runs.filter((run) => {
@@ -332,7 +339,8 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
               {m.lib_matching({ query: params.get('q') ?? '' })}
             </p>
           ) : view === 'active' ? (
-            visible && (
+            visible &&
+            !noDocuments && (
               <p className={PAGE_LEDE}>
                 {m.lib_lede_count({ count: visible.length })}
               </p>
@@ -355,21 +363,25 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
         {/* Tailoring is reached from the sidebar's own row, so this screen
             does not repeat it as a second control for one destination. */}
         <div className={PAGE_TOOLS}>
-          <ToggleGroup
-            variant="segmented"
-            aria-label={m.lib_filter_label()}
-            value={[origin]}
-            onValueChange={(next) => {
-              if (next[0]) setFilter(next[0] as Origin);
-            }}
-          >
-            {origins().map((option) => (
-              <ToggleGroupItem key={option.value} value={option.value}>
-                {option.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <LayoutToggle layout={layout} onChange={chooseLayout} />
+          {!noDocuments && (
+            <>
+              <ToggleGroup
+                variant="segmented"
+                aria-label={m.lib_filter_label()}
+                value={[origin]}
+                onValueChange={(next) => {
+                  if (next[0]) setFilter(next[0] as Origin);
+                }}
+              >
+                {origins().map((option) => (
+                  <ToggleGroupItem key={option.value} value={option.value}>
+                    {option.label}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <LayoutToggle layout={layout} onChange={chooseLayout} />
+            </>
+          )}
           <LibraryViewsMenu view={view} onView={setView} />
         </div>
       </header>
@@ -382,11 +394,11 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
         <LoadingState label={m.lib_loading()} />
       ) : visible.length === 0 ? (
         view === 'archived' && !query && origin === 'all' ? (
-          <EmptyState title={m.lib_empty_archived_title()}>
+          <EmptyState icon={IconArchive} title={m.lib_empty_archived_title()}>
             {m.lib_empty_archived()}
           </EmptyState>
         ) : runs?.length ? (
-          <EmptyState mood="thinking" title={m.lib_empty_match_title()}>
+          <EmptyState icon={IconSearch} title={m.lib_empty_match_title()}>
             {m.lib_empty_match()}
           </EmptyState>
         ) : (
@@ -397,8 +409,14 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
            * studying how the pipeline works.
            */
           <EmptyState
-            mood="greeting"
+            icon={IconFileText}
             title={m.lib_empty_first_title()}
+            tailors
+            steps={[
+              m.lib_empty_first_step_1(),
+              m.lib_empty_first_step_2(),
+              m.lib_empty_first_step_3(),
+            ]}
             action={
               <Link to="/resumes/new" className={buttonVariants()}>
                 {m.lib_empty_first_cta()}

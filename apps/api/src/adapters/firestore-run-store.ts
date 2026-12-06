@@ -102,9 +102,12 @@ async function summariesOf(
       }),
     );
   }
-  return docs.map(
-    (d) => backfilled.get(d.id) ?? (d.get('summary') as RunSummary),
-  );
+  /* `updated_at` beside the stored summary, never in it: every autosave moves
+     it, and the stored summary is rewritten only when a listing would change. */
+  return docs.map((d) => ({
+    ...(backfilled.get(d.id) ?? (d.get('summary') as RunSummary)),
+    updated_at: d.get('updated_at') as string | undefined,
+  }));
 }
 
 /**
@@ -178,7 +181,7 @@ export function createFirestoreRunStore(): RunStore {
     async listByOwner(owner_id) {
       const snap = await collection()
         .where('owner_id', '==', owner_id)
-        .select('summary')
+        .select('summary', 'updated_at')
         .get();
       return (await summariesOf(snap.docs)).sort(byNewest);
     },
@@ -188,7 +191,7 @@ export function createFirestoreRunStore(): RunStore {
         .where('owner_id', '==', owner_id)
         .orderBy('created_at', 'desc')
         .orderBy(FieldPath.documentId(), 'desc')
-        .select('summary');
+        .select('summary', 'updated_at');
       const after = cursor ? decodeCursor(cursor) : null;
       if (after) query = query.startAfter(after.created_at, after.run_id);
       // One more than asked, to know whether there is a next page.

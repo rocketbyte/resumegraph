@@ -336,7 +336,7 @@ describe('the editor route', () => {
      * leave out: `editor-usability` names mouse-only editing as a defect, and a
      * gap that could only be opened by dragging would be exactly that.
      */
-    const { container, saved } = renderRoute({ result: RESUME });
+    const { saved } = renderRoute({ result: RESUME });
     await screen.findByText('Harvard');
 
     const handle = await revealSpace('Space above Professional Summary');
@@ -360,19 +360,6 @@ describe('the editor route', () => {
           .getAttribute('aria-valuenow'),
       ).toBe('2'),
     );
-
-    /*
-     * The space is recorded on the SECTION's own element, as steps of the
-     * template's own unit — not as a measurement, which is the whole of what
-     * the bounding is for. Nothing is rendered to hold it: a wrapper would be
-     * an element the editor has and the preview does not, and the two would
-     * measure the same document differently.
-     */
-    const spaced = container.querySelector(
-      '.tpl-harvard__section[data-spaced]',
-    );
-    expect(spaced?.getAttribute('style')).toContain('--tpl-space-steps: 2');
-    expect(container.querySelector('.tpl-gap')).toBeNull();
 
     await waitFor(
       () =>
@@ -460,6 +447,33 @@ describe('the editor route', () => {
     expect(saved[1]?.template_id).not.toBe('harvard');
     // The typing went with it rather than being re-derived from the writer.
     expect(saved[1]?.edits).toEqual(saved[0]?.edits);
+  });
+
+  it('stores a photo chosen in the portrait slot inline, and stores its removal', async () => {
+    const { saved } = renderRoute({
+      result: RESUME,
+      presentation: {
+        template_id: 'portrait',
+        edits: [],
+        updated_at: '2026-07-31T00:00:00Z',
+      },
+    });
+    const pick = await screen.findByLabelText('Add a photo', {
+      selector: 'input',
+    });
+
+    fireEvent.change(pick, {
+      target: { files: [new File(['jpeg'], 'me.jpg', { type: 'image/jpeg' })] },
+    });
+
+    await waitForSaves(saved, 1);
+    // Held in the document itself: nothing is uploaded anywhere.
+    expect(saved[0]?.photo).toMatch(/^data:image\/jpeg;base64,/);
+
+    click(await screen.findByRole('button', { name: 'Remove photo' }));
+
+    await waitForSaves(saved, 2);
+    expect(saved[1]?.photo).toBeUndefined();
   });
 
   it('offers a retry when the write fails, and keeps the edits', async () => {

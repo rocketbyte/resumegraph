@@ -1,5 +1,5 @@
 import {
-  toRunSummary,
+  listedSummary,
   type CreateRunInput,
   type RunRecord,
   type RunStore,
@@ -66,7 +66,7 @@ export function createInMemoryRunStore(): RunStore {
     async listByOwner(owner_id) {
       return [...store.values()]
         .filter((r) => r.owner_id === owner_id)
-        .map(toRunSummary)
+        .map(listedSummary)
         .sort(byNewest);
     },
 

@@ -265,10 +265,10 @@
       data-do-not-track="true"
     ></script>
 
-    <title>Currículums adaptados a cada oferta — Resume Graph</title>
+    <title>Creador de currículum con IA gratis — Resume Graph</title>
     <meta
       name="description"
-      content="Lee la oferta como un equipo de contratación, te hace unas preguntas cortas y escribe un currículum adaptado al puesto. Uno gratis para probar, sin tarjeta."
+      content="Creador de currículum con IA: adapta tu currículum a cada oferta y organiza postulaciones, entrevistas y recordatorios. Empieza gratis, sin crear cuenta."
     />
     <!--HREFLANG-->
     <meta name="theme-color" content="#0c6ade" />
@@ -278,25 +278,25 @@
     <meta property="og:site_name" content="Resume Graph" />
     <meta
       property="og:title"
-      content="Un currículum adaptado a cada oferta, escrito para conseguir la entrevista."
+      content="Creador de currículum con IA gratis — Resume Graph"
     />
     <meta
       property="og:description"
-      content="Lee la oferta, te hace unas preguntas cortas sobre tu trabajo y escribe un currículum adaptado al puesto. Listo para ATS en unos diez minutos."
+      content="Creador de currículum con IA: adapta tu currículum a cada oferta y organiza postulaciones, entrevistas y recordatorios. Empieza gratis, sin crear cuenta."
     />
     <meta
       name="twitter:title"
-      content="Un currículum adaptado a cada oferta, escrito para conseguir la entrevista."
+      content="Creador de currículum con IA gratis — Resume Graph"
     />
     <meta
       name="twitter:description"
-      content="Lee la oferta, te hace unas preguntas cortas y escribe un currículum adaptado. Listo para ATS en unos diez minutos."
+      content="Creador de currículum con IA: adapta tu currículum a cada oferta y organiza postulaciones, entrevistas y recordatorios. Empieza gratis, sin crear cuenta."
     />
 
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Plus Jakarta Sans is served from this origin — see `src/fonts.css`. Only its
+      Nunito is served from this origin — see `src/fonts.css`. Only its
       latin file is preloaded: one variable file carries every weight above the fold.
       Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
@@ -305,7 +305,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/plus-jakarta-sans-latin.woff2"
+      href="/fonts/nunito-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -380,18 +380,11 @@
               />
             </svg>
           </span>
-          <span class="brand__name">Resume Graph</span>
+          <span class="brand__name">Resume <em>Graph</em></span>
         </a>
-        <nav class="masthead__nav" aria-label="Principal">
-          <a href="/es#problema">Por qué adaptar</a>
-          <a href="/es#como">Cómo funciona</a>
-          <a href="/es#seguimiento">Seguimiento</a>
-          <a href="/es#precios">Precios</a>
-          <a href="/es/blog">Blog</a>
-          <a href="/es/afiliados">Afiliados</a>
-        </nav>
+        <!--NAV-->
         <!--LANG_TOGGLE-->
-        <a class="btn btn--primary btn--sm" href="%APP_URL%?from=nav"
+        <a class="btn btn--primary btn--sm btn--loud" href="%APP_URL%/?from=nav"
           >Empezar gratis</a
         >
       </div>
@@ -399,37 +392,42 @@
 
     <main id="main">
       <section class="hero-band">
-        <div class="hero">
+        <div class="hero hero--product">
+          <!--AREAS-->
           <div class="hero__copy">
-            <p class="hero__eyebrow">
-              Deja de enviar el mismo currículum a todas las ofertas
-            </p>
             <h1>
-              Un currículum adaptado a cada oferta.
-              <em>Escrito para conseguir la entrevista.</em>
+              Crea tu currículum.
+              <em>Consigue trabajo más rápido.</em>
             </h1>
-            <span class="hero__rule" aria-hidden="true"></span>
             <p class="lede">
-              Pega la oferta. Responde unas preguntas rápidas sobre tu trabajo.
-              Recibe un currículum que muestra justo lo que busca el reclutador,
-              con tus propias palabras.
+              Un currículum hecho para cada oferta, escrito solo con tu
+              experiencia real. Y cada postulación, entrevista y recordatorio en
+              un solo lugar.
             </p>
+            <ol class="hero__steps">
+              <li><span class="hero__step-num">1</span>Pega una oferta</li>
+              <li>
+                <span class="hero__step-num">2</span>Responde unas preguntas
+              </li>
+              <li>
+                <span class="hero__step-num">3</span>Descarga tu currículum
+              </li>
+            </ol>
             <div class="actions">
               <a
-                class="btn btn--primary btn--lg"
-                href="%APP_URL%/try/tailor?from=hero"
-                >Adaptar mi currículum gratis</a
-              >
-              <a class="hero__more" href="%APP_URL%/try?from=hero-create"
-                >Crear mi currículum <span aria-hidden="true">→</span></a
-              >
+                class="btn btn--primary btn--lg btn--loud btn--ai"
+                href="%APP_URL%/try/start?from=hero"
+                >Crear un currículum con IA. ¡Es gratis!
+                <svg class="btn__arrow" viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M4 10h11M11 5.5 15.5 10 11 14.5" /></svg
+              ></a>
+              <!--HERO_PROOF-->
             </div>
             <ul class="hero__facts">
               <!--HERO_TRUST-->
             </ul>
           </div>
-
-          <div class="hero__figure"><!--HERO_DEMO--></div>
+          <!--HERO_SHOT-->
         </div>
       </section>
 
@@ -453,59 +451,17 @@
           <div class="beats">
             <!--PROBLEM-->
           </div>
-          <figure class="formula">
-            <figcaption>Guarda esta fórmula para cada logro</figcaption>
-            <p class="formula__line formula__line--weak">
-              <span>Débil</span> Encargado de atender consultas de clientes.
-            </p>
-            <p class="formula__line formula__line--strong">
-              <span>Fuerte</span> Resolví más de 40 consultas de clientes al día
-              y mantuve la satisfacción en 95%.
-            </p>
-            <p class="formula__rule">Acción + tarea + número + resultado</p>
-            <p class="formula__note">
-              Usa tus cifras reales: Resume Graph te las pide y nunca inventa
-              una.
-              <a href="/es/blog/logros-cuantificados-en-el-curriculum"
-                >Lee la guía completa →</a
-              >
-            </p>
-          </figure>
-          <p class="bridge">
-            Adaptarlo a mano lleva tiempo, en cada oferta.
-            <a href="/es#como">Así se hace en unos diez minutos →</a>
-          </p>
         </section>
 
-        <section
-          class="section section--panel section--tint section--center"
-          id="como"
-        >
-          <header class="section__head">
-            <p class="section__eyebrow">Cómo funciona</p>
-            <h2>De la oferta a un currículum adaptado en unos diez minutos.</h2>
-          </header>
-          <div class="shows">
-            <!--SHOWCASE-->
-          </div>
+        <section class="story" id="como" aria-labelledby="story-title">
+          <!--STORY-->
         </section>
 
-        <!-- ================================================== fit ==========
-             Who it helps, and how much: the further the resume is from the
-             posting, the more it changes. A mechanism, not an outcome — no
-             figure is quoted; see FIT in content.ts. -->
-        <section
-          class="section section--panel section--mist section--center"
-          id="encaje"
-        >
-          <header class="section__head">
-            <p class="section__eyebrow">Desde donde empieces</p>
-            <h2>¿Cambias de puesto o de sector? Ahí es donde más te ayuda.</h2>
-          </header>
-          <!--FIT-->
+        <section class="section section--center" id="plantillas">
+          <!--TEMPLATE_GALLERY-->
         </section>
 
-        <section class="section section--center" id="prueba">
+        <section class="section section--center section--bold" id="prueba">
           <header class="section__head">
             <p class="section__eyebrow">Sin sorpresas</p>
             <h2>Tu experiencia, contada como se merece.</h2>
@@ -521,82 +477,13 @@
           <!--COMPARISON-->
         </section>
 
-        <section
-          class="section section--panel section--peri section--feature"
-          id="perfil"
-        >
-          <header class="section__head">
-            <p class="section__eyebrow">Tu perfil profesional</p>
-            <h2>Cuenta tu historia una vez. Úsala en cada oferta.</h2>
-            <p class="lede">
-              Cada currículum que haces suma a tu perfil profesional. Tu
-              siguiente postulación parte de todo lo que has hecho, no de una
-              hoja en blanco.
-            </p>
-          </header>
-          <div class="profile">
-            <!--CAREER_PROFILE-->
-          </div>
-        </section>
-
-        <section class="section section--center" id="plantillas">
-          <!--TEMPLATE_GALLERY-->
-        </section>
-
-        <section
-          class="section section--panel section--sea section--aside"
-          id="incluido"
-        >
-          <header class="section__head">
-            <p class="section__eyebrow">También incluido</p>
-            <h2>Carta, traducción y PDF, a un clic de tu currículum.</h2>
-            <p class="lede">
-              Con tu currículum listo, el resto de la postulación está a unos
-              pocos clics.
-            </p>
-          </header>
-          <ul class="inc-list">
-            <!--INCLUDED-->
-          </ul>
-        </section>
-
-        <!-- ============================================== tracker ==========
-             Después de postular: en qué va, cuándo es la próxima entrevista y
-             a qué dar seguimiento. Está en todos los planes y no consume cupo,
-             por eso la banda dice "gratis" sin un número. -->
-        <section
-          class="section section--panel section--tint section--feature"
-          id="seguimiento"
-        >
-          <header class="section__head">
-            <p class="section__eyebrow">Seguimiento de postulaciones</p>
-            <h2>Todas tus postulaciones, en un solo lugar. Gratis.</h2>
-            <p class="lede">
-              Cada postulación que envías, cada entrevista y cada seguimiento,
-              en un mismo tablero. El currículum y la carta que enviaste quedan
-              vinculados a cada una.
-            </p>
-          </header>
-          <div class="profile tracker">
-            <!--TRACKER-->
-          </div>
-          <p class="bridge">
-            <a href="/es/seguimiento-de-postulaciones"
-              >Mira todo lo que hace el seguimiento →</a
-            >
-          </p>
-        </section>
-
-        <section class="section section--center" id="precios">
+        <section class="section section--center section--wash" id="precios">
           <header class="section__head">
             <p class="section__eyebrow">Precios</p>
             <h2>
               Empieza gratis. Mejora tu plan cuando tu búsqueda se acelere.
             </h2>
-            <p class="lede">
-              Todas las plantillas, la edición ilimitada y tu perfil profesional
-              están incluidos en todos los planes, también en el gratuito.
-            </p>
+            <p class="lede"><!--PRICING_LEDE--></p>
           </header>
           <!--PRICING-->
           <p class="fineprint">Precios en USD.</p>
@@ -624,17 +511,18 @@
 
         <section class="closing">
           <div class="closing__inner">
-            <h2>Deja de enviar el mismo currículum a todas las ofertas.</h2>
+            <h2>Tu próxima postulación empieza aquí.</h2>
             <p class="lede">
-              Tu próxima postulación merece un currículum escrito para ella.
+              Crea hoy un currículum para el trabajo que quieres y ten toda tu
+              búsqueda en un lugar tranquilo.
             </p>
             <a
-              class="btn btn--primary btn--lg"
-              href="%APP_URL%/try/tailor?from=closing"
-              >Adaptar mi currículum gratis</a
+              class="btn btn--primary btn--lg btn--loud btn--ai"
+              href="%APP_URL%/try/start?from=closing"
+              >Crear un currículum con IA. ¡Es gratis!</a
             >
             <p class="closing__meta">
-              Plan gratuito · sin tarjeta · nada que cancelar
+              Sin cuenta · sin tarjeta · nada que cancelar
             </p>
           </div>
         </section>
@@ -707,7 +595,7 @@
                 />
               </svg>
             </span>
-            <span class="brand__name">Resume Graph</span>
+            <span class="brand__name">Resume <em>Graph</em></span>
           </a>
           <p>Currículums adaptados para cada solicitud que envíes.</p>
           <!--SOCIAL-->

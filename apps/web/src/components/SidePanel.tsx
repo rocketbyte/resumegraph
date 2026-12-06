@@ -55,6 +55,8 @@ export function SidePanelColumn({
         side === 'right'
           ? 'right-(--side-panel-gutter)'
           : 'left-(--side-panel-gutter)',
+        /* The guest pages' header is above the page, not over it. */
+        'in-data-guest:top-19',
         /* Narrow viewports stack: a pinned column would cover the document. */
         'max-[60rem]:static max-[60rem]:w-auto max-[60rem]:overflow-visible',
         className,
@@ -189,6 +191,8 @@ export function SidePanel({
       data-slot="side-panel"
       className={cn(
         'fixed top-[50%] [transform:translateY(-50%)] z-25 w-(--side-panel-w) max-h-[calc(100vh_-_40px_-_var(--side-panel-reserve,_0px))] flex flex-col gap-[18px] [background:var(--panel-glass-bg,_var(--color-surface))] [backdrop-filter:var(--panel-blur)] rounded-(--radius-2xl) shadow-[0_2px_6px_oklch(0.4_0.03_60_/_0.06),_0_22px_50px_-22px_oklch(0.4_0.03_60_/_0.45),_var(--ring-inset)] overflow-hidden p-[16px] focus-visible:outline-2 focus-visible:outline-(--color-accent) focus-visible:outline-offset-[2px] max-[60rem]:static max-[60rem]:[transform:none] max-[60rem]:w-auto max-[60rem]:max-h-none max-[60rem]:overflow-visible',
+        /* Centred in the window below the guest pages' header. */
+        'min-[60.0625rem]:in-data-guest:top-[calc(50%+2.375rem)] min-[60.0625rem]:in-data-guest:max-h-[calc(100vh-4.75rem-40px-var(--side-panel-reserve,0px))]',
         side === 'right'
           ? 'right-(--side-panel-gutter)'
           : 'left-(--side-panel-gutter)',

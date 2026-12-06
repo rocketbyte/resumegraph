@@ -14,42 +14,17 @@ import {
   ModelBusyError,
 } from '@resumegraph/core';
 import type { CoverLetterInput, WriterAnswer } from '@resumegraph/agents';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import {
   applicationsHolding,
   linkDocumentTo,
   unlinkDocumentEverywhere,
 } from './application-links.js';
 import { exportSubjectPrefix } from '../export/cache.js';
-
-/** In dev, include the error message in the response to aid debugging. */
-function devDetail(err: unknown): string | undefined {
-  const dev =
-    process.env['CVGS_STORE'] === 'memory' ||
-    process.env['CVGS_AUTH'] === 'dev';
-  return dev ? (err instanceof Error ? err.message : String(err)) : undefined;
-}
-
-/** Token usage of one node, logged the way every billable route logs it. */
-function logUsage(
-  source: string,
-  node: string,
-  usage: {
-    inputTokens: number;
-    outputTokens: number;
-    cacheReadTokens?: number;
-    cacheWriteTokens?: number;
-  },
-) {
-  console.info('[usage]', {
-    run_id: source,
-    node,
-    input_tokens: usage.inputTokens,
-    output_tokens: usage.outputTokens,
-    cache_read_tokens: usage.cacheReadTokens ?? 0,
-    cache_write_tokens: usage.cacheWriteTokens ?? 0,
-  });
-}
+import { invalidRequest, readBody, notFound } from './http.js';
+import { releaseReservation } from '../metering/release.js';
+import { logUsage } from '../usage-log.js';
+import { devDetail } from '../runtime.js';
 
 /**
  * Cover-letter routes. Generation is a billable LLM endpoint, so it is metered
@@ -58,7 +33,7 @@ function logUsage(
  * source run's resume + confirmed answers, or — for a letter from a posting —
  * in the career profile; the writer never invents.
  */
-export function coverLetterRoutes(deps: RunsDeps): Hono {
+export function coverLetterRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
 
   async function linkLetterWithItsRun(
@@ -67,9 +42,11 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     letter_id: string,
   ) {
     const holding = await applicationsHolding(deps, owner, 'resume', run_id);
-    for (const app of holding) {
-      await linkDocumentTo(deps, owner, app.id, 'cover_letter', letter_id);
-    }
+    await Promise.all(
+      holding.map((app) =>
+        linkDocumentTo(deps, owner, app.id, 'cover_letter', letter_id),
+      ),
+    );
   }
 
   /*
@@ -97,13 +74,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
           ...(subjectId && { subjectId }),
           retry: 'resend',
         });
-        await deps.meter.release(reservation).catch(
-          (error: unknown) =>
-            void deps.reportFailure(error, {
-              process: 'meter.release',
-              ownerId: owner,
-            }),
-        );
+        await releaseReservation(deps, reservation, { ownerId: owner });
         await stream.writeSSE({
           event: 'error',
           data:
@@ -121,7 +92,11 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
             await stream.writeSSE({ event: 'delta', data: ev.text });
           } else {
             letter = ev.letter;
-            logUsage(run_id ?? 'posting', 'cover_letter_writer', ev.usage);
+            logUsage(
+              { run_id: run_id ?? 'posting' },
+              'cover_letter_writer',
+              ev.usage,
+            );
           }
         }
 
@@ -158,25 +133,16 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     });
   }
 
-  /* An empty body is no notes: clients that never sent one still work. */
-  const bodyOf = (c: Context) =>
-    c.req.json().catch(() => ({}) as Record<string, never>);
-
   // POST /runs/:id/cover-letter — from a tailored resume, with optional notes.
   r.post('/runs/:id/cover-letter', async (c) => {
     const owner = await deps.owner(c);
     const run = await deps.runStore.get(c.req.param('id'), owner);
     // Grounds in a completed interview: need the job spec and confirmed answers.
     if (!run || !run.job_spec || !run.answers) {
-      return c.json({ error: 'not_found' }, 404);
+      return notFound(c);
     }
-    const parsed = GenerateLetterRequestSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, GenerateLetterRequestSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
     // Metering gate: reserve BEFORE any LLM call; refuse when over the plan cap.
     const reservation = await deps.meter.reserve(owner);
@@ -210,16 +176,12 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
    */
   r.post('/cover-letters', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = LetterFromPostingRequestSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, LetterFromPostingRequestSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
 
-    // The evidence. Refused before anything is reserved or read.
-    const profile = await deps.careerProfileStore.get(owner).catch(() => null);
+    /* The evidence. Refused before anything is reserved. A read that fails is
+       a failure (reported by `onError`), never "you have no profile". */
+    const profile = await deps.careerProfileStore.get(owner);
     if (!profile || !careerProfileHasContent(profile)) {
       return c.json({ error: 'no_career_profile' }, 409);
     }
@@ -231,7 +193,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
       const { job_spec, usage } = await deps.pipeline.readPosting(
         parsed.data.job_text,
       );
-      for (const u of usage) logUsage('posting', u.node, u);
+      for (const u of usage) logUsage({ run_id: 'posting' }, u.node, u);
       return {
         input: {
           resume_text: resumeObjectToText(profile.resume),
@@ -258,7 +220,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
       owner,
       c.req.param('id'),
     );
-    if (!view) return c.json({ error: 'not_found' }, 404);
+    if (!view) return notFound(c);
     return c.json(view);
   });
 
@@ -270,35 +232,23 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
    */
   r.patch('/cover-letters/:id', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = CoverLetterEditSchema.safeParse(await bodyOf(c));
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, CoverLetterEditSchema, {});
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const view = await deps.coverLetterStore.update(
       owner,
       c.req.param('id'),
       parsed.data,
     );
     /* Same answer for missing and foreign, so nothing is disclosed. */
-    if (!view) return c.json({ error: 'not_found' }, 404);
+    if (!view) return notFound(c);
     return c.json(view);
   });
 
   // PUT /cover-letters/:id/archive — archive or restore; nothing else changes.
   r.put('/cover-letters/:id/archive', async (c) => {
     const owner = await deps.owner(c);
-    const parsed = ArchiveRequestSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success) {
-      return c.json(
-        { error: 'invalid_request', issues: parsed.error.issues },
-        400,
-      );
-    }
+    const parsed = await readBody(c, ArchiveRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
     const summary = await deps.coverLetterStore.setArchived(
       owner,
       c.req.param('id'),
@@ -306,7 +256,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
       new Date().toISOString(),
     );
     /* Same answer for missing and foreign, so nothing is disclosed. */
-    if (!summary) return c.json({ error: 'not_found' }, 404);
+    if (!summary) return notFound(c);
     return c.json({ archived_at: summary.archived_at ?? null });
   });
 
@@ -315,7 +265,7 @@ export function coverLetterRoutes(deps: RunsDeps): Hono {
     const owner = await deps.owner(c);
     const id = c.req.param('id');
     const removed = await deps.coverLetterStore.remove(owner, id);
-    if (!removed) return c.json({ error: 'not_found' }, 404);
+    if (!removed) return notFound(c);
     await deps.fileStore.deletePrefix(exportSubjectPrefix(owner, id));
     await unlinkDocumentEverywhere(deps, owner, 'cover_letter', id).catch(
       (error: unknown) =>

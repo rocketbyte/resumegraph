@@ -15,10 +15,10 @@ export function planCard(featured = false): string {
 export const INCLUDE_ITEM =
   'grid grid-cols-[1.1rem_1fr] items-start gap-(--space-2) leading-[1.55]';
 
-/* Neutral ticks; the accent is spent on the featured card alone. */
+/* Green ticks say "included"; the accent is spent on the featured card alone. */
 export function includeIcon(featured = false): string {
   return cn(
-    'mt-[0.05em] box-content size-[0.65rem] rounded-(--radius-full) bg-(--color-surface-3) p-[0.225rem] text-(--color-text-muted)',
+    'mt-[0.05em] box-content size-[0.65rem] rounded-(--radius-full) bg-(--color-success-weak) p-[0.225rem] text-(--color-success-ink)',
     featured && 'bg-(--color-accent-weak) text-(--color-accent)',
   );
 }

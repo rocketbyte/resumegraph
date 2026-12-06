@@ -293,7 +293,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!--
-      Plus Jakarta Sans is served from this origin — see `src/fonts.css`. Only its
+      Nunito is served from this origin — see `src/fonts.css`. Only its
       latin file is preloaded: one variable file carries every weight above the fold.
       Preloading latin-ext as well would put the Spanish accents on the critical path to compete
       with the text nobody has scrolled to yet.
@@ -302,7 +302,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href="/fonts/plus-jakarta-sans-latin.woff2"
+      href="/fonts/nunito-latin.woff2"
       crossorigin
     />
     <link rel="stylesheet" href="/src/site.css" />
@@ -376,18 +376,11 @@
               />
             </svg>
           </span>
-          <span class="brand__name">Resume Graph</span>
+          <span class="brand__name">Resume <em>Graph</em></span>
         </a>
-        <nav class="masthead__nav" aria-label="Principal">
-          <a href="/es#problema">Por qué adaptar</a>
-          <a href="/es#como">Cómo funciona</a>
-          <a href="/es#seguimiento">Seguimiento</a>
-          <a href="/es#precios">Precios</a>
-          <a href="/es/blog">Blog</a>
-          <a href="/es/afiliados">Afiliados</a>
-        </nav>
+        <!--NAV-->
         <!--LANG_TOGGLE-->
-        <a class="btn btn--primary btn--sm" href="%APP_URL%?from=nav"
+        <a class="btn btn--primary btn--sm" href="%APP_URL%/try?from=nav"
           >Empezar gratis</a
         >
       </div>
@@ -398,7 +391,7 @@
         <header class="legal__head">
           <h1>Política de Privacidad</h1>
           <p class="legal__updated">
-            Última actualización: 23 de octubre de 2026
+            Última actualización: 27 de octubre de 2026
           </p>
         </header>
 
@@ -542,6 +535,15 @@
             de tu cuenta. PayPal trata tus datos de pago según su propia
             declaración de privacidad.
           </li>
+          <li>
+            <strong>Synapset (Rocketbyte)</strong>, que redacta y corrige las
+            evaluaciones de habilidades, si haces una. Recibe el nombre de la
+            habilidad evaluada y, al corregir, las opciones que elegiste. Nunca
+            tu currículum, tu nombre ni tu cuenta. Las preguntas se guardan por
+            habilidad durante 30 días y las comparten todas las cuentas; tus
+            respuestas no se guardan. Tus puntuaciones se quedan con nosotros y
+            solo aparecen en un currículum compartido si las activas.
+          </li>
         </ul>
 
         <h2>Dónde se tratan</h2>
@@ -662,24 +664,6 @@
           consentir.
         </p>
 
-        <h2>La extensión del navegador</h2>
-        <p>
-          La extensión opcional de Resume Graph para Chrome guarda una oferta de
-          empleo en tu seguimiento. Lee una página
-          <strong>solo cuando haces clic en ella</strong>, y solo la pestaña en
-          la que hiciste clic: la oferta que hay allí (el puesto, la empresa, la
-          ubicación, el enlace y la descripción). No nos envía nada hasta que
-          pulsas Guardar, y entonces solo los campos que viste en el formulario,
-          para crear la postulación en tu cuenta. Es el mismo registro, que se
-          guarda y se elimina igual, que una postulación que escribes en la app.
-        </p>
-        <p>
-          La extensión no lee tu historial de navegación ni otras pestañas, no
-          usa analítica y no carga código de ningún otro sitio. Lo único que
-          guarda en tu dispositivo es su sesión, que se elimina al cerrar sesión
-          en la extensión o al quitarla.
-        </p>
-
         <h2>Menores</h2>
         <p>
           El producto es para personas que buscan trabajo y no está dirigido a
@@ -766,7 +750,7 @@
                 />
               </svg>
             </span>
-            <span class="brand__name">Resume Graph</span>
+            <span class="brand__name">Resume <em>Graph</em></span>
           </a>
           <p>Currículums adaptados para cada solicitud que envíes.</p>
           <!--SOCIAL-->

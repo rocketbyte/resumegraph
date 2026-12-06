@@ -1,4 +1,5 @@
 import type { BillingTerm, PlanId, SubscriptionStatus } from '../plans.js';
+import type { DiscountTier } from '../referral.js';
 
 /**
  * The payment provider, as the domain sees it.
@@ -37,6 +38,14 @@ export interface CheckoutRequest {
   /** Where the provider returns the buyer after approval, and after they cancel. */
   return_url: string;
   cancel_url: string;
+  /**
+   * The buyer is a referred account owed the referral discount on this, its
+   * first payment after entering a code (#160), at this tier. A tier, never a
+   * percentage or an amount: the adapter takes the figure from `REFERRAL` and
+   * the catalog, so there is no number here for anyone to choose. Set only by
+   * the server, only when `offersReferralDiscount(item, tier)` holds.
+   */
+  referral_discount?: DiscountTier;
 }
 
 /**
@@ -181,6 +190,13 @@ export type PaymentEvent =
 
 export interface PaymentPort {
   /**
+   * Whether a checkout of `item` can be charged at the referral discount (#160).
+   * False where the provider has no discounted plan configured for it — then
+   * the item is sold at its normal price and no surface promises otherwise.
+   */
+  offersReferralDiscount(item: CheckoutItem, tier: DiscountTier): boolean;
+
+  /**
    * Start a checkout. Implementations MUST verify that the provider will charge
    * the catalog's price and refuse otherwise — a page advertising one amount
    * while the provider charges another is the failure this guard exists for.
@@ -217,11 +233,23 @@ export interface PaymentPort {
 
   /**
    * The subscription's current state at the provider, for reconciling a record
-   * whose notifications were missed. Null when the provider no longer knows it.
+   * whose notifications were missed: its state first, then every completed
+   * payment on it, so a missed renewal is recorded as a purchase too. Applying
+   * them is idempotent — a payment already recorded changes nothing. Null when
+   * the provider does not know it — a record made against another provider
+   * environment, or one it has purged — which the caller reports.
    */
   syncSubscription(
     providerSubscriptionId: string,
-  ): Promise<PaymentEvent | null>;
+  ): Promise<PaymentEvent[] | null>;
+
+  /**
+   * What is wrong with the provider's notification setup, as short codes
+   * (`not_registered`, `missing:<event type>`); empty when every notification
+   * the product acts on is subscribed. Checked by the reconcile sweep, so a
+   * webhook that stops listening is reported rather than discovered.
+   */
+  notificationGaps(): Promise<string[]>;
 
   /**
    * Request cancellation, and yield the same event the provider's cancellation
@@ -230,6 +258,8 @@ export interface PaymentPort {
    */
   cancelSubscription(
     providerSubscriptionId: string,
+    /** Why — recorded at the provider. A refund ends billing as a cancellation does. */
+    reason?: 'owner' | 'refunded',
   ): Promise<PaymentEvent | null>;
 
   /**
@@ -241,8 +271,13 @@ export interface PaymentPort {
    *
    * Returns null for a **verified** notification the product does not act on — a
    * provider fires dozens of event types, and treating the unrecognized ones as
-   * errors would turn the provider's own noise into a retry storm. Implementations
-   * MUST throw only when verification itself fails.
+   * errors would turn the provider's own noise into a retry storm.
+   *
+   * Throws `WebhookVerificationError` when verification fails, and
+   * `UnmappedPaymentNotificationError` for a verified notification of a type
+   * the product DOES act on that cannot be applied — no account on it, or a
+   * provider plan the configuration does not know. Dropping those silently is
+   * how somebody pays and never gets the plan.
    */
   readWebhook(
     raw: string,

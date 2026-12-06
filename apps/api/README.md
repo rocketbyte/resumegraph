@@ -87,18 +87,31 @@ What stands between the internet and a bill (`api-protection`, #94):
 
 Default limits, per account per hour, each overridable per environment:
 
-| Work                                                                    | Default | Variable                          |
-| ----------------------------------------------------------------------- | ------: | --------------------------------- |
-| Upload and text extraction                                              |      30 | `CVGS_LIMIT_EXTRACT_PER_HOUR`     |
-| Career profile source addition                                          |      20 | `CVGS_LIMIT_SOURCE_ADD_PER_HOUR`  |
-| PDF export                                                              |     120 | `CVGS_LIMIT_EXPORT_PER_HOUR`      |
-| Rewrite (`POST /runs/:id/answers`, `POST /runs/:id/retry` of a rewrite) |      20 | `CVGS_LIMIT_REWRITE_PER_HOUR`     |
-| Personal data export (`GET /me/export`)                                 |       5 | `CVGS_LIMIT_DATA_EXPORT_PER_HOUR` |
+| Work                                                                    | Default | Variable                                 |
+| ----------------------------------------------------------------------- | ------: | ---------------------------------------- |
+| Upload and text extraction                                              |      30 | `CVGS_LIMIT_EXTRACT_PER_HOUR`            |
+| Career profile source addition                                          |      20 | `CVGS_LIMIT_SOURCE_ADD_PER_HOUR`         |
+| PDF export                                                              |     120 | `CVGS_LIMIT_EXPORT_PER_HOUR`             |
+| Rewrite (`POST /runs/:id/answers`, `POST /runs/:id/retry` of a rewrite) |      20 | `CVGS_LIMIT_REWRITE_PER_HOUR`            |
+| Personal data export (`GET /me/export`)                                 |       5 | `CVGS_LIMIT_DATA_EXPORT_PER_HOUR`        |
+| Assessment questions (`POST /assessments/prepare`, every poll included) |      60 | `CVGS_LIMIT_ASSESSMENT_PREPARE_PER_HOUR` |
+| Assessment grading (`POST /assessments/grade`)                          |      30 | `CVGS_LIMIT_ASSESSMENT_GRADE_PER_HOUR`   |
 
 LLM work that starts a run is gated by the **allowance** (`usage-metering-billing`), not by these
 limits. A rewrite is limited here because the allowance is drawn once, at analysis, and the rewrite
 is the most expensive model call. The limiter **fails open**: if Firestore cannot be reached the
 request is served and the outage is reported — a counter must not become an outage.
+
+**Shared links** (`public-resume-link`, #142) are read by strangers, so they are limited per network
+address instead, keyed by an HMAC of the address with `CVGS_GUEST_ADDRESS_KEY` (never stored raw):
+
+| Public work, per address per hour                     | Default | Override                                 |
+| ----------------------------------------------------- | ------: | ---------------------------------------- |
+| Reading a shared resume (`GET /public/resumes/:link`) |     120 | `CVGS_LIMIT_PUBLIC_READ_PER_IP_PER_HOUR` |
+| Counting a view (`POST /public/resumes/:link/views`)  |      30 | `CVGS_LIMIT_PUBLIC_VIEW_PER_IP_PER_HOUR` |
+
+This limiter **fails closed**, like the guest limit: with no address key, or with Firestore
+unreachable, a shared link answers `429` rather than serving strangers without a bound.
 
 ## Errors and Sentry
 
@@ -137,10 +150,13 @@ cannot be reported without being audited, or the reverse.
 | `intake.extract`        | stored upload             | `resend`                                     |
 | `export.pdf`            | run or letter id          | `resend`                                     |
 | `payment.webhook`       | —                         | `provider` — PayPal redelivers a non-2xx     |
+| `payment.reconcile`     | provider subscription id  | `server` — `paymentReconcileSweep`, 6-hourly |
 | `account.delete`        | — (owner is the account)  | `server` — `accountDeletionSweep`, hourly    |
 | `run.translate`         | run id                    | `resend` — the app offers the language again |
 | `guest.claim`           | — (owner is the account)  | `resend` — the app holds the guest token     |
 | `guest.expire`          | guest uid                 | `server` — `guestExpirySweep`, hourly        |
+| `assessment.prepare`    | topic hash                | `resend` — the page offers Try again         |
+| `assessment.grade`      | topic hash                | `resend` — the take keeps its answers        |
 
 A record holds the account uid, process, step, subject, error class and code, attempt number,
 Sentry event id, and timestamps. **Never the error message** (third-party messages can quote a
@@ -163,6 +179,33 @@ screens) goes through `useRun.resume`, which retries instead of refusing.
 
 To investigate a failure: find the run's records in `process_failures`, then open the Sentry event
 named by `sentry_event_id` for the stack.
+
+## Skills assessments
+
+Questions and grading come from **Synapset** (`adapters/synapset-assessments.ts`, #146), server
+to server: `SYNAPSET_URL` (plain config, `.env.deploy`) and `SYNAPSET_API_KEY` (Secret Manager,
+bound in `main.ts`). The browser never sees the key. Synapset receives the topic name, a fixed
+brief per kind of skill (`ASSESSMENT_BRIEFS`), the language chosen, counts, the cursor and the attempt
+number; when grading, the chosen option numbers. It never receives a resume, a name or an
+account id.
+
+Each topic has a pool of up to 100 questions on Synapset (#148), shared by every account.
+Twenty-one are served per take, and nothing is asked of Synapset until the candidate presses Start, so opening
+a topic costs nothing. Synapset writes a small chunk only when a cursor reaches the end of what
+exists. The candidate picks the language, and each language has its own pool. The account's cursor per
+language lives on its result, and only grading moves it, so a reload keeps the same paper and a retake gets new questions with two to four earlier ones mixed
+in. A spent pool is drawn at random. How long questions live and the ceiling are Synapset's
+configuration, not ours.
+
+A take is metered as `assessment` (#149): Free holds a one-time grant of three, Pro and the retired
+Starter are unlimited, and purchased credits never pay for one. The unit is drawn when grading
+starts and released if grading fails, and an attempt already scored draws nothing when resent, so
+an abandoned paper costs nothing. `prepare` answers `402 quota_exceeded` once the grant is spent.
+
+Questions Synapset has not written yet answer `202` with a job; the page polls `prepare` with that
+`job_id` (6–30 s apart, at most 3 minutes). Unset config answers `503 assessments_unavailable` on
+`/assessments` only. Results (`assessment_results`) hold scores and the cursors, never answers, and are erased
+with the account.
 
 ## Translation
 
@@ -259,6 +302,34 @@ All model calls go through one adapter, `adapters/anthropic-llm.ts` (`LlmPort`).
 Measured with `count_tokens`, the shared system + schema head is most of each request (5.0k of
 ~5.7k tokens on the writer), so a warm cache takes roughly 40% off a run.
 
+## Payment notifications
+
+PayPal notifies `POST /payments/webhook`; every event is applied once, in one Firestore
+transaction with its effects (`payments/state.ts`). The webhook is only one of three ways an event
+arrives: the buyer's return and in-app cancellation apply it at once, and
+`paymentReconcileSweep` (every 6 hours) re-reads every subscription PayPal may still bill, with its
+completed payments, so a lost notification is recorded within one sweep.
+
+- **Subscribe the webhook to every event the API handles** (`PAYPAL_WEBHOOK_EVENTS` in
+  `adapters/paypal/payments.ts`), with the PayPal secrets in the environment:
+
+  ```
+  pnpm nx run api:sync-payment-webhook -- --url <api base url> --dry-run   # then without --dry-run
+  pnpm nx run api:sync-payment-webhook -- --url <api base url> --check     # exit 1 on a gap
+  ```
+
+  A created webhook has a new id: set it as the `PAYPAL_WEBHOOK_ID` secret.
+
+- **The sweep reports a gap** (`payment.reconcile`, step `notification_setup:<n>`) when the
+  registered webhook is missing an event type or `PAYPAL_WEBHOOK_ID` is not registered.
+- **A subscription that cannot be reconciled is reported**, every sweep (`unknown_to_provider`,
+  `owner_mismatch`): a record from another PayPal environment, or another account's.
+- **Alerts** (`tools/setup-monitoring.sh`): a failed scheduled job, a sweep that logged an error,
+  and the payment sweep not finishing for 13 hours, beside the uptime and 5xx alerts.
+- **A notification that cannot be applied is reported, never dropped**
+  (`UnmappedPaymentNotificationError`). An unknown provider plan answers 500 so PayPal redelivers
+  it once configuration is fixed; one with no account reference is acknowledged.
+
 ## Deploying to Firebase
 
 **First deploy only** — store the credentials in Secret Manager and write the non-secret config:
@@ -267,6 +338,7 @@ Measured with `count_tokens`, the shared system + schema head is most of each re
 tools/apply-data-retention.sh <project-id> <bucket>   # bucket lifecycle + Firestore PITR (#28)
 firebase functions:secrets:set ANTHROPIC_API_KEY
 firebase functions:secrets:set STRIPE_SECRET_KEY        # only if billing is enabled
+firebase functions:secrets:set SYNAPSET_API_KEY         # skills assessments (#146)
 cp apps/api/.env.deploy.example apps/api/.env.deploy    # then set CVGS_CORS_ORIGIN
 ```
 

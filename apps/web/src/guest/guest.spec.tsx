@@ -12,6 +12,7 @@ import { AppRoot, type GateAuth } from '../app/AppRoot';
 import type { AccountClient, BlankRunClient, ResumeClient } from '../api';
 import { AccountExistsError } from './session';
 import { LaunchPage, type LaunchIntent } from './LaunchPage';
+import { StartPage } from './StartPage';
 import {
   GuestSignUpDialog,
   type GuestAccountActions,
@@ -100,6 +101,26 @@ function launch(
   );
   return { blankClient, startSession };
 }
+
+describe('choosing how to start, from "Build a resume with AI"', () => {
+  it.each([
+    ['Tailor to a job posting', '/try/tailor?from=hero'],
+    ['Start from a blank resume', '/try?from=hero'],
+  ])('goes on to %s without asking for an account', (choice, to) => {
+    render(
+      <MemoryRouter initialEntries={['/try/start?from=hero']}>
+        <Routes>
+          <Route path="/try/start" element={<StartPage />} />
+          <Route path="/try/tailor" element={<Where />} />
+          <Route path="/try" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(choice) }));
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByTestId('where').textContent).toBe(to);
+  });
+});
 
 describe('launching from the landing page', () => {
   it('shows the launch screen, then opens a new blank resume in the editor', async () => {

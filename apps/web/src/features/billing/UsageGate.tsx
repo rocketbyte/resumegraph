@@ -14,6 +14,7 @@ const SPENT: Record<MeteredOperation, () => string> = {
   run: m.gate_spent_run,
   source_addition: m.gate_spent_import,
   translation: m.gate_spent_translation,
+  assessment: m.gate_grant_spent_assessment,
 };
 
 /* Free's grant: it does not come back next month, so no line says it will. */
@@ -21,6 +22,7 @@ const GRANT_SPENT: Record<MeteredOperation, () => string> = {
   run: m.gate_grant_spent_run,
   source_addition: m.gate_grant_spent_import,
   translation: m.gate_grant_spent_translation,
+  assessment: m.gate_grant_spent_assessment,
 };
 
 /**
@@ -76,7 +78,26 @@ export function UsageGate({
             ? rich(m.gate_grant_more_run, {
                 more: <Link to="/upgrade">{m.gate_get_more()}</Link>,
               })
-            : rich(m.gate_grant_more_import, {
+            : rich(
+                operation === 'assessment'
+                  ? m.gate_grant_more_assessment
+                  : m.gate_grant_more_import,
+                { plans: <Link to="/upgrade">{m.plan_see_plans()}</Link> },
+              )}
+        </span>
+      </Alert>
+    );
+  }
+  /* A cancelled plan: its allowance does not come back, so nothing says it will. */
+  if (availability.reason === 'allowance_ended') {
+    return (
+      <Alert className={GATE}>
+        <span>
+          {operation === 'run'
+            ? rich(m.gate_ended_run, {
+                more: <Link to="/upgrade">{m.gate_get_more()}</Link>,
+              })
+            : rich(m.gate_ended_import, {
                 plans: <Link to="/upgrade">{m.plan_see_plans()}</Link>,
               })}
         </span>

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ActivityEntrySchema, ApplicationViewSchema } from './application.js';
+import { AssessmentResultSchema } from './assessment.js';
 import { CareerProfileSchema } from './career-profile.js';
 import { InterviewRoundViewSchema } from './interview-round.js';
 import { ReminderViewSchema } from './reminder.js';
@@ -10,6 +11,7 @@ import {
   UsageSchema,
 } from './plans.js';
 import { PurchaseViewSchema } from './purchase.js';
+import { SharedResumeSchema } from './sharing.js';
 import { UserProfileSchema } from './user.js';
 import { ResumeObjectSchema } from '@resumekit/schema';
 
@@ -113,6 +115,14 @@ export const PersonalDataExportSchema = z.object({
         updated_at: z.string(),
       }),
     )
+    .default([]),
+  /** Every skill assessed, with its best and latest score (#146). Never answers. */
+  assessment_results: z
+    .array(AssessmentResultSchema.omit({ owner_id: true }))
+    .default([]),
+  /** Every resume shared as a link, as published, with its count (#142). */
+  shared_resumes: z
+    .array(SharedResumeSchema.omit({ owner_id: true }))
     .default([]),
   usage: UsageSchema,
   subscription: ExportedSubscriptionSchema.nullable(),

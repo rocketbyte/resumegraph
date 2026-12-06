@@ -85,6 +85,8 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   const low = usage.remaining <= 1;
   /* A spent allowance with bought resumes behind it is not "out". */
   const spendable = out && usage.credits > 0;
+  /* Upgrade is the filled primary only when it is the way forward; otherwise an accent tint. */
+  const urgent = low && !spendable;
   const tone: Tone = spendable
     ? undefined
     : out
@@ -174,12 +176,16 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
             {out
               ? credits > 0
                 ? m.plan_bought_used_next()
-                : planRenews(usage.plan)
-                  ? m.plan_returns_next_month()
-                  : m.plan_free_get_more()
-              : planRenews(usage.plan)
-                ? m.plan_refresh_monthly()
-                : m.plan_free_keep()}
+                : !planRenews(usage.plan)
+                  ? m.plan_free_get_more()
+                  : usage.renews === false
+                    ? m.plan_cancelled_no_renew()
+                    : m.plan_returns_next_month()
+              : !planRenews(usage.plan)
+                ? m.plan_free_keep()
+                : usage.renews === false
+                  ? m.plan_cancelled_keep()
+                  : m.plan_refresh_monthly()}
           </p>
           <Button
             size="sm"
@@ -193,8 +199,13 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
       {/* Straight to the plans, on a page of its own: always one click away. */}
       <Button
         size="sm"
-        variant={low && !spendable ? 'default' : 'ghost'}
-        className={cn('shrink-0', RAIL_FADE)}
+        variant={urgent ? 'default' : 'ghost'}
+        className={cn(
+          'shrink-0',
+          !urgent &&
+            'bg-(--color-accent-weak) text-(--color-accent-ink) hover:bg-(--color-accent-fixed) hover:text-(--color-accent-ink)',
+          RAIL_FADE,
+        )}
         render={<Link to="/upgrade" />}
       >
         {m.plan_upgrade()}

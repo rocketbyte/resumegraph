@@ -17,7 +17,10 @@ import {
   useParams,
 } from 'react-router-dom';
 import {
+  holdsLiveSubscription,
+  parseCheckoutCode,
   UnauthorizedError,
+  type ReferralInvite as ReferralDiscountInvite,
   type UpdateProfileRequest,
   type UserProfile,
 } from '@resumegraph/core';
@@ -25,10 +28,16 @@ import {
   createAccountClient,
   createApplicationClient,
   createBillingClient,
+  createCouponClient,
+  createReferralClient,
+  createShareClient,
   type AccountClient,
   type ApplicationClient,
   type BillingClient,
+  type CouponClient,
   type CoverLetterClient,
+  type ReferralClient,
+  type ShareClient,
   type ResumeClient,
 } from '../api.js';
 import {
@@ -54,17 +63,22 @@ import { SidebarCollapseProvider } from './SidebarCollapse.js';
 import { Resumes } from '../routes/Resumes.js';
 import { InterviewLauncherProvider } from '../features/tailor/InterviewLauncher.js';
 import { DocumentLinksProvider } from '../features/applications/documentLinks.js';
+import { SharesProvider } from '../features/sharing/sharing.js';
 import { UpNextProvider, useUpNext } from '../features/reminders/upNext.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
+import { Assessments } from '../routes/Assessments.js';
+import { AssessmentFlow } from '../features/assessments/AssessmentFlow.js';
+import {
+  createAssessmentsClient,
+  type AssessmentsClient,
+} from '../api/assessments.js';
 import { BillingReturn } from '../routes/BillingReturn.js';
 import { Checkout } from '../routes/Checkout.js';
 import { Upgrade } from '../routes/Upgrade.js';
 import { checkoutPath } from '../features/plans/checkoutPath.js';
-import {
-  BillingProvider,
-  useBillingState,
-} from '../features/billing/BillingProvider.js';
+import { BillingProvider } from '../features/billing/BillingProvider.js';
+import { useBillingState } from '../features/billing/billingState.js';
 import { BillingNotices } from '../features/billing/BillingNotices.js';
 import {
   adoptAccountLocale,
@@ -110,6 +124,16 @@ const Calendar = lazy(() =>
     default: m.Calendar,
   })),
 );
+const Referral = lazy(() =>
+  import('../routes/Referral.js').then((m) => ({
+    default: m.Referral,
+  })),
+);
+const ReferralInvite = lazy(() =>
+  import('../routes/ReferralInvite.js').then((m) => ({
+    default: m.ReferralInvite,
+  })),
+);
 
 export interface AppShellProps {
   /** Injectable for tests; defaults to the real fetch-backed account client. */
@@ -122,6 +146,14 @@ export interface AppShellProps {
   billingClient?: BillingClient;
   /** Injectable for tests; the job applications and their document links (#125). */
   applicationClient?: ApplicationClient;
+  /** Injectable for tests; resumes shared as links and their counts (#142). */
+  shareClient?: ShareClient;
+  /** Injectable for tests; skills assessments and their scores (#146). */
+  assessmentsClient?: AssessmentsClient;
+  /** Injectable for tests; the referral program (#160). */
+  referralClient?: ReferralClient;
+  /** Injectable for tests; redeeming a coupon (#164). */
+  couponClient?: CouponClient;
   /** Called when an owner-scoped request returns 401 (session expired). */
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
@@ -211,6 +243,10 @@ export function AppShell(props: AppShellProps) {
     () => props.applicationClient ?? createApplicationClient(),
     [props.applicationClient],
   );
+  const shares = useMemo(
+    () => props.shareClient ?? createShareClient(),
+    [props.shareClient],
+  );
   return (
     <BillingProvider
       accountClient={client}
@@ -218,11 +254,13 @@ export function AppShell(props: AppShellProps) {
       onUnauthorized={props.onUnauthorized}
     >
       <DocumentLinksProvider client={applications}>
-        <UpNextProvider client={applications}>
-          <InterviewLauncherProvider>
-            <ShellLayout {...props} client={client} />
-          </InterviewLauncherProvider>
-        </UpNextProvider>
+        <SharesProvider client={shares}>
+          <UpNextProvider client={applications}>
+            <InterviewLauncherProvider>
+              <ShellLayout {...props} client={client} />
+            </InterviewLauncherProvider>
+          </UpNextProvider>
+        </SharesProvider>
       </DocumentLinksProvider>
     </BillingProvider>
   );
@@ -232,6 +270,9 @@ function ShellLayout({
   client,
   resumeClient,
   coverClient,
+  assessmentsClient,
+  referralClient,
+  couponClient,
   onUnauthorized,
   signOut,
   reauthenticate = realReauthenticate,
@@ -265,6 +306,47 @@ function ShellLayout({
    */
   const billing = useBillingState();
   const { usage, usageError } = billing;
+  const assessments = useMemo(
+    () => assessmentsClient ?? createAssessmentsClient(),
+    [assessmentsClient],
+  );
+  const referrals = useMemo(
+    () => referralClient ?? createReferralClient(),
+    [referralClient],
+  );
+  const coupons = useMemo(
+    () => couponClient ?? createCouponClient(),
+    [couponClient],
+  );
+  /*
+   * The buyer's referral discount, read when the plans or checkout open so
+   * both price exactly what the server will discount (#160). Unknown or failed
+   * reads show none; the server still applies it.
+   */
+  const buying =
+    location.pathname === '/checkout' || location.pathname === '/upgrade';
+  const [invite, setInvite] = useState<ReferralDiscountInvite | null>(null);
+  /* Whether checkout may offer the referral code field (#160). */
+  const [canApplyCode, setCanApplyCode] = useState(false);
+  useEffect(() => {
+    if (!buying) return;
+    let alive = true;
+    referrals
+      .overview()
+      .then((o) => {
+        if (!alive) return;
+        setInvite(o.invited);
+        setCanApplyCode(o.can_claim);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setInvite(null);
+        setCanApplyCode(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [buying, referrals]);
   /*
    * The node a screen's own actions are portalled into. State rather than a
    * ref, because a portal target has to make React re-render once the node
@@ -423,11 +505,40 @@ function ShellLayout({
         onStart={(item) => navigate(checkoutPath(item))}
         onSwitchTerm={billing.switchTerm}
         onBack={() => navigate(-1)}
+        invite={invite}
+      />
+    );
+  }
+
+  /*
+   * A topic's assessment stands alone the same way (#146): a test wants the
+   * whole screen, and its own Back and Leave are the ways out. Keyed by topic
+   * so moving between topics starts each one fresh.
+   */
+  const assessment = /^\/assessments\/([^/]+?)(\/take)?\/?$/.exec(
+    location.pathname,
+  );
+  if (assessment) {
+    const slug = decodeURIComponent(assessment[1]);
+    return (
+      <AssessmentFlow
+        key={slug}
+        client={assessments}
+        slug={slug}
+        taking={Boolean(assessment[2])}
       />
     );
   }
 
   if (location.pathname === '/checkout') {
+    const held = usage?.subscription;
+    /* A coupon's own condition (#164); the server decides again on redeem. */
+    const canRedeemCoupon =
+      usage !== null && !holdsLiveSubscription(held, new Date());
+    const freeForever =
+      held?.complimentary === true &&
+      held.status === 'active' &&
+      !held.current_period_end;
     return (
       <Checkout
         onStartCheckout={async (item) => {
@@ -441,6 +552,19 @@ function ShellLayout({
           return applied;
         }}
         onBack={() => navigate(-1)}
+        invite={invite}
+        canApplyCode={canApplyCode || canRedeemCoupon}
+        onApplyCode={async (input) => {
+          if (parseCheckoutCode(input)?.kind === 'coupon') {
+            await coupons.redeem(input);
+            await billing.refresh();
+            return;
+          }
+          const { invited } = await referrals.claim(input);
+          setInvite(invited);
+          setCanApplyCode(false);
+        }}
+        freeForever={freeForever}
       />
     );
   }
@@ -502,6 +626,10 @@ function ShellLayout({
                     {/* The career record — the source every document is made from
                   (#40). Its own address, above Documents in the nav. */}
                     <Route path="/global-resume" element={<GlobalResume />} />
+                    <Route
+                      path="/assessments"
+                      element={<Assessments client={assessments} />}
+                    />
                     <Route path="/resumes/new" element={<TailorWizard />} />
                     {/*
                 An interview that was never finished, picked up again. Its own
@@ -529,6 +657,15 @@ function ShellLayout({
                   the board, so it can be linked and Back closes it. */}
                     <Route path="/applications" element={<Applications />} />
                     <Route path="/calendar" element={<Calendar />} />
+                    <Route
+                      path="/referral"
+                      element={<Referral client={referrals} />}
+                    />
+                    {/* A shared referral link (#160): claimed once signed in. */}
+                    <Route
+                      path="/invite/:code"
+                      element={<ReferralInvite client={referrals} />}
+                    />
                     <Route
                       path="/applications/new"
                       element={<Applications />}

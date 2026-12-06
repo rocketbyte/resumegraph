@@ -27,6 +27,17 @@
 Product + full stack are defined in `openspec/config.yaml` (context). The ordered feature
 index is `openspec/ROADMAP.md`. Read both before working on this repo.
 
+## Branches: update from main before starting
+
+- **Before starting any work on a branch, update it with `main`.** Run `git fetch origin`, then
+  bring in `origin/main`: `git merge --ff-only origin/main` when the branch has nothing of its
+  own, or `git merge origin/main` when it does. Don't rebase a branch that has been pushed.
+- Stash uncommitted work first and reapply it afterwards. On a conflict, never discard either
+  side quietly: resolve it, or keep the local work stashed and ask.
+- A new branch starts from an up-to-date `origin/main`.
+- The homelab stack (`tools/homelab.sh`) serves its own checkout (`~/workspace/resumegraph`), so
+  update that checkout to the same branch before checking a change there.
+
 ## Spec-driven workflow (OpenSpec)
 
 - All work is planned as an **OpenSpec change** under `openspec/changes/<name>/`

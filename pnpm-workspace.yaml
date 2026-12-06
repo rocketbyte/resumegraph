@@ -7,8 +7,8 @@ packages:
 # released together; bump them together. To work on resumekit from a local checkout, see
 # `pnpm dev:link` (docs/resumekit.md).
 catalog:
-  '@resumekit/schema': 0.1.0
-  '@resumekit/react': 0.1.0
+  '@resumekit/schema': 0.7.1
+  '@resumekit/react': 0.7.1
 
 # Patched versions of vulnerable transitive dependencies (pnpm audit, Oct 2026).
 # Each pin stays inside the range its parent already accepts, except
@@ -22,4 +22,7 @@ overrides:
   '@grpc/grpc-js@<1.13.6': ~1.13.6
   '@fastify/busboy@<3.2.2': ^3.2.2
   'qs@<6.16.0': ^6.16.0
+  're2js@>=2.2.0 <2.8.7': ^2.8.7
   'proxy-addr@<2.0.8': ^2.0.8
+  'body-parser@>=2.0.0 <2.4.0': ^2.4.0
+  'websocket-driver@<0.8.3': ^0.8.3

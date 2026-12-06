@@ -7,6 +7,10 @@ import { HTTPException } from 'hono/http-exception';
 import {
   ApplicationLimitError,
   ApplicationVersionConflictError,
+  AssessmentExpiredError,
+  AssessmentServiceError,
+  AssessmentsNotConfiguredError,
+  AssessmentTopicRejectedError,
   applicationEtag,
   LlmIncompleteOutputError,
   LlmValidationExhaustedError,
@@ -42,15 +46,20 @@ import { templateRoutes } from './routes/templates.js';
 import { usageRoutes } from './routes/usage.js';
 import { intakeRoutes } from './routes/intake.js';
 import { billingRoutes } from './routes/billing.js';
+import { referralRoutes } from './routes/referral.js';
+import { couponRoutes } from './routes/coupons.js';
 import { paymentsWebhookRoutes } from './routes/payments-webhook.js';
 import { guestRoutes } from './routes/guest.js';
+import { publicRoutes, sharingRoutes } from './routes/sharing.js';
+import { assessmentRoutes } from './routes/assessments.js';
 import { extensionRoutes } from './routes/extension.js';
 import { applicationRoutes } from './routes/applications.js';
 import { interviewRoutes } from './routes/interviews.js';
 import { reminderRoutes } from './routes/reminders.js';
 import { insightsRoutes } from './routes/insights.js';
-import type { RunsDeps } from './composition.js';
+import type { ApiDeps } from './composition.js';
 import { APP_CHECK_HEADER, appCheck } from './app-check.js';
+import { isDevRuntime } from './runtime.js';
 
 /**
  * The CORS origin to serve.
@@ -77,10 +86,7 @@ function corsOrigins(): string[] | '*' {
     .filter(Boolean);
   if (configured.length > 0) return configured;
 
-  const dev =
-    process.env['CVGS_STORE'] === 'memory' ||
-    process.env['CVGS_AUTH'] === 'dev';
-  if (dev) return '*';
+  if (isDevRuntime()) return '*';
 
   console.error(
     '[cors] CVGS_CORS_ORIGIN is not set and this is not a dev environment. ' +
@@ -183,7 +189,7 @@ const defaultLimit = bodyLimit({
   onError: (c) => c.json({ error: 'payload_too_large' }, 413),
 });
 
-export function createApp(deps: RunsDeps): Hono {
+export function createApp(deps: ApiDeps): Hono {
   const app = new Hono();
 
   /*
@@ -301,8 +307,13 @@ export function createApp(deps: RunsDeps): Hono {
   app.route('/', reminderRoutes(deps));
   app.route('/', insightsRoutes(deps));
   app.route('/', billingRoutes(deps));
+  app.route('/', referralRoutes(deps));
+  app.route('/', couponRoutes(deps));
   app.route('/', guestRoutes(deps));
   app.route('/', extensionRoutes(deps));
+  app.route('/', sharingRoutes(deps));
+  app.route('/', assessmentRoutes(deps));
+  app.route('/', publicRoutes(deps));
 
   /*
    * Every thrown error gets a deliberate status, in one place. Expected
@@ -364,6 +375,17 @@ export function createApp(deps: RunsDeps): Hono {
     if (err instanceof ApplicationLimitError) {
       return c.json({ error: 'limit_reached', limit: err.limit }, 409);
     }
+    if (err instanceof AssessmentsNotConfiguredError) {
+      // A deployment without the assessment service: the section says so (#146).
+      return c.json({ error: 'assessments_unavailable' }, 503);
+    }
+    if (err instanceof AssessmentTopicRejectedError) {
+      return c.json({ error: 'topic_rejected' }, 422);
+    }
+    if (err instanceof AssessmentExpiredError) {
+      // The paper expired during the take; the app offers a fresh start.
+      return c.json({ error: 'assessment_expired' }, 410);
+    }
     const reference = await deps.reportFailure(err, {
       process: 'request',
       step: `${c.req.method} ${c.req.routePath}`,
@@ -375,6 +397,10 @@ export function createApp(deps: RunsDeps): Hono {
       return c.json({ error: 'model_busy', ...refer }, 503);
     }
 
+    if (err instanceof AssessmentServiceError) {
+      c.header('Retry-After', String(err.retryAfterSeconds));
+      return c.json({ error: 'assessment_service_error', ...refer }, 503);
+    }
     if (err instanceof MisconfiguredError) {
       // The caller learns only that the service is not serving, never which
       // setting is wrong.

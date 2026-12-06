@@ -494,6 +494,17 @@ export const RunSummarySchema = z.object({
    */
   template_id: TemplateIdSchema.optional(),
   status: RunStatusSchema,
+  /**
+   * When the run last changed (ISO-8601), so a library card that draws the
+   * resume itself can tell a copy it already drew from a stale one, and read
+   * the document again only when it moved (`library-real-thumbnails`).
+   *
+   * A timestamp, no personal data. Read beside the stored summary rather than
+   * kept in it: every autosave moves it, and a stored summary is rewritten only
+   * when something a listing shows changes. Optional so an older client keeps
+   * parsing, and a reader without it simply reads the resume once per tab.
+   */
+  updated_at: z.string().optional(),
 });
 export type RunSummary = z.infer<typeof RunSummarySchema>;
 

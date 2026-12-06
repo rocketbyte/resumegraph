@@ -3,10 +3,14 @@ import {
   BRAND_NAME,
   CREDITS,
   creditsAmountCents,
+  discountedCents,
+  discountPercent,
+  type DiscountTier,
   planDetails,
   planTerms,
   PaymentDeclinedError,
   PriceMismatchError,
+  UnmappedPaymentNotificationError,
   WebhookVerificationError,
   type BillingTerm,
   type Checkout,
@@ -135,17 +139,54 @@ function decodeOrderRef(
   return { uid, quantity };
 }
 
-/** Provider plan ids are keyed by plan AND term — each term is its own PayPal plan. */
-const planKey = (plan: PlanId, term: BillingTerm): string => `${plan}:${term}`;
+/**
+ * Provider plan ids are keyed by plan AND term — each term is its own PayPal
+ * plan. A referral plan (#160) adds the discount tier: the same plan and term
+ * with a first cycle at the full (`:referral`) or half (`:referral:half`)
+ * discount, so the reverse lookup reads `plan:term` from any of them.
+ */
+const planKey = (
+  plan: PlanId,
+  term: BillingTerm,
+  tier?: DiscountTier,
+): string =>
+  `${plan}:${term}${tier === 'full' ? ':referral' : tier === 'half' ? ':referral:half' : ''}`;
+
+/**
+ * Every notification type `readWebhook` acts on — the one list the webhook
+ * must be subscribed to. The provisioning command subscribes exactly these and
+ * the reconcile sweep reports any the registered webhook is missing, so adding
+ * a case below without adding it here is caught in production, not by a buyer.
+ */
+export const PAYPAL_WEBHOOK_EVENTS = [
+  'BILLING.SUBSCRIPTION.ACTIVATED',
+  'BILLING.SUBSCRIPTION.UPDATED',
+  'BILLING.SUBSCRIPTION.CANCELLED',
+  'BILLING.SUBSCRIPTION.SUSPENDED',
+  'BILLING.SUBSCRIPTION.EXPIRED',
+  'BILLING.SUBSCRIPTION.PAYMENT.FAILED',
+  'PAYMENT.SALE.COMPLETED',
+  'PAYMENT.SALE.REFUNDED',
+  'PAYMENT.SALE.REVERSED',
+  'PAYMENT.CAPTURE.COMPLETED',
+  'PAYMENT.CAPTURE.REFUNDED',
+  'PAYMENT.CAPTURE.REVERSED',
+] as const;
 
 export function createPayPalPayments(
   client: PayPalClient,
   planIds: Record<string, string | undefined>,
 ): PaymentPort {
-  function providerPlanId(plan: PlanId, term: BillingTerm): string {
-    const id = planIds[planKey(plan, term)];
+  function providerPlanId(
+    plan: PlanId,
+    term: BillingTerm,
+    tier?: DiscountTier,
+  ): string {
+    const id = planIds[planKey(plan, term, tier)];
     if (!id) {
-      throw new Error(`no provider plan configured for ${plan} ${term}`);
+      throw new Error(
+        `no provider plan configured for ${plan} ${term}${tier ? ` referral ${tier}` : ''}`,
+      );
     }
     return id;
   }
@@ -168,6 +209,7 @@ export function createPayPalPayments(
   async function assertPriceMatches(
     plan: PlanId,
     term: BillingTerm,
+    tier?: DiscountTier,
   ): Promise<void> {
     const catalog = planDetails(plan);
     /*
@@ -179,26 +221,46 @@ export function createPayPalPayments(
       planTerms(plan)?.[term]?.billed_cents ?? catalog.price_cents;
     const remote = await client.request<PayPalPlan>(
       'GET',
-      `/v1/billing/plans/${providerPlanId(plan, term)}`,
+      `/v1/billing/plans/${providerPlanId(plan, term, tier)}`,
     );
 
-    const regular = remote.billing_cycles?.find(
-      (c) => c.tenure_type === 'REGULAR',
-    );
-    const price = regular?.pricing_scheme?.fixed_price;
-    const cents = Math.round(Number(price?.value ?? 'NaN') * 100);
-    const currency = price?.currency_code ?? 'unknown';
-
-    if (
-      !Number.isFinite(cents) ||
-      cents !== expected ||
-      currency !== catalog.currency
-    ) {
-      throw new PriceMismatchError(
-        expected,
-        Number.isFinite(cents) ? cents : -1,
-        currency,
+    const check = (tenure: 'REGULAR' | 'TRIAL', cents: number): void => {
+      const cycle = remote.billing_cycles?.find(
+        (c) => c.tenure_type === tenure,
       );
+      const price = cycle?.pricing_scheme?.fixed_price;
+      const charged = Math.round(Number(price?.value ?? 'NaN') * 100);
+      const currency = price?.currency_code ?? 'unknown';
+      if (
+        !Number.isFinite(charged) ||
+        charged !== cents ||
+        currency !== catalog.currency
+      ) {
+        throw new PriceMismatchError(
+          cents,
+          Number.isFinite(charged) ? charged : -1,
+          currency,
+        );
+      }
+    };
+
+    check('REGULAR', expected);
+    /*
+     * A referral plan's first cycle is the discount (#160). Both prices are
+     * checked: a discounted first payment on a plan that then renews at the
+     * wrong price is the same failure this guard exists for.
+     */
+    if (tier) {
+      const first = discountedCents(expected, discountPercent(term, tier));
+      check('TRIAL', first);
+      const trial = remote.billing_cycles?.find(
+        (c) => c.tenure_type === 'TRIAL',
+      );
+      // Discounted once, not for every renewal: a trial of any other length
+      // charges a price nobody advertised.
+      if (trial?.total_cycles !== 1) {
+        throw new PriceMismatchError(first, -1, catalog.currency);
+      }
     }
   }
 
@@ -316,32 +378,64 @@ export function createPayPalPayments(
       const { transactions = [] } = await client.request<{
         transactions?: PayPalTransaction[];
       }>('GET', `/v1/billing/subscriptions/${sub.id}/transactions?${query}`);
-      return transactions
-        .filter((t) => t.status === 'COMPLETED')
-        .map((t) =>
-          paymentEvent(sub, {
-            id: t.id,
-            ...t.amount_with_breakdown?.gross_amount,
-          }),
-        )
-        .filter((e): e is PaymentEvent => e !== null);
+      /*
+       * A partially refunded payment still counts as paid. A refunded one is
+       * recorded, then refunded — so a refund whose notification was lost
+       * still takes back what the payment bought. The refund's event id is
+       * the sale's, not the refund's (which this listing does not give);
+       * applying a refund twice changes nothing.
+       */
+      return transactions.flatMap((t): PaymentEvent[] => {
+        if (
+          !['COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED'].includes(
+            t.status ?? '',
+          )
+        ) {
+          return [];
+        }
+        const paid = paymentEvent(sub, {
+          id: t.id,
+          ...t.amount_with_breakdown?.gross_amount,
+        });
+        if (!paid) return [];
+        if (t.status !== 'REFUNDED' || !sub.custom_id) return [paid];
+        return [
+          paid,
+          {
+            kind: 'payment_refunded',
+            event_id: eventId('ref', `sale-${t.id}`, 'refunded'),
+            owner_id: sub.custom_id,
+            provider_reference: t.id,
+          },
+        ];
+      });
     } catch {
       return [];
     }
   }
 
-  /** The account a subscription sale belongs to, read from its subscription. */
+  /** A subscription sale, and the subscription it belongs to. */
   async function saleSubscription(
     saleId: string,
-  ): Promise<PayPalSubscription | null> {
+  ): Promise<{ sale: PayPalSale; sub: PayPalSubscription | null }> {
     const sale = await client.request<PayPalSale>(
       'GET',
       `/v1/payments/sale/${saleId}`,
     );
-    return sale.billing_agreement_id
-      ? getSubscription(sale.billing_agreement_id)
-      : null;
+    return {
+      sale,
+      sub: sale.billing_agreement_id
+        ? await getSubscription(sale.billing_agreement_id)
+        : null,
+    };
   }
+
+  /**
+   * A refund that leaves part of the payment with us — a goodwill gesture —
+   * takes nothing back: only a full refund or a reversal (chargeback) reverts
+   * what the payment bought.
+   */
+  const PARTIAL = new Set(['partially_refunded', 'PARTIALLY_REFUNDED']);
 
   function captureEvent(
     capture: PayPalCapture,
@@ -360,16 +454,23 @@ export function createPayPalPayments(
   }
 
   return {
+    offersReferralDiscount(item, tier) {
+      // An order carries its amount, so credits can always be discounted.
+      if (item.kind === 'credits') return true;
+      return Boolean(planIds[planKey(item.plan, item.term, tier)]);
+    },
+
     async createCheckout(request: CheckoutRequest): Promise<Checkout> {
+      const tier = request.referral_discount;
       if (request.item.kind === 'subscription') {
         const { plan, term } = request.item;
-        await assertPriceMatches(plan, term);
+        await assertPriceMatches(plan, term, tier);
 
         const created = await client.request<{ id: string; links: Link[] }>(
           'POST',
           '/v1/billing/subscriptions',
           {
-            plan_id: providerPlanId(plan, term),
+            plan_id: providerPlanId(plan, term, tier),
             // The uid, echoed back on every notification. This is what makes a
             // pending-checkout table unnecessary.
             custom_id: request.owner_id,
@@ -388,7 +489,7 @@ export function createPayPalPayments(
             },
           },
           {
-            'PayPal-Request-Id': `sub-${request.owner_id}-${plan}-${term}-${Date.now()}`,
+            'PayPal-Request-Id': `sub-${request.owner_id}-${plan}-${term}${tier ? `-ref-${tier}` : ''}-${Date.now()}`,
           },
         );
         return {
@@ -403,7 +504,10 @@ export function createPayPalPayments(
        * client is a discount waiting to be typed by hand.
        */
       const quantity = request.item.quantity;
-      const amountCents = creditsAmountCents(quantity);
+      const full = creditsAmountCents(quantity);
+      const amountCents = tier
+        ? discountedCents(full, discountPercent('credits', tier))
+        : full;
       const created = await client.request<{ id: string; links: Link[] }>(
         'POST',
         '/v2/checkout/orders',
@@ -572,24 +676,62 @@ export function createPayPalPayments(
 
     async syncSubscription(
       providerSubscriptionId: string,
-    ): Promise<PaymentEvent | null> {
+    ): Promise<PaymentEvent[] | null> {
+      let sub: PayPalSubscription;
       try {
-        return syncEvent(await getSubscription(providerSubscriptionId));
+        sub = await getSubscription(providerSubscriptionId);
       } catch (error) {
-        // Unknown to the provider: nothing to reconcile against.
+        // Unknown to the provider: the caller reports it.
         if (error instanceof PayPalError && error.status === 404) return null;
         throw error;
       }
+      const state = syncEvent(sub);
+      /*
+       * The payments too: a renewal whose notification was lost is otherwise
+       * never recorded as a purchase, and a referral never earns on it.
+       */
+      return [...(state ? [state] : []), ...(await completedPayments(sub))];
+    },
+
+    async notificationGaps(): Promise<string[]> {
+      let hook: { url?: string; event_types?: { name: string }[] };
+      try {
+        hook = await client.request(
+          'GET',
+          `/v1/notifications/webhooks/${client.config.webhookId}`,
+        );
+      } catch (error) {
+        if (error instanceof PayPalError && error.status === 404) {
+          return ['not_registered'];
+        }
+        throw error;
+      }
+      const types = new Set((hook.event_types ?? []).map((t) => t.name));
+      if (types.has('*')) return [];
+      return PAYPAL_WEBHOOK_EVENTS.filter((type) => !types.has(type)).map(
+        (type) => `missing:${type}`,
+      );
     },
 
     async cancelSubscription(
       providerSubscriptionId: string,
+      reason: 'owner' | 'refunded' = 'owner',
     ): Promise<PaymentEvent | null> {
-      await client.request(
-        'POST',
-        `/v1/billing/subscriptions/${providerSubscriptionId}/cancel`,
-        { reason: 'cancelled by the account owner' },
-      );
+      try {
+        await client.request(
+          'POST',
+          `/v1/billing/subscriptions/${providerSubscriptionId}/cancel`,
+          {
+            reason:
+              reason === 'refunded'
+                ? 'payment refunded'
+                : 'cancelled by the account owner',
+          },
+        );
+      } catch (error) {
+        // Already cancelled or expired: what was asked for already holds.
+        if (!hasIssue(error, 'SUBSCRIPTION_STATUS_INVALID')) throw error;
+      }
       return cancelledEvent(await getSubscription(providerSubscriptionId));
     },
 
@@ -684,9 +826,25 @@ export function createPayPalPayments(
        * SUBSCRIPTION.CREATED` before approval); throwing on them would turn
        * PayPal's own noise into a retry storm against this endpoint.
        */
+      /*
+       * A notification of a type acted on that cannot be applied is raised,
+       * never dropped (`UnmappedPaymentNotificationError`): an unknown plan is
+       * configuration to fix, and the route reports it either way.
+       */
+      const unmapped = (reason: 'unknown_plan' | 'no_owner') =>
+        new UnmappedPaymentNotificationError(reason, notification.event_type);
+      const mapped = (
+        event: PaymentEvent | null,
+        sub: PayPalSubscription,
+      ): PaymentEvent => {
+        if (event) return event;
+        throw unmapped(sub.custom_id ? 'unknown_plan' : 'no_owner');
+      };
+
       switch (notification.event_type) {
         case 'BILLING.SUBSCRIPTION.ACTIVATED': {
-          return activationEvent(notification.resource as PayPalSubscription);
+          const sub = notification.resource as PayPalSubscription;
+          return mapped(activationEvent(sub), sub);
         }
 
         /*
@@ -701,7 +859,8 @@ export function createPayPalPayments(
         }
 
         case 'BILLING.SUBSCRIPTION.CANCELLED': {
-          return cancelledEvent(notification.resource as PayPalSubscription);
+          const sub = notification.resource as PayPalSubscription;
+          return mapped(cancelledEvent(sub), sub);
         }
 
         /*
@@ -710,7 +869,7 @@ export function createPayPalPayments(
          */
         case 'BILLING.SUBSCRIPTION.SUSPENDED': {
           const sub = notification.resource as PayPalSubscription;
-          if (!sub.custom_id) return null;
+          if (!sub.custom_id) throw unmapped('no_owner');
           return {
             kind: 'subscription_suspended',
             event_id: eventId(
@@ -725,7 +884,7 @@ export function createPayPalPayments(
 
         case 'BILLING.SUBSCRIPTION.EXPIRED': {
           const sub = notification.resource as PayPalSubscription;
-          if (!sub.custom_id) return null;
+          if (!sub.custom_id) throw unmapped('no_owner');
           return {
             kind: 'subscription_ended',
             event_id: eventId('sub', sub.id, 'ended'),
@@ -736,7 +895,7 @@ export function createPayPalPayments(
 
         case 'BILLING.SUBSCRIPTION.PAYMENT.FAILED': {
           const sub = notification.resource as PayPalSubscription;
-          if (!sub.custom_id) return null;
+          if (!sub.custom_id) throw unmapped('no_owner');
           const failed = sub.billing_info?.last_failed_payment;
           return {
             kind: 'subscription_payment_failed',
@@ -761,11 +920,14 @@ export function createPayPalPayments(
           const sale = notification.resource as PayPalSale;
           if (!sale.billing_agreement_id) return null;
           const sub = await getSubscription(sale.billing_agreement_id);
-          return paymentEvent(sub, {
-            id: sale.id,
-            value: sale.amount?.total,
-            currency_code: sale.amount?.currency,
-          });
+          return mapped(
+            paymentEvent(sub, {
+              id: sale.id,
+              value: sale.amount?.total,
+              currency_code: sale.amount?.currency,
+            }),
+            sub,
+          );
         }
 
         case 'PAYMENT.SALE.REFUNDED':
@@ -775,8 +937,11 @@ export function createPayPalPayments(
           };
           // A refund names its sale; a reversal IS the sale.
           const saleId = resource.sale_id ?? resource.id;
-          const sub = await saleSubscription(saleId);
-          if (!sub?.custom_id) return null;
+          const { sale, sub } = await saleSubscription(saleId);
+          // Not a subscription sale: nothing this product sold.
+          if (!sub) return null;
+          if (PARTIAL.has(sale.state ?? '')) return null;
+          if (!sub.custom_id) throw unmapped('no_owner');
           return {
             kind: 'payment_refunded',
             event_id: eventId('ref', resource.id, 'refunded'),
@@ -787,7 +952,9 @@ export function createPayPalPayments(
 
         case 'PAYMENT.CAPTURE.COMPLETED': {
           const capture = notification.resource as PayPalCapture;
-          return captureEvent(capture, capture.custom_id);
+          const event = captureEvent(capture, capture.custom_id);
+          if (!event) throw unmapped('no_owner');
+          return event;
         }
 
         /*
@@ -804,7 +971,8 @@ export function createPayPalPayments(
             `/v2/payments/captures/${captureId}`,
           );
           const ref = decodeOrderRef(capture.custom_id);
-          if (!ref) return null;
+          if (!ref) throw unmapped('no_owner');
+          if (PARTIAL.has(capture.status ?? '')) return null;
           return {
             kind: 'payment_refunded',
             event_id: eventId('ref', resource.id, 'refunded'),
@@ -825,6 +993,7 @@ export function createPayPalPayments(
 interface PayPalPlan {
   billing_cycles?: {
     tenure_type?: string;
+    total_cycles?: number;
     pricing_scheme?: {
       fixed_price?: { value?: string; currency_code?: string };
     };
@@ -860,6 +1029,8 @@ interface PayPalTransaction {
 /** A Payments v1 sale — how a subscription charge is reported. */
 interface PayPalSale {
   id: string;
+  /** `completed`, `partially_refunded`, `refunded`, `reversed`, … */
+  state?: string;
   billing_agreement_id?: string;
   amount?: { total?: string; currency?: string };
 }
@@ -871,6 +1042,8 @@ interface PayPalRefund {
 
 interface PayPalCapture {
   id: string;
+  /** `COMPLETED`, `PARTIALLY_REFUNDED`, `REFUNDED`, … */
+  status?: string;
   custom_id?: string;
   amount?: { value?: string; currency_code?: string };
 }

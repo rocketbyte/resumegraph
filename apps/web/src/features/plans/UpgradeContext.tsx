@@ -29,6 +29,8 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
   const name = planDetails(plan).name;
   /* Free's resumes are a one-time grant: nothing comes back next month. */
   const once = !planRenews(plan);
+  /* A cancelled paid plan: what is left is used, and nothing comes back. */
+  const cancelled = !once && usage.renews === false;
 
   /*
    * Out. The most useful thing to say is when it comes back, so the reader can
@@ -41,11 +43,13 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
         <strong>
           {once
             ? m.upgrade_ctx_used_all_free({ limit })
-            : m.upgrade_ctx_used_all({ limit })}
+            : usage.allowance_ended
+              ? m.upgrade_ctx_ended()
+              : m.upgrade_ctx_used_all({ limit })}
         </strong>{' '}
         {credits > 0
           ? m.upgrade_ctx_bought_left({ count: credits })
-          : once
+          : once || cancelled
             ? m.upgrade_ctx_carry_on()
             : m.upgrade_ctx_returns()}
       </Pill>
@@ -61,7 +65,11 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
             ? m.upgrade_ctx_low_free({ remaining, limit })
             : m.upgrade_ctx_low({ remaining, limit })}
         </strong>{' '}
-        {once ? m.upgrade_ctx_keep() : m.upgrade_ctx_refresh()}
+        {once
+          ? m.upgrade_ctx_keep()
+          : cancelled
+            ? m.upgrade_ctx_no_renew()
+            : m.upgrade_ctx_refresh()}
       </Pill>
     );
   }

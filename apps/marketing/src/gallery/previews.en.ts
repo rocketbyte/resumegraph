@@ -224,6 +224,54 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       },
     ],
   },
+  ivy: {
+    name: 'Daniel Whitaker',
+    role: 'Corporate Attorney',
+    contact: 'd.whitaker@example.com · (212) 555-0147 · New York, NY',
+    summary:
+      'Corporate attorney advising growth companies on financings, M&A and commercial contracts.',
+    experience: [
+      {
+        title: 'Senior Associate',
+        org: 'Hale & Morrow LLP',
+        dates: '2020-09 — Present',
+        bullets: [
+          'Led diligence on 12 acquisitions worth $900M combined.',
+          "Drafted the firm's SaaS contract playbook.",
+        ],
+      },
+      {
+        title: 'Associate',
+        org: 'Brennan Carter LLP',
+        dates: '2017-09 — 2020-08',
+        bullets: ['Closed 30+ venture financings for early-stage clients.'],
+      },
+      {
+        title: 'Law Clerk',
+        org: 'NY Court of Appeals',
+        dates: '2016-08 — 2017-08',
+        bullets: ['Drafted bench memoranda on commercial disputes.'],
+      },
+    ],
+    education: [
+      { degree: 'J.D.', school: 'Columbia Law School', dates: '2013 — 2016' },
+    ],
+    skills: [
+      { group: 'Practice', items: 'M&A · Venture financing · Contracts' },
+      { group: 'Industries', items: 'SaaS · Fintech · Health' },
+      { group: 'Languages', items: 'English · French' },
+    ],
+    links: [{ label: 'linkedin.com/in/dwhitaker', url: 'https://example.com' }],
+    certifications: ['New York Bar (2016)'],
+    custom: [
+      {
+        heading: 'Pro bono',
+        entries: [
+          { title: 'Small-business legal clinic', detail: '2018 — present' },
+        ],
+      },
+    ],
+  },
   cobalt: {
     name: 'Tomás Herrera',
     role: 'Mechanical Engineer · Product',
@@ -281,54 +329,6 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
             title: 'US 11,482,904 — Enclosure latch assembly',
             detail: 'Co-inventor, granted 2022',
           },
-        ],
-      },
-    ],
-  },
-  ivy: {
-    name: 'Daniel Whitaker',
-    role: 'Corporate Attorney',
-    contact: 'd.whitaker@example.com · (212) 555-0147 · New York, NY',
-    summary:
-      'Corporate attorney advising growth companies on financings, M&A and commercial contracts.',
-    experience: [
-      {
-        title: 'Senior Associate',
-        org: 'Hale & Morrow LLP',
-        dates: '2020-09 — Present',
-        bullets: [
-          'Led diligence on 12 acquisitions worth $900M combined.',
-          "Drafted the firm's SaaS contract playbook.",
-        ],
-      },
-      {
-        title: 'Associate',
-        org: 'Brennan Carter LLP',
-        dates: '2017-09 — 2020-08',
-        bullets: ['Closed 30+ venture financings for early-stage clients.'],
-      },
-      {
-        title: 'Law Clerk',
-        org: 'NY Court of Appeals',
-        dates: '2016-08 — 2017-08',
-        bullets: ['Drafted bench memoranda on commercial disputes.'],
-      },
-    ],
-    education: [
-      { degree: 'J.D.', school: 'Columbia Law School', dates: '2013 — 2016' },
-    ],
-    skills: [
-      { group: 'Practice', items: 'M&A · Venture financing · Contracts' },
-      { group: 'Industries', items: 'SaaS · Fintech · Health' },
-      { group: 'Languages', items: 'English · French' },
-    ],
-    links: [{ label: 'linkedin.com/in/dwhitaker', url: 'https://example.com' }],
-    certifications: ['New York Bar (2016)'],
-    custom: [
-      {
-        heading: 'Pro bono',
-        entries: [
-          { title: 'Small-business legal clinic', detail: '2018 — present' },
         ],
       },
     ],
@@ -483,52 +483,6 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       },
     ],
   },
-  modern: {
-    name: 'Ethan Park',
-    role: 'Account Executive',
-    contact: 'ethan.park@example.com · (415) 555-0126 · San Francisco, CA',
-    summary:
-      'Account executive closing mid-market deals with a consultative, data-led approach.',
-    experience: [
-      {
-        title: 'Senior Account Executive',
-        org: 'Brightpath Analytics',
-        dates: '2021-03 — Present',
-        bullets: [
-          'Closed $3.2M in new ARR, 128% of quota.',
-          'Shortened the sales cycle from 74 to 51 days.',
-        ],
-      },
-      {
-        title: 'Account Executive',
-        org: 'Nimbus CRM',
-        dates: '2018-08 — 2021-02',
-        bullets: ['Won 42 new logos in two years.'],
-      },
-      {
-        title: 'Sales Development Rep',
-        org: 'Quarry Tools',
-        dates: '2016-07 — 2018-07',
-        bullets: ['Booked 300+ qualified meetings.'],
-      },
-    ],
-    education: [
-      { degree: 'BA, Economics', school: 'UC Davis', dates: '2012 — 2016' },
-    ],
-    skills: [
-      { group: 'Sales', items: 'MEDDICC · Negotiation · Forecasting' },
-      { group: 'Tools', items: 'Salesforce · Gong · Outreach' },
-      { group: 'Markets', items: 'Mid-market · SaaS' },
-    ],
-    links: [{ label: 'linkedin.com/in/ethanpark', url: 'https://example.com' }],
-    certifications: ['MEDDICC Certified (2022)'],
-    custom: [
-      {
-        heading: 'Awards',
-        entries: [{ title: "President's Club", detail: '2022 and 2023' }],
-      },
-    ],
-  },
   stylish: {
     name: 'Leah Kim',
     role: 'UX Designer',
@@ -576,6 +530,52 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       {
         heading: 'Mentoring',
         entries: [{ title: 'ADPList mentor', detail: '2021 — present' }],
+      },
+    ],
+  },
+  modern: {
+    name: 'Ethan Park',
+    role: 'Account Executive',
+    contact: 'ethan.park@example.com · (415) 555-0126 · San Francisco, CA',
+    summary:
+      'Account executive closing mid-market deals with a consultative, data-led approach.',
+    experience: [
+      {
+        title: 'Senior Account Executive',
+        org: 'Brightpath Analytics',
+        dates: '2021-03 — Present',
+        bullets: [
+          'Closed $3.2M in new ARR, 128% of quota.',
+          'Shortened the sales cycle from 74 to 51 days.',
+        ],
+      },
+      {
+        title: 'Account Executive',
+        org: 'Nimbus CRM',
+        dates: '2018-08 — 2021-02',
+        bullets: ['Won 42 new logos in two years.'],
+      },
+      {
+        title: 'Sales Development Rep',
+        org: 'Quarry Tools',
+        dates: '2016-07 — 2018-07',
+        bullets: ['Booked 300+ qualified meetings.'],
+      },
+    ],
+    education: [
+      { degree: 'BA, Economics', school: 'UC Davis', dates: '2012 — 2016' },
+    ],
+    skills: [
+      { group: 'Sales', items: 'MEDDICC · Negotiation · Forecasting' },
+      { group: 'Tools', items: 'Salesforce · Gong · Outreach' },
+      { group: 'Markets', items: 'Mid-market · SaaS' },
+    ],
+    links: [{ label: 'linkedin.com/in/ethanpark', url: 'https://example.com' }],
+    certifications: ['MEDDICC Certified (2022)'],
+    custom: [
+      {
+        heading: 'Awards',
+        entries: [{ title: "President's Club", detail: '2022 and 2023' }],
       },
     ],
   },
@@ -681,106 +681,6 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       },
     ],
   },
-  'double-column': {
-    name: 'Rachel Moore',
-    role: 'High School Science Teacher',
-    contact: 'rachel.moore@example.com · (303) 555-0145 · Denver, CO',
-    summary:
-      'Science teacher who makes chemistry hands-on and helps every student pass.',
-    experience: [
-      {
-        title: 'Science Teacher',
-        org: 'Lincoln High School',
-        dates: '2019-08 — Present',
-        bullets: [
-          'Raised the AP Chemistry pass rate from 58% to 81%.',
-          'Started a robotics club of 35 students.',
-        ],
-      },
-      {
-        title: 'Science Teacher',
-        org: 'Aurora Middle School',
-        dates: '2016-08 — 2019-06',
-        bullets: ['Built a lab curriculum adopted district-wide.'],
-      },
-      {
-        title: 'Student Teacher',
-        org: 'Denver Public Schools',
-        dates: '2015-08 — 2016-05',
-        bullets: ['Taught 5 biology sections.'],
-      },
-    ],
-    education: [
-      {
-        degree: 'MA, Education',
-        school: 'University of Colorado',
-        dates: '2014 — 2016',
-      },
-    ],
-    skills: [
-      { group: 'Teaching', items: 'Chemistry · Biology · AP' },
-      { group: 'Classroom', items: 'Differentiation · Assessment' },
-      { group: 'Tools', items: 'Google Classroom · PhET' },
-    ],
-    links: [{ label: 'linkedin.com/in/rmoore', url: 'https://example.com' }],
-    certifications: ['Colorado Teaching License (2016)'],
-    custom: [
-      {
-        heading: 'Awards',
-        entries: [{ title: 'District Teacher of the Year', detail: '2023' }],
-      },
-    ],
-  },
-  'double-column-logos': {
-    name: 'Samuel Ortiz',
-    role: 'Clinical Pharmacist',
-    contact: 'samuel.ortiz@example.com · (602) 555-0187 · Phoenix, AZ',
-    summary:
-      'Clinical pharmacist improving medication safety across inpatient units.',
-    experience: [
-      {
-        title: 'Clinical Pharmacist',
-        org: 'Desert Valley Hospital',
-        dates: '2020-07 — Present',
-        bullets: [
-          'Cut adverse drug events 30% with a new review protocol.',
-          'Led antibiotic stewardship for 3 units.',
-        ],
-      },
-      {
-        title: 'Staff Pharmacist',
-        org: 'Canyon Health',
-        dates: '2017-07 — 2020-06',
-        bullets: ['Verified 400+ orders per shift.'],
-      },
-      {
-        title: 'Pharmacy Resident',
-        org: 'Mesa Medical Center',
-        dates: '2016-07 — 2017-06',
-        bullets: ['Rotated through ICU, oncology and ED.'],
-      },
-    ],
-    education: [
-      {
-        degree: 'PharmD',
-        school: 'University of Arizona',
-        dates: '2012 — 2016',
-      },
-    ],
-    skills: [
-      { group: 'Clinical', items: 'Stewardship, Dosing, Anticoagulation' },
-      { group: 'Safety', items: 'Med reconciliation, Audits' },
-      { group: 'Systems', items: 'Epic, Pyxis' },
-    ],
-    links: [{ label: 'linkedin.com/in/sortiz', url: 'https://example.com' }],
-    certifications: ['BCPS (2019)'],
-    custom: [
-      {
-        heading: 'Teaching',
-        entries: [{ title: 'Preceptor for 20 students', detail: '' }],
-      },
-    ],
-  },
   elegant: {
     name: 'Charlotte Hayes',
     role: 'Financial Analyst',
@@ -828,6 +728,56 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       {
         heading: 'Leadership',
         entries: [{ title: 'Women in Finance', detail: 'mentor' }],
+      },
+    ],
+  },
+  'double-column': {
+    name: 'Rachel Moore',
+    role: 'High School Science Teacher',
+    contact: 'rachel.moore@example.com · (303) 555-0145 · Denver, CO',
+    summary:
+      'Science teacher who makes chemistry hands-on and helps every student pass.',
+    experience: [
+      {
+        title: 'Science Teacher',
+        org: 'Lincoln High School',
+        dates: '2019-08 — Present',
+        bullets: [
+          'Raised the AP Chemistry pass rate from 58% to 81%.',
+          'Started a robotics club of 35 students.',
+        ],
+      },
+      {
+        title: 'Science Teacher',
+        org: 'Aurora Middle School',
+        dates: '2016-08 — 2019-06',
+        bullets: ['Built a lab curriculum adopted district-wide.'],
+      },
+      {
+        title: 'Student Teacher',
+        org: 'Denver Public Schools',
+        dates: '2015-08 — 2016-05',
+        bullets: ['Taught 5 biology sections.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'MA, Education',
+        school: 'University of Colorado',
+        dates: '2014 — 2016',
+      },
+    ],
+    skills: [
+      { group: 'Teaching', items: 'Chemistry · Biology · AP' },
+      { group: 'Classroom', items: 'Differentiation · Assessment' },
+      { group: 'Tools', items: 'Google Classroom · PhET' },
+    ],
+    links: [{ label: 'linkedin.com/in/rmoore', url: 'https://example.com' }],
+    certifications: ['Colorado Teaching License (2016)'],
+    custom: [
+      {
+        heading: 'Awards',
+        entries: [{ title: 'District Teacher of the Year', detail: '2023' }],
       },
     ],
   },
@@ -883,6 +833,56 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       },
     ],
   },
+  'double-column-logos': {
+    name: 'Samuel Ortiz',
+    role: 'Clinical Pharmacist',
+    contact: 'samuel.ortiz@example.com · (602) 555-0187 · Phoenix, AZ',
+    summary:
+      'Clinical pharmacist improving medication safety across inpatient units.',
+    experience: [
+      {
+        title: 'Clinical Pharmacist',
+        org: 'Desert Valley Hospital',
+        dates: '2020-07 — Present',
+        bullets: [
+          'Cut adverse drug events 30% with a new review protocol.',
+          'Led antibiotic stewardship for 3 units.',
+        ],
+      },
+      {
+        title: 'Staff Pharmacist',
+        org: 'Canyon Health',
+        dates: '2017-07 — 2020-06',
+        bullets: ['Verified 400+ orders per shift.'],
+      },
+      {
+        title: 'Pharmacy Resident',
+        org: 'Mesa Medical Center',
+        dates: '2016-07 — 2017-06',
+        bullets: ['Rotated through ICU, oncology and ED.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'PharmD',
+        school: 'University of Arizona',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      { group: 'Clinical', items: 'Stewardship, Dosing, Anticoagulation' },
+      { group: 'Safety', items: 'Med reconciliation, Audits' },
+      { group: 'Systems', items: 'Epic, Pyxis' },
+    ],
+    links: [{ label: 'linkedin.com/in/sortiz', url: 'https://example.com' }],
+    certifications: ['BCPS (2019)'],
+    custom: [
+      {
+        heading: 'Teaching',
+        entries: [{ title: 'Preceptor for 20 students', detail: '' }],
+      },
+    ],
+  },
   polished: {
     name: 'Luca Romano',
     role: 'Executive Chef',
@@ -931,6 +931,990 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
         heading: 'Press',
         entries: [
           { title: 'Miami New Times', detail: 'Best New Restaurant 2022' },
+        ],
+      },
+    ],
+  },
+  ledger: {
+    name: 'Jonathan Reyes',
+    role: 'Investment Banking Associate',
+    contact: 'j.reyes@example.com · (212) 555-0193 · New York, NY',
+    summary:
+      'Associate in mid-market M&A with eleven closed deals across industrials and business services. Builds the models and runs diligence end to end.',
+    experience: [
+      {
+        title: 'Associate, M&A',
+        org: 'Halden Partners · New York, NY',
+        dates: '2022-07 — Present',
+        bullets: [
+          'Ran the model and diligence on six closed sell-side deals worth $1.4B in total.',
+          'Rebuilt the firm’s LBO template; first-draft turnaround down from four days to two.',
+        ],
+      },
+      {
+        title: 'Analyst, Industrials',
+        org: 'Marlowe & Pierce · Boston, MA',
+        dates: '2020-07 — 2022-06',
+        bullets: ['Built valuation and merger models for 14 live mandates.'],
+      },
+      {
+        title: 'Summer Analyst',
+        org: 'Granite Capital · Boston, MA',
+        dates: '2019-06 — 2019-08',
+        bullets: ['Screened 200 targets for a roll-up thesis.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Finance',
+        school: 'Boston College',
+        dates: '2016 — 2020',
+      },
+    ],
+    skills: [
+      {
+        group: 'Modelling',
+        items: 'LBO · DCF · Merger models',
+      },
+      {
+        group: 'Tools',
+        items: 'Excel · Capital IQ · PitchBook',
+      },
+      {
+        group: 'Deals',
+        items: 'Diligence · CIMs · Buyer outreach',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/jreyes',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['CFA Level II Candidate'],
+    custom: [
+      {
+        heading: 'Deals',
+        entries: [
+          {
+            title: 'Project Atlas',
+            detail: '$420M sale of a packaging group',
+          },
+        ],
+      },
+    ],
+  },
+  terminal: {
+    name: 'Arjun Mehta',
+    role: 'Site Reliability Engineer',
+    contact: 'arjun.mehta@example.com · (206) 555-0137 · Seattle, WA',
+    summary:
+      'SRE keeping payment services at four nines. Writes the runbooks, owns on-call health and turns incidents into fixes that stay fixed.',
+    experience: [
+      {
+        title: 'Senior SRE',
+        org: 'Tallyhook · Seattle, WA',
+        dates: '2021-05 — Present',
+        bullets: [
+          'Took checkout availability from 99.92% to 99.99% over four quarters.',
+          'Cut pages per on-call week from 31 to 6 by retiring noisy alerts.',
+        ],
+        tech: 'Kubernetes · Terraform · Go · Prometheus',
+      },
+      {
+        title: 'Platform Engineer',
+        org: 'Brightlane · Portland, OR',
+        dates: '2018-09 — 2021-04',
+        bullets: ['Moved 140 services onto one deploy pipeline.'],
+        tech: 'AWS · ArgoCD · Python',
+      },
+      {
+        title: 'Systems Administrator',
+        org: 'Cedar Labs · Portland, OR',
+        dates: '2016-06 — 2018-08',
+        bullets: ['Automated server builds with Ansible.'],
+        tech: 'Linux · Ansible · Bash',
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Computer Science',
+        school: 'Oregon State University',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Infrastructure',
+        items: 'Kubernetes · Terraform · AWS',
+      },
+      {
+        group: 'Observability',
+        items: 'Prometheus · Grafana · OpenTelemetry',
+      },
+      {
+        group: 'Languages',
+        items: 'Go · Python · Bash',
+      },
+    ],
+    links: [
+      {
+        label: 'github.com/arjunmehta',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Kubernetes Administrator (2023)'],
+    custom: [
+      {
+        heading: 'Talks',
+        entries: [
+          {
+            title: 'SREcon Americas',
+            detail: 'Retiring the alert nobody reads, 2024',
+          },
+        ],
+      },
+    ],
+  },
+  poster: {
+    name: 'Maya Lindqvist',
+    role: 'Senior Copywriter',
+    contact: 'maya.lindqvist@example.com · (323) 555-0164 · Los Angeles, CA',
+    summary:
+      'Copywriter for consumer brands who lives between the headline and the data. Campaigns that read well and move the numbers.',
+    experience: [
+      {
+        title: 'Senior Copywriter',
+        org: 'Bright Fable Studio · Los Angeles, CA',
+        dates: '2021-02 — Present',
+        bullets: [
+          'Wrote the relaunch campaign for a juice brand; trial up 38% in the first quarter.',
+          'Lead writer on three national TV spots and their social cut-downs.',
+        ],
+      },
+      {
+        title: 'Copywriter',
+        org: 'Northpaw Agency · San Diego, CA',
+        dates: '2018-04 — 2021-01',
+        bullets: ['Wrote web and email for 12 retail clients.'],
+      },
+      {
+        title: 'Junior Copywriter',
+        org: 'Saltbox Creative · San Diego, CA',
+        dates: '2016-07 — 2018-03',
+        bullets: ['Named two product lines still on shelves.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BA, English',
+        school: 'UC San Diego',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Writing',
+        items: 'Headlines · Scripts · Naming',
+      },
+      {
+        group: 'Channels',
+        items: 'TV · Social · Email',
+      },
+      {
+        group: 'Tools',
+        items: 'Figma · Notion · Google Ads',
+      },
+    ],
+    links: [
+      {
+        label: 'mayalindqvist.example.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Google Ads Search Certification (2023)'],
+    custom: [
+      {
+        heading: 'Awards',
+        entries: [
+          {
+            title: 'One Show',
+            detail: 'Merit, Integrated Campaign 2023',
+          },
+        ],
+      },
+    ],
+  },
+  tiles: {
+    name: 'Ines Duarte',
+    role: 'Product Manager',
+    contact: 'ines.duarte@example.com · (415) 555-0118 · San Francisco, CA',
+    summary:
+      'Product manager for B2B workflow tools. Turns customer interviews into roadmaps engineers believe in and ships in small, measured steps.',
+    experience: [
+      {
+        title: 'Senior Product Manager',
+        org: 'Fieldnote · San Francisco, CA',
+        dates: '2021-08 — Present',
+        bullets: [
+          'Launched approvals; 41% of paying teams adopted it within two months.',
+          'Ran 60 customer interviews a quarter and set up the team’s research repository.',
+        ],
+        tech: 'Amplitude · Jira · Figma',
+      },
+      {
+        title: 'Product Manager',
+        org: 'Quillstack · Oakland, CA',
+        dates: '2019-03 — 2021-07',
+        bullets: ['Rebuilt onboarding; activation up from 22% to 35%.'],
+        tech: 'Mixpanel · Linear',
+      },
+      {
+        title: 'Business Analyst',
+        org: 'Arcway Consulting · San Jose, CA',
+        dates: '2017-06 — 2019-02',
+        bullets: ['Mapped processes for four SaaS clients.'],
+        tech: 'SQL · Excel',
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Industrial Engineering',
+        school: 'UC Berkeley',
+        dates: '2013 — 2017',
+      },
+    ],
+    skills: [
+      {
+        group: 'Product',
+        items: 'Roadmaps · Discovery · Pricing',
+      },
+      {
+        group: 'Data',
+        items: 'SQL · Amplitude · A/B testing',
+      },
+      {
+        group: 'Delivery',
+        items: 'Scrum · Specs · Launch plans',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/inesduarte',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Scrum Product Owner (2022)'],
+    custom: [
+      {
+        heading: 'Achievements',
+        entries: [
+          {
+            title: 'Approvals launch',
+            detail: '41% adoption in eight weeks',
+          },
+        ],
+      },
+    ],
+  },
+  regent: {
+    name: 'Eleanor Whitfield',
+    role: 'Executive Assistant to the CEO',
+    contact: 'e.whitfield@example.com · (617) 555-0152 · Boston, MA',
+    summary:
+      'Executive assistant to chief executives for twelve years. Runs calendars across time zones, board logistics and the details nobody else sees.',
+    experience: [
+      {
+        title: 'Executive Assistant to the CEO',
+        org: 'Ashby Holdings · Boston, MA',
+        dates: '2019-01 — Present',
+        bullets: [
+          'Run the CEO’s calendar, travel and four board meetings a year.',
+          'Rebuilt the board-pack process; papers out a week earlier every quarter.',
+        ],
+      },
+      {
+        title: 'Executive Assistant',
+        org: 'Lowell & Grant LLP · Boston, MA',
+        dates: '2015-03 — 2018-12',
+        bullets: ['Supported two managing partners and their teams.'],
+      },
+      {
+        title: 'Office Coordinator',
+        org: 'Harbor Trust · Providence, RI',
+        dates: '2012-06 — 2015-02',
+        bullets: ['Ran the office for a staff of 40.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BA, Communication',
+        school: 'Boston University',
+        dates: '2008 — 2012',
+      },
+    ],
+    skills: [
+      {
+        group: 'Coordination',
+        items: 'Calendars · Travel · Events',
+      },
+      {
+        group: 'Governance',
+        items: 'Board packs · Minutes',
+      },
+      {
+        group: 'Tools',
+        items: 'Outlook · Concur · DocuSign',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/ewhitfield',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Administrative Professional (2021)'],
+    custom: [
+      {
+        heading: 'Languages',
+        entries: [
+          {
+            title: 'French',
+            detail: 'Professional working proficiency',
+          },
+        ],
+      },
+    ],
+  },
+  gazette: {
+    name: 'Thomas Calloway',
+    role: 'Investigative Reporter',
+    contact: 't.calloway@example.com · (215) 555-0181 · Philadelphia, PA',
+    summary:
+      'Reporter covering city hall and public money. Reads the budget so readers don’t have to, and follows the records until the story holds.',
+    experience: [
+      {
+        title: 'Investigative Reporter',
+        org: 'The Delaware Ledger · Philadelphia, PA',
+        dates: '2019-09 — Present',
+        bullets: [
+          'Broke a contracts series that led to a city audit and two resignations.',
+          'Built the paper’s public-records request tracker, now used by the newsroom.',
+        ],
+      },
+      {
+        title: 'Metro Reporter',
+        org: 'Trenton Evening Post · Trenton, NJ',
+        dates: '2016-05 — 2019-08',
+        bullets: [
+          'Covered schools and county government, five stories a week.',
+        ],
+      },
+      {
+        title: 'Reporting Fellow',
+        org: 'Newsroom Collective · New York, NY',
+        dates: '2015-06 — 2016-04',
+        bullets: ['Fact-checked long-form features.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'MS, Journalism',
+        school: 'Columbia University',
+        dates: '2014 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Reporting',
+        items: 'Records requests · Interviews · Data',
+      },
+      {
+        group: 'Data',
+        items: 'Excel · SQL · Datawrapper',
+      },
+      {
+        group: 'Writing',
+        items: 'Long-form · Explainers · Editing',
+      },
+    ],
+    links: [
+      {
+        label: 'tcalloway.example.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['IRE Data Journalism Bootcamp (2020)'],
+    custom: [
+      {
+        heading: 'Awards',
+        entries: [
+          {
+            title: 'Keystone Press Award',
+            detail: 'Investigative Reporting, 2023',
+          },
+        ],
+      },
+    ],
+  },
+  sandstone: {
+    name: 'Clara Benton',
+    role: 'Early Childhood Educator',
+    contact: 'clara.benton@example.com · (512) 555-0126 · Austin, TX',
+    summary:
+      'Lead teacher for pre-K classrooms of eighteen. Play-based learning, careful observation, and families who know what their child did today.',
+    experience: [
+      {
+        title: 'Lead Pre-K Teacher',
+        org: 'Little Oaks School · Austin, TX',
+        dates: '2020-08 — Present',
+        bullets: [
+          'Lead a class of 18 and two aides; kindergarten-readiness scores up 19%.',
+          'Started a family portfolio app now used by every classroom in the school.',
+        ],
+      },
+      {
+        title: 'Assistant Teacher',
+        org: 'Sunfield Early Learning · Austin, TX',
+        dates: '2017-08 — 2020-07',
+        bullets: ['Planned the daily literacy circle for three-year-olds.'],
+      },
+      {
+        title: 'Camp Counselor',
+        org: 'Riverside Day Camp · San Marcos, TX',
+        dates: '2015-06 — 2017-08',
+        bullets: ['Ran outdoor programmes for 30 children.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Early Childhood Education',
+        school: 'Texas State University',
+        dates: '2013 — 2017',
+      },
+    ],
+    skills: [
+      {
+        group: 'Teaching',
+        items: 'Play-based learning · Literacy · Assessment',
+      },
+      {
+        group: 'Care',
+        items: 'Inclusion · Behaviour support',
+      },
+      {
+        group: 'Families',
+        items: 'Conferences · Portfolios',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/clarabenton',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['CPR and First Aid (2024)'],
+    custom: [
+      {
+        heading: 'Volunteering',
+        entries: [
+          {
+            title: 'Austin Reads',
+            detail: 'Saturday story hour, since 2019',
+          },
+        ],
+      },
+    ],
+  },
+  clinic: {
+    name: 'Marcus Delgado',
+    role: 'Physical Therapist',
+    contact: 'm.delgado@example.com · (602) 555-0145 · Phoenix, AZ',
+    summary:
+      'Physical therapist in outpatient orthopaedics and sports recovery. Plans that patients follow, measured visit by visit.',
+    experience: [
+      {
+        title: 'Senior Physical Therapist',
+        org: 'Desert Motion Clinic · Phoenix, AZ',
+        dates: '2020-02 — Present',
+        bullets: [
+          'Carry a caseload of 60 patients a week with a 94% plan-completion rate.',
+          'Started the post-ACL return-to-sport programme now run at three sites.',
+        ],
+      },
+      {
+        title: 'Physical Therapist',
+        org: 'Valley Orthopedics · Mesa, AZ',
+        dates: '2017-06 — 2020-01',
+        bullets: ['Treated post-surgical knee and shoulder patients.'],
+      },
+      {
+        title: 'PT Resident',
+        org: 'St. Ignatius Hospital · Tucson, AZ',
+        dates: '2016-07 — 2017-05',
+        bullets: ['Rotated through inpatient and neuro rehab.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Doctor of Physical Therapy',
+        school: 'University of Arizona',
+        dates: '2013 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Clinical',
+        items: 'Manual therapy · Gait analysis · Dry needling',
+      },
+      {
+        group: 'Systems',
+        items: 'WebPT · Epic',
+      },
+      {
+        group: 'Care',
+        items: 'Patient education · Home programmes',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/marcusdelgado',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Orthopaedic Clinical Specialist (OCS)', 'BLS (2024)'],
+    custom: [
+      {
+        heading: 'Teaching',
+        entries: [
+          {
+            title: 'Clinical instructor',
+            detail: 'Eight DPT students since 2021',
+          },
+        ],
+      },
+    ],
+  },
+  'index-grid': {
+    name: 'Sofia Brandt',
+    role: 'Architect',
+    contact: 'sofia.brandt@example.com · (312) 555-0170 · Chicago, IL',
+    summary:
+      'Licensed architect for civic and education buildings. Brings projects from concept to handover on budget, with the drawings to prove it.',
+    experience: [
+      {
+        title: 'Project Architect',
+        org: 'Hale Moss Architects · Chicago, IL',
+        dates: '2020-03 — Present',
+        bullets: [
+          'Led a $38M library from schematic design to opening, on budget.',
+          'Ran coordination for a 12-firm consultant team in Revit.',
+        ],
+      },
+      {
+        title: 'Architect',
+        org: 'Studio Verso · Milwaukee, WI',
+        dates: '2016-09 — 2020-02',
+        bullets: ['Designed three K–8 school additions.'],
+      },
+      {
+        title: 'Architectural Designer',
+        org: 'Lattice Works · Minneapolis, MN',
+        dates: '2014-07 — 2016-08',
+        bullets: ['Drew construction documents for housing.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'M.Arch',
+        school: 'University of Michigan',
+        dates: '2012 — 2014',
+      },
+    ],
+    skills: [
+      {
+        group: 'Design',
+        items: 'Schematic design · Detailing · Codes',
+      },
+      {
+        group: 'Software',
+        items: 'Revit · Rhino · AutoCAD',
+      },
+      {
+        group: 'Delivery',
+        items: 'CA · Specifications · Budgets',
+      },
+    ],
+    links: [
+      {
+        label: 'sofiabrandt.example.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Licensed Architect, Illinois', 'LEED AP BD+C'],
+    custom: [
+      {
+        heading: 'Projects',
+        entries: [
+          {
+            title: 'Northside Library',
+            detail: 'Civic, 62,000 sq ft, 2023',
+          },
+        ],
+      },
+    ],
+  },
+  facet: {
+    name: 'Derek Holloway',
+    role: 'Business Development Manager',
+    contact: 'd.holloway@example.com · (469) 555-0109 · Dallas, TX',
+    summary:
+      'Business development manager opening new logistics accounts. Builds pipeline from cold and closes it, quarter after quarter.',
+    experience: [
+      {
+        title: 'Business Development Manager',
+        org: 'Freightwell · Dallas, TX',
+        dates: '2021-01 — Present',
+        bullets: [
+          'Opened 23 new enterprise accounts worth $6.8M a year.',
+          'Hit 128% of quota in 2023 and 117% in 2024.',
+        ],
+      },
+      {
+        title: 'Account Manager',
+        org: 'Routeline · Houston, TX',
+        dates: '2017-08 — 2020-12',
+        bullets: ['Grew a book of 40 accounts by 31%.'],
+      },
+      {
+        title: 'Sales Development Rep',
+        org: 'Cargo North · Houston, TX',
+        dates: '2015-06 — 2017-07',
+        bullets: ['Booked 25 qualified meetings a month.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BBA, Marketing',
+        school: 'Texas A&M University',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Sales',
+        items: 'Prospecting · Negotiation · Forecasting',
+      },
+      {
+        group: 'Tools',
+        items: 'Salesforce · Outreach · Gong',
+      },
+      {
+        group: 'Markets',
+        items: 'Logistics · Retail · Manufacturing',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/derekholloway',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Challenger Sales Certified (2022)'],
+    custom: [
+      {
+        heading: 'Key achievements',
+        entries: [
+          {
+            title: 'President’s Club',
+            detail: '2023 and 2024',
+          },
+          {
+            title: 'Largest deal',
+            detail: '$1.9M a year, 2024',
+          },
+        ],
+      },
+    ],
+  },
+  nord: {
+    name: 'Elin Sørensen',
+    role: 'Data Scientist',
+    contact: 'elin.sorensen@example.com · (720) 555-0133 · Denver, CO',
+    summary:
+      'Data scientist building forecasting and pricing models for marketplaces. Models that ship, measured against the decision they change.',
+    experience: [
+      {
+        title: 'Senior Data Scientist',
+        org: 'Stayhaven · Denver, CO',
+        dates: '2021-04 — Present',
+        bullets: [
+          'Built the nightly pricing model; host revenue up 7% in a controlled test.',
+          'Set up the team’s experiment review, now required for every launch.',
+        ],
+        tech: 'Python · dbt · BigQuery',
+      },
+      {
+        title: 'Data Scientist',
+        org: 'Parcelo · Boulder, CO',
+        dates: '2018-07 — 2021-03',
+        bullets: ['Forecast demand by region; stockouts down 18%.'],
+        tech: 'Python · Airflow',
+      },
+      {
+        title: 'Data Analyst',
+        org: 'Summit Retail · Denver, CO',
+        dates: '2016-06 — 2018-06',
+        bullets: ['Built weekly sales reporting for 90 stores.'],
+        tech: 'SQL · Tableau',
+      },
+    ],
+    education: [
+      {
+        degree: 'MS, Statistics',
+        school: 'University of Colorado',
+        dates: '2014 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Modelling',
+        items: 'Forecasting · Pricing · Causal inference',
+      },
+      {
+        group: 'Stack',
+        items: 'Python · SQL · dbt',
+      },
+      {
+        group: 'Platforms',
+        items: 'BigQuery · Airflow · Looker',
+      },
+    ],
+    links: [
+      {
+        label: 'github.com/elinsorensen',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Google Professional Data Engineer (2023)'],
+    custom: [
+      {
+        heading: 'Writing',
+        entries: [
+          {
+            title: 'Stayhaven tech blog',
+            detail: 'Pricing without a crystal ball, 2024',
+          },
+        ],
+      },
+    ],
+  },
+  atelier: {
+    name: 'Vivienne Laurent',
+    role: 'Interior Designer',
+    contact: 'v.laurent@example.com · (646) 555-0177 · New York, NY',
+    summary:
+      'Interior designer for boutique hotels and private homes. Rooms with a point of view, delivered on time and to the last swatch.',
+    experience: [
+      {
+        title: 'Senior Interior Designer',
+        org: 'Maison Ardent · New York, NY',
+        dates: '2020-05 — Present',
+        bullets: [
+          'Led interiors for a 64-room boutique hotel, opened on schedule.',
+          'Built the studio’s sourcing library of 1,200 vetted makers.',
+        ],
+      },
+      {
+        title: 'Interior Designer',
+        org: 'Atelier Rue · Brooklyn, NY',
+        dates: '2017-02 — 2020-04',
+        bullets: ['Designed 18 private residences from brief to install.'],
+      },
+      {
+        title: 'Design Assistant',
+        org: 'Linden Interiors · Hudson, NY',
+        dates: '2015-06 — 2017-01',
+        bullets: ['Drew plans and ran samples.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BFA, Interior Design',
+        school: 'Parsons School of Design',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Design',
+        items: 'Space planning · FF&E · Lighting',
+      },
+      {
+        group: 'Software',
+        items: 'AutoCAD · SketchUp · Enscape',
+      },
+      {
+        group: 'Craft',
+        items: 'Sourcing · Textiles · Styling',
+      },
+    ],
+    links: [
+      {
+        label: 'viviennelaurent.example.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['NCIDQ Certified'],
+    custom: [
+      {
+        heading: 'Press',
+        entries: [
+          {
+            title: 'Elle Decor',
+            detail: 'Hotel of the year shortlist, 2024',
+          },
+        ],
+      },
+    ],
+  },
+  blueprint: {
+    name: 'Kevin Okonjo',
+    role: 'Civil Engineer',
+    contact: 'kevin.okonjo@example.com · (713) 555-0158 · Houston, TX',
+    summary:
+      'Licensed civil engineer delivering roadway and drainage projects for public clients. Designs that pass review the first time and build to budget.',
+    experience: [
+      {
+        title: 'Project Engineer',
+        org: 'Gulfline Engineering · Houston, TX',
+        dates: '2020-01 — Present',
+        bullets: [
+          'Delivered a $24M drainage upgrade protecting 3,000 homes, under budget.',
+          'Cut plan-review comments by 40% with a shared QA checklist.',
+        ],
+        tech: 'Civil 3D · HEC-RAS · Bluebeam',
+      },
+      {
+        title: 'Civil Engineer',
+        org: 'Brazos Design Group · Austin, TX',
+        dates: '2016-08 — 2019-12',
+        bullets: ['Designed six arterial road widenings.'],
+        tech: 'MicroStation · OpenRoads',
+      },
+      {
+        title: 'Engineer in Training',
+        org: 'City of Austin · Austin, TX',
+        dates: '2014-06 — 2016-07',
+        bullets: ['Inspected utility work on 30 sites.'],
+        tech: 'AutoCAD · GIS',
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Civil Engineering',
+        school: 'Texas A&M University',
+        dates: '2010 — 2014',
+      },
+    ],
+    skills: [
+      {
+        group: 'Design',
+        items: 'Roadway · Drainage · Grading',
+      },
+      {
+        group: 'Software',
+        items: 'Civil 3D · HEC-RAS · ArcGIS',
+      },
+      {
+        group: 'Delivery',
+        items: 'Permits · Estimates · Inspection',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/kevinokonjo',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Professional Engineer, Texas', 'OSHA 30 (2023)'],
+    custom: [
+      {
+        heading: 'Projects',
+        entries: [
+          {
+            title: 'Bayou Park Detention',
+            detail: '$24M, 2023',
+          },
+        ],
+      },
+    ],
+  },
+  ribbon: {
+    name: 'Paloma Reyes-Hart',
+    role: 'Event Producer',
+    contact: 'paloma.rh@example.com · (702) 555-0141 · Las Vegas, NV',
+    summary:
+      'Event producer for conferences and brand launches of up to 5,000 guests. Runs of show that keep to the minute and budgets that keep to the dollar.',
+    experience: [
+      {
+        title: 'Senior Event Producer',
+        org: 'Marquee & Co. · Las Vegas, NV',
+        dates: '2020-06 — Present',
+        bullets: [
+          'Produced a 5,000-guest tech conference three years running, 4.8/5 attendee rating.',
+          'Renegotiated venue contracts; costs down 14% on the same footprint.',
+        ],
+      },
+      {
+        title: 'Event Manager',
+        org: 'Halcyon Hotels · Phoenix, AZ',
+        dates: '2017-03 — 2020-05',
+        bullets: ['Ran 120 weddings and corporate events a year.'],
+      },
+      {
+        title: 'Event Coordinator',
+        org: 'Sunbelt Expos · Phoenix, AZ',
+        dates: '2015-05 — 2017-02',
+        bullets: ['Coordinated exhibitors for trade shows.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Hospitality Management',
+        school: 'UNLV',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Production',
+        items: 'Run of show · AV · Staging',
+      },
+      {
+        group: 'Planning',
+        items: 'Budgets · Vendors · Contracts',
+      },
+      {
+        group: 'Tools',
+        items: 'Cvent · Asana · Excel',
+      },
+    ],
+    links: [
+      {
+        label: 'palomareyeshart.example.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Meeting Professional (CMP)'],
+    custom: [
+      {
+        heading: 'Events',
+        entries: [
+          {
+            title: 'Lumen Summit',
+            detail: '5,000 guests, 2024',
+          },
         ],
       },
     ],

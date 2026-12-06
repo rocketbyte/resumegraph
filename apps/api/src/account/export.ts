@@ -13,10 +13,10 @@ import {
   type PersonalDataExport,
   type RunRecord,
 } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 
 type ExportDeps = Pick<
-  RunsDeps,
+  ApiDeps,
   | 'profileStore'
   | 'runStore'
   | 'coverLetterStore'
@@ -27,6 +27,8 @@ type ExportDeps = Pick<
   | 'subscriptionStore'
   | 'purchaseStore'
   | 'resumeVersionStore'
+  | 'sharedResumeStore'
+  | 'assessmentResultStore'
 > & { readUsage: (uid: string) => Promise<PersonalDataExport['usage']> };
 
 function kept(store: DataStore): string {
@@ -110,17 +112,20 @@ export async function buildPersonalDataExport(
       deps.subscriptionStore.get(uid),
       deps.purchaseStore.listByOwner(uid),
     ]);
-  const [runs, letters, versions, applications, reminders] = await Promise.all([
-    Promise.all(summaries.map((s) => deps.runStore.get(s.run_id, uid))),
-    Promise.all(
-      letterSummaries.map((s) => deps.coverLetterStore.getById(uid, s.id)),
-    ),
-    Promise.all(
-      summaries.map((s) => deps.resumeVersionStore.listFull(s.run_id, uid)),
-    ),
-    exportApplications(deps.applicationStore, deps.interviewRoundStore, uid),
-    deps.reminderStore.listAllForOwner(uid),
-  ]);
+  const [runs, letters, versions, applications, reminders, shares, scores] =
+    await Promise.all([
+      Promise.all(summaries.map((s) => deps.runStore.get(s.run_id, uid))),
+      Promise.all(
+        letterSummaries.map((s) => deps.coverLetterStore.getById(uid, s.id)),
+      ),
+      Promise.all(
+        summaries.map((s) => deps.resumeVersionStore.listFull(s.run_id, uid)),
+      ),
+      exportApplications(deps.applicationStore, deps.interviewRoundStore, uid),
+      deps.reminderStore.listAllForOwner(uid),
+      deps.sharedResumeStore.listByOwner(uid),
+      deps.assessmentResultStore.listByOwner(uid),
+    ]);
 
   return {
     format: PERSONAL_DATA_EXPORT_FORMAT,
@@ -139,6 +144,8 @@ export async function buildPersonalDataExport(
       resume: v.resume,
       updated_at: v.updated_at,
     })),
+    shared_resumes: shares.map(({ owner_id: _owner, ...share }) => share),
+    assessment_results: scores.map(({ owner_id: _owner, ...score }) => score),
     usage: await deps.readUsage(uid),
     subscription: subscription && {
       plan: subscription.plan,

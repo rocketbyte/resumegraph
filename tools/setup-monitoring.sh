@@ -2,7 +2,8 @@
 #
 # Production monitoring as code (`production-capacity`, #98): an email channel,
 # uptime checks on both API functions, alert policies for downtime, error rate
-# and saturation, and optionally a monthly budget.
+# and saturation, scheduled-job failures and the payment sweep's heartbeat, and
+# optionally a monthly budget.
 #
 # Idempotent: anything that already exists (matched by display name) is left as
 # it is and reported. To change a threshold, delete the policy in the console
@@ -140,6 +141,41 @@ policy "${PREFIX}: api near its instance ceiling" \
 policy "${PREFIX}: apiWork near its instance ceiling" \
   "max(run_googleapis_com:container_instance_count{${RUN},service_name=\"apiwork\"}) >= ${WORK_SAT}" \
   "600s" "apiWork has run at 80% of WORK_MAX_INSTANCES for 10 minutes. Raise it only if the model provider's limits allow."
+
+# ── Scheduled jobs ───────────────────────────────────────────────────────────
+# A job that never runs, or dies before it can report, sends nothing to Sentry:
+# these alert on the platform's own logs instead.
+log_metric() {
+  local name="$1" description="$2" filter="$3"
+  if gcloud logging metrics describe "${name}" --project "${PROJECT}" >/dev/null 2>&1; then
+    echo "==> log metric exists: ${name}"
+    return
+  fi
+  gcloud logging metrics create "${name}" --project "${PROJECT}" \
+    --description="${description}" --log-filter="${filter}" >/dev/null
+  echo "==> created log metric: ${name}"
+}
+
+SWEEPS='resource.labels.service_name=("paymentreconcilesweep" OR "accountdeletionsweep" OR "guestexpirysweep")'
+log_metric "${PREFIX}_scheduled_job_failed" \
+  "A Cloud Scheduler attempt that failed: the job did not run or its function errored." \
+  'resource.type="cloud_scheduler_job" AND severity>=ERROR'
+log_metric "${PREFIX}_sweep_error" \
+  "An error logged by a scheduled sweep, including the payment sweep finding problems." \
+  "resource.type=\"cloud_run_revision\" AND ${SWEEPS} AND severity>=ERROR"
+log_metric "${PREFIX}_payment_sweep_ran" \
+  "The payment reconcile sweep finished (its heartbeat line)." \
+  'resource.type="cloud_run_revision" AND resource.labels.service_name="paymentreconcilesweep" AND textPayload:"payment reconcile sweep"'
+
+policy "${PREFIX}: scheduled job failed" \
+  "sum(increase(logging_googleapis_com:user_${PREFIX}_scheduled_job_failed[10m])) > 0" \
+  "0s" "A scheduled job (payment reconcile, account deletion, guest expiry) failed to run. Check Cloud Scheduler and the function's logs."
+policy "${PREFIX}: sweep reported a problem" \
+  "sum(increase(logging_googleapis_com:user_${PREFIX}_sweep_error[10m])) > 0" \
+  "0s" "A sweep logged an error: for the payment sweep, a subscription it could not reconcile or a webhook missing an event type. The detail is in Sentry and process_failures."
+policy "${PREFIX}: payment sweep stopped" \
+  "absent_over_time(logging_googleapis_com:user_${PREFIX}_payment_sweep_ran[13h])" \
+  "0s" "The payment reconcile sweep (every 6 hours) has not finished in 13 hours: missed renewals and cancellations are not being recorded."
 
 # ── Budget ───────────────────────────────────────────────────────────────────
 if [ -n "${BILLING_ACCOUNT}" ]; then

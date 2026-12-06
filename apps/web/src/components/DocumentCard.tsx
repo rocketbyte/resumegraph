@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import {
   DEFAULT_TEMPLATE_ID,
@@ -11,6 +12,7 @@ import { TEMPLATE_THUMBS } from '../features/template/thumbnails.js';
 import { useInterviewLink } from '../features/tailor/InterviewLauncher.js';
 import { DocumentCardMenu } from './DocumentCardMenu.js';
 import { ApplicationChip } from '../features/applications/documentLinks.js';
+import { SharedChip } from '../features/sharing/sharing.js';
 import { DocumentQuickAction } from './DocumentQuickAction.js';
 import { m } from '../i18n/index.js';
 import { Badge } from '@/components/ui/badge';
@@ -33,6 +35,8 @@ export interface DocumentCardProps {
   onRenamed?: (runId: string, name: string | null) => void;
   /** Injectable for tests; the menu falls back to the real client without it. */
   client?: Pick<ResumeClient, 'deleteRun' | 'renameRun' | 'archiveRun'>;
+  /** Injectable for tests: reads the resume the card draws. */
+  reader?: Pick<ResumeClient, 'getRun'>;
   /** Told when it was archived or restored, so the library can move the card. */
   onArchived?: (runId: string, archivedAt: string | null) => void;
   /**
@@ -67,6 +71,11 @@ export interface DocumentCardProps {
  * for it to draw a small picture would pull the whole editing machinery into
  * the library screen — the coupling `thumbnails.ts` exists to avoid.
  */
+/* The templates arrive with it, so the library paints its cards first. */
+const ResumeThumbnail = lazy(
+  () => import('../features/library/ResumeThumbnail.js'),
+);
+
 export function DocumentCard({
   run,
   coverLetter,
@@ -74,6 +83,7 @@ export function DocumentCard({
   onRenamed,
   onArchived,
   client,
+  reader,
 }: DocumentCardProps) {
   /*
    * The default, not a blank frame, for a resume nobody has designed. Such a
@@ -121,6 +131,17 @@ export function DocumentCard({
     <Card interactive className={DOC_CARD}>
       <div data-slot="card-preview" className={DOC_PREVIEW}>
         <Thumb />
+        {/* The resume itself, over the drawing, once it has loaded
+            (`library-real-thumbnails`). Only a finished run has one. */}
+        {run.status === 'done' && (
+          <Suspense fallback={null}>
+            <ResumeThumbnail
+              runId={run.run_id}
+              version={run.updated_at}
+              client={reader}
+            />
+          </Suspense>
+        )}
         {/*
           The TAILORED resume's match once the run has produced one, the
           original's while it has not (#27). The card has room for one number,
@@ -175,6 +196,7 @@ export function DocumentCard({
         {/* A document named after its date needs it said once. */}
         {!title.includes(date) && <p className={DOC_META}>{date}</p>}
         <ApplicationChip kind="resume" id={run.run_id} />
+        <SharedChip runId={run.run_id} />
       </div>
 
       {/* Status on the left, the card's actions on the right. */}

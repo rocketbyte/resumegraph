@@ -160,6 +160,26 @@ export const DATA_INVENTORY = [
     on_account_deletion: 'erase',
   },
   {
+    store: 'shared_resumes',
+    medium: 'firestore',
+    holds:
+      'Each resume the owner shared as a link (#142): the copy they published, contact details only when shown, and how many times it was viewed. Nothing about who viewed it.',
+    category: 'content',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'assessment_results',
+    medium: 'firestore',
+    holds:
+      'For each skill the owner was assessed on (#146): the number of attempts, the best and latest score with their dates and time taken, how far through the questions they have come in each language, and whether the owner published it. Never the questions or the answers.',
+    category: 'content',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
     store: 'pending_merges',
     medium: 'firestore',
     holds: 'A proposed change to the career record, holding two resumes.',
@@ -278,6 +298,46 @@ export const DATA_INVENTORY = [
     ttl_field: 'expires_ttl',
   },
   {
+    store: 'referral_codes',
+    medium: 'firestore',
+    holds: 'A member’s referral code, when it expires and how many used it.',
+    category: 'operational',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'referrals',
+    medium: 'firestore',
+    holds:
+      'Which code an account entered, whose it was, and when it first paid. Ids and dates only.',
+    category: 'operational',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'coupons',
+    medium: 'firestore',
+    holds:
+      'A coupon code’s hash, when it was made, and when and by which account it was redeemed.',
+    category: 'operational',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'commissions',
+    medium: 'firestore',
+    holds:
+      'Referral commissions: the two account ids, the amount paid, the rate, the commission and its dates.',
+    category: 'financial',
+    basis: 'legal_obligation',
+    retention: { kind: 'legal_hold', years: FINANCIAL_RECORD_RETENTION_YEARS },
+    on_account_deletion: 'legal_hold',
+    ttl_field: 'expires_ttl',
+  },
+  {
     store: 'account_deletions',
     medium: 'firestore',
     holds:
@@ -347,6 +407,15 @@ export const PROCESSORS = [
     location: 'United States. Standard Contractual Clauses.',
     retention:
       'Not used for training. Deleted within 30 days, or not retained under zero-data-retention.',
+  },
+  {
+    name: 'Synapset (Rocketbyte)',
+    purpose: 'Writes skills assessment questions and grades the answers.',
+    receives:
+      'The name of the skill being assessed and, when grading, the chosen answers. No resume text, no account id and nothing else about the candidate.',
+    location: 'United States (us-central1).',
+    retention:
+      'Questions are cached per skill for 30 days and shared by every account. Answers are not kept.',
   },
   {
     name: 'Sentry',

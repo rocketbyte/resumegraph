@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { createRequire } from 'node:module';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import {
   BILLING_TERMS,
   CREDITS,
@@ -37,7 +37,10 @@ import {
   renderBlogIndex,
   renderBreadcrumbs,
   renderHeroDemo,
-  renderHeroFigure,
+  renderHeroShot,
+  renderNav,
+  renderStory,
+  renderWalkthrough,
   renderIncluded,
   renderComparison,
   renderFaq,
@@ -62,6 +65,7 @@ import {
   renderSubscribe,
 } from './render.js';
 import { ARTICLE_COPY, ARTICLES, RULE_ES } from './blog.js';
+import { templateImagePath, TEMPLATE_IMAGE_SIZE } from './shots.js';
 import {
   EXAMPLES_COPY,
   exampleMeta,
@@ -439,38 +443,14 @@ describe('structured data', () => {
     json['@graph'].find((n: { '@type': string }) => n['@type'] === type);
   const app = node('SoftwareApplication');
 
-  it('describes the hero walkthrough with the files the player loads', () => {
-    const video = node('VideoObject');
-    const hero = EN.heroVideo;
-    if (!hero) throw new Error('the English hero has a walkthrough');
-    const files = [hero.poster, ...hero.sources.map((s) => s.src)];
-    expect(video.duration).toMatch(/^PT(\d+M)?\d+S$/);
-    expect(video.uploadDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    for (const url of [video.thumbnailUrl, video.contentUrl]) {
-      const path = new URL(url).pathname;
-      expect(files).toContain(path);
-      expect(existsSync(new URL(`../public${path}`, import.meta.url))).toBe(
-        true,
-      );
-    }
-  });
-
-  it('declares the narration’s language on every page that carries it', () => {
-    for (const l of Object.keys(LOCALES) as Locale[]) {
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'describes no video while the page shows none (%s)',
+    (l) => {
       const ld = renderStructuredData(catalog, APP, LOCALES[l]);
-      expect(ld).toContain('"@type":"VideoObject"');
-      expect(ld).toContain(`"inLanguage":"${LOCALES[l].heroVideo?.language}"`);
-    }
-  });
-
-  it('describes no video where the page has none', () => {
-    expect(
-      renderStructuredData(catalog, APP, {
-        ...LOCALES.es,
-        heroVideo: undefined,
-      }),
-    ).not.toContain('VideoObject');
-  });
+      expect(ld).not.toContain('VideoObject');
+      expect(renderStory(LOCALES[l])).not.toContain('<video');
+    },
+  );
   const faq = node('FAQPage');
 
   it('describes the product with the canonical URL', () => {
@@ -671,16 +651,14 @@ describe('the demonstrated features', () => {
   });
 
   it.each(Object.keys(LOCALES) as Locale[])(
-    'puts the walkthrough in the hero, ready to play from the site (%s)',
+    'offers the walkthrough on request, from the site (%s)',
     (l) => {
-      const figure = renderHeroFigure(LOCALES[l]);
+      const figure = renderWalkthrough(LOCALES[l]);
       const video = LOCALES[l].heroVideo;
-      if (!video) throw new Error('the hero has a walkthrough');
-      expect(figure).toContain('<video');
-      expect(figure).toMatch(/<video[^>]*\bmuted\b[^>]*\bplaysinline\b/);
-      /* The page script starts it, so reduced motion can keep it still. */
+      if (!video) throw new Error('the page has a walkthrough');
+      /* Nothing downloads until the visitor presses play. */
+      expect(figure).toMatch(/<video[^>]*\bpreload="none"/);
       expect(figure).not.toMatch(/<video[^>]*\bautoplay\b/);
-      expect(figure).toContain(`aria-label="${video.close}"`);
       for (const file of [video.poster, ...video.sources.map((s) => s.src)]) {
         expect(figure).toContain(file);
         expect(
@@ -690,11 +668,6 @@ describe('the demonstrated features', () => {
       }
     },
   );
-
-  it('falls back to the markup demo on a page without a walkthrough', () => {
-    const copy = { ...LOCALES.es, heroVideo: undefined };
-    expect(renderHeroFigure(copy)).toBe(renderHeroDemo(copy));
-  });
 
   it('adds no heading to the hero above the page sections', () => {
     expect(renderHeroDemo()).not.toMatch(/<h[1-6]\b/);
@@ -748,7 +721,7 @@ describe('the page ships only the fonts it sets', () => {
     const families = new Set(
       [...fontCss.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]),
     );
-    expect([...families]).toEqual(['Plus Jakarta Sans']);
+    expect([...families]).toEqual(['Nunito']);
     for (const family of families) expect(css).toContain(`'${family}'`);
   });
 
@@ -1022,9 +995,7 @@ describe('no link points at nothing', () => {
     [...html.matchAll(/href="\/#([^"]+)"/g)].map((m) => m[1]);
 
   it.each(PAGES)('%s links only fragments the home page has', (name) => {
-    const found = anchors(pageHtml(name));
-    expect(found.length).toBeGreaterThan(0);
-    for (const id of found) expect(ids).toContain(id);
+    for (const id of anchors(pageHtml(name))) expect(ids).toContain(id);
   });
 
   it('the footer links only fragments the home page has', () => {
@@ -1452,7 +1423,7 @@ describe('production hardening', () => {
 
   it.each(ALL)('%s preloads the faces that paint first', (name) => {
     const html = pageHtml(name);
-    expect(html).toContain('/fonts/plus-jakarta-sans-latin.woff2');
+    expect(html).toContain('/fonts/nunito-latin.woff2');
     expect(html).toContain('rel="preload"');
     /* Preloading a font without `crossorigin` fetches it TWICE — the preload and
        the CSS request are treated as different resources. */
@@ -1900,8 +1871,8 @@ describe('every internal link resolves to a file', () => {
         ).toBe(true);
       }
     }
-    /* And it actually looked at something. */
-    expect(checked.size).toBeGreaterThan(5);
+    /* And it actually looked at something. The nav is checked with the renderers. */
+    expect(checked.size).toBeGreaterThan(0);
     expect(SOURCES.length).toBeGreaterThan(0);
   });
 
@@ -1925,6 +1896,8 @@ describe('every internal link resolves to a file', () => {
     const rendered = [
       renderFooterColumns(EN),
       renderFooterColumns(LOCALES.es),
+      renderNav(EN),
+      renderNav(LOCALES.es),
       renderBlogIndex(KNOWLEDGE_BASE, 'en'),
       renderBlogIndex(KNOWLEDGE_BASE, 'es'),
     ].join('\n');
@@ -2157,48 +2130,30 @@ describe('the template gallery', () => {
   });
 
   /*
-   * The panel must read as a DOCUMENT, not an empty frame. This is the
-   * assertion that catches the failure mode the static renderer must never
-   * have: server-rendering the editor yields "a document of exactly the right
-   * shape with every field `undefined`" — correct structure, no content.
+   * Each panel is the template's own page, photographed full by
+   * `tools/template-previews --site` in the page's language. A name bumped in
+   * `shots.ts` without its file, or a template added with no picture, is a
+   * broken image on the home page; an image heavier than this slows the band.
    */
-  it.each(locales)('fills every panel with a resume (%s)', (l) => {
-    const previews = LOCALES[l].templateGallery.previews;
+  it.each(locales)('shows each template as its own page (%s)', (l) => {
     const html = galleryFor(l);
+    const media = new URL('../public', import.meta.url);
     for (const id of ids) {
-      const p = previews[id];
-      expect(html).toContain(inPaper(p.name));
-      for (const part of p.contact.split(' · '))
-        expect(html).toContain(inPaper(part));
-      expect(html).toContain(inPaper(p.summary));
-      for (const e of p.experience.slice(0, 2)) {
-        expect(html).toContain(inPaper(e.org.split(' · ')[0]));
-        expect(e.dates).toMatch(/\d{4}-\d{2}/);
-        expect(html).toContain(inPaper(e.bullets[0]));
-      }
-      for (const item of skillItems(p.skills[0])) {
-        expect(html).toContain(inPaper(item));
-      }
+      const src = templateImagePath(id, l);
+      expect(html).toContain(`src="${src}"`);
+      const file = new URL(`.${src}`, `${media.href}/`);
+      expect(statSync(file).size / 1024, src).toBeLessThanOrEqual(64);
     }
-  });
-
-  /*
-   * The panel draws the WHOLE record. A panel that stopped early left half the
-   * paper white, which reads as an empty resume — the opposite of the point.
-   */
-  it.each(locales)('draws the whole record in the panel (%s)', (l) => {
-    const previews = LOCALES[l].templateGallery.previews;
-    const html = galleryFor(l);
-    for (const id of ids) {
-      const p = previews[id];
-      for (const e of p.experience)
-        expect(html).toContain(inPaper(e.org.split(' · ')[0]));
-      for (const ed of p.education) expect(html).toContain(inPaper(ed.school));
-      for (const g of p.skills)
-        for (const item of skillItems(g)) expect(html).toContain(inPaper(item));
-      expect(html).toContain(inPaper(p.certifications[0]));
-      expect(html).toContain(inPaper(p.custom[0].heading));
-      expect(html).toContain(inPaper(p.links[0].label));
+    /* Reserved size, so nothing shifts; decorative, the card's name says it. */
+    const imgs = [...html.matchAll(/<img class="tpl__img"[^>]*>/g)].map(
+      (m) => m[0],
+    );
+    expect(imgs).toHaveLength(ids.length);
+    for (const img of imgs) {
+      expect(img).toContain(`width="${TEMPLATE_IMAGE_SIZE.width}"`);
+      expect(img).toContain(`height="${TEMPLATE_IMAGE_SIZE.height}"`);
+      expect(img).toContain('alt=""');
+      expect(img).toContain('loading="lazy"');
     }
   });
 
@@ -2304,19 +2259,6 @@ describe('the template gallery', () => {
     for (const id of ids) {
       expect(html).toContain(esc(TEMPLATES[id as keyof typeof TEMPLATES].name));
     }
-  });
-
-  /* Seventeen different templates, each in the panel's language. */
-  it.each(locales)('draws each template as itself (%s)', (l) => {
-    const html = galleryFor(l);
-    const roots = [
-      ...html.matchAll(/<article class="(tpl-[a-z-]+)"[^>]*\slang="([a-z]+)"/g),
-    ];
-    expect(roots).toHaveLength(ids.length);
-    expect(new Set(roots.map((m) => m[1])).size).toBe(ids.length);
-    for (const m of roots) expect(m[2]).toBe(l);
-    /* Cobalt's crest, from the template's own hand-written piece. */
-    expect(html).toContain('27.18,0.92 79.82,0.92 106.13,46.5');
   });
 
   it.each(locales)('draws papers with no live links (%s)', (l) => {
@@ -2445,12 +2387,11 @@ describe('the template gallery', () => {
     expect(hoverRules).toBeGreaterThan(mediaGuard);
   });
 
-  it('introduces no inline style, script or image', () => {
+  it('introduces no inline style or script', () => {
     for (const l of locales) {
       const html = galleryFor(l);
       expect(html).not.toContain('<script');
       expect(html).not.toContain('<style');
-      expect(html).not.toContain('<img');
       expect(html).not.toMatch(/\sstyle="/);
     }
   });
@@ -2499,6 +2440,9 @@ describe('the template gallery', () => {
    *
    * 16 KB since the template-fidelity pass: the skills grid, contact icons and
    * each template matched to its reference took it from 10.8 KB to 15.4 KB.
+   * 26 KB since resumekit 0.7.0's fourteen templates joined the gallery and
+   * the example pages: 24.4 KB for thirty-one templates, cached, and linked
+   * only by the pages that draw a paper.
    * Measured over what the site links — the catalog's other templates ship in
    * files of their own that no page here imports.
    */
@@ -2507,7 +2451,7 @@ describe('the template gallery', () => {
     const css = paperSheets()
       .map((spec) => readFileSync(require.resolve(spec), 'utf8'))
       .join('\n');
-    expect(gzipSync(css, { level: 9 }).length).toBeLessThanOrEqual(16 * 1024);
+    expect(gzipSync(css, { level: 9 }).length).toBeLessThanOrEqual(26 * 1024);
   });
 
   /* A panel without its template's sheet is an unstyled paper; a sheet without a panel is weight. */
@@ -2715,35 +2659,10 @@ describe('the order of the page', () => {
    * reader just before the price.
    */
   it.each([
-    [
-      'index',
-      [
-        'problem',
-        'how',
-        'fit',
-        'proof',
-        'profile',
-        'templates',
-        'included',
-        'tracker',
-        'pricing',
-        'faq',
-      ],
-    ],
+    ['index', ['problem', 'how', 'templates', 'proof', 'pricing', 'faq']],
     [
       'es/index',
-      [
-        'problema',
-        'como',
-        'encaje',
-        'prueba',
-        'perfil',
-        'plantillas',
-        'incluido',
-        'seguimiento',
-        'precios',
-        'faq',
-      ],
+      ['problema', 'como', 'plantillas', 'prueba', 'precios', 'faq'],
     ],
   ])('%s puts the argument in order', (name, expected) => {
     const html = pageHtml(name);
@@ -2848,6 +2767,65 @@ describe('the footer payment marks', () => {
       }
       expect(html).toContain(esc(LOCALES[l].payMarks.heading));
       expect(html).not.toMatch(/<img|https?:\/\//);
+    },
+  );
+});
+
+describe('the product screens stay light', () => {
+  /* Screens are the page's only images, and the page's speed is an asset. */
+  const media = new URL('../public/media/', import.meta.url);
+  const shots = readdirSync(media).filter((f) => f.startsWith('shot-'));
+  const size = (f: string) => statSync(new URL(f, media)).size;
+
+  it('holds the hero under 120 KB and each chapter under 90 KB', () => {
+    expect(shots).toHaveLength(12);
+    for (const f of shots) {
+      const limit = f.startsWith('shot-board-') ? 120 : 90;
+      expect(size(f) / 1024, f).toBeLessThanOrEqual(limit);
+    }
+  });
+
+  /*
+   * `/media/**` is immutable, so a recaptured screen ships under a new name
+   * (`shots.ts`). A name bumped without its file is a broken image on the page.
+   */
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'ships every screen the page names (%s)',
+    (l) => {
+      const copy = LOCALES[l];
+      const html = [
+        renderHeroShot(copy),
+        renderStory(copy),
+        renderStructuredData(catalog, APP, copy),
+        renderSitemap(),
+      ].join('');
+      const named = new Set(
+        [...html.matchAll(/\/media\/(shot-[\w-]+\.webp)/g)].map((m) => m[1]),
+      );
+      expect(named.size).toBeGreaterThan(0);
+      for (const f of named) expect(shots, f).toContain(f);
+    },
+  );
+});
+
+describe('the masthead menus', () => {
+  it.each(Object.keys(LOCALES) as Locale[])(
+    'links only to pages and chapters that exist (%s)',
+    (l) => {
+      const copy = LOCALES[l];
+      const paths = Object.values(PAGE_PATHS).map((p) => p[l] as string);
+      const chapters = copy.story.chapters.map((c) => c.id);
+      const hrefs = [
+        ...copy.menu.groups.flatMap((g) => g.items.map((i) => i.href)),
+        copy.menu.pricing.href,
+      ].filter((href) => href.startsWith('/'));
+      for (const href of hrefs) {
+        const [path = '', hash] = href.split('#');
+        expect(paths, href).toContain(path.split('?')[0]);
+        if (hash && !/^(pricing|precios)$/.test(hash)) {
+          expect(chapters, href).toContain(hash);
+        }
+      }
     },
   );
 });

@@ -69,6 +69,110 @@ export const DESCRIPTION =
   'work, and helps you write a resume that fits the role — clear, true to ' +
   'you, and easy for hiring software to read.';
 
+/*
+ * The home page's product story (`marketing-site-refresh`, #150). Each chapter
+ * is a real screen of the product showing one invented candidate, and says only
+ * what that screen does.
+ */
+export const STORY = {
+  eyebrow: 'Everything in one place',
+  title: 'Your whole job search, from first application to accepted offer.',
+  watch: 'Watch a resume get tailored, start to finish',
+  lede: 'Follow one senior accountant’s search, one screen at a time.',
+  sample: 'Sample data',
+  tabs: 'Explore the product',
+  freeLine: (resumes: number, assessments: number) =>
+    `Applications, calendar and reminders are free on every plan, with no limit. Free also gives you ${resumes} matched resumes or cover letters and ${assessments} skills assessments.`,
+  chapters: [
+    {
+      id: 'tracker',
+      tab: 'Job Tracker',
+      chip: 'Offer accepted at Harbor & Pine',
+      shot: 'board',
+      area: 'Applications',
+      title: 'Every application, at a glance',
+      body: 'Drag a card from Applied to Accepted and always know where you stand. It’s free, with no limit.',
+      alt: 'A board of accounting applications, with one card in Accepted',
+      points: [
+        'See every role by stage',
+        'Keep the resume you sent on each card',
+        'Export it all as a CSV',
+      ],
+    },
+    {
+      id: 'reminders',
+      tab: 'Reminders',
+      chip: '1 follow-up due today',
+      shot: 'reminders',
+      area: 'Reminders',
+      title: 'Never miss a follow-up',
+      body: 'Set a reminder on any application and see what’s due today, what’s next this week, and which interview to join.',
+      alt: 'The up next panel, listing follow-ups and interviews for today and this week',
+      points: [
+        'Today and this week, in one list',
+        'Mark it done in one click',
+        'Join a call right from the list',
+      ],
+    },
+    {
+      id: 'calendar',
+      tab: 'Calendar',
+      chip: 'Next round: Monday, 1:00 PM',
+      shot: 'calendar',
+      area: 'Calendar',
+      title: 'See what’s coming',
+      body: 'Every interview round, deadline and reminder in one calendar, with its time zone and meeting link.',
+      alt: 'A week of scheduled interview rounds, with an up next list beside it',
+      points: [
+        'Month, week, day or agenda',
+        'Time zones handled for you',
+        'Your next round is always on top',
+      ],
+    },
+    {
+      id: 'tailoring',
+      tab: 'AI Resumes',
+      chip: 'Match score: 58% to 92%',
+      shot: 'resume',
+      area: 'Tailored resumes',
+      title: 'A resume made for this job',
+      body: 'See what the job asks for and what your resume already shows. Answer a few questions, and it’s written only from what’s true.',
+      alt: 'A tailored accounting resume beside its match score and key improvements',
+      points: [
+        'A match report for each posting',
+        'Nothing invented, ever',
+        'ATS-safe templates',
+      ],
+    },
+    {
+      id: 'cover-letters',
+      tab: 'Cover Letters',
+      chip: 'Written from your own answers',
+      shot: 'letter',
+      area: 'Cover letters',
+      title: 'The letter, without the blank page',
+      body: 'Written from the same resume and answers, so the two always agree. Edit every word before you send it.',
+      alt: 'A cover letter for a Senior Accountant role',
+      points: ['Grounded in your real work', 'Edit it freely', 'Ready to send'],
+    },
+    {
+      id: 'assessments',
+      tab: 'Assessments',
+      chip: '95% on Account Reconciliation',
+      shot: 'assessments',
+      area: 'Assessments',
+      title: 'Prove what you know',
+      body: 'Take a skills test on what’s in your profile, see your score, and show it on your public resume if you want to.',
+      alt: 'Skills assessments for an accountant, with scores on US GAAP and account reconciliation',
+      points: [
+        '21 questions a test',
+        'Private unless you share it',
+        'Retakes bring new questions',
+      ],
+    },
+  ],
+};
+
 /** What the product does, for the structured data's `featureList`. */
 export const FEATURES = (languages: number) => [
   'Tailors your resume to a job description',
@@ -79,6 +183,7 @@ export const FEATURES = (languages: number) => [
   `Translation into ${languages} languages`,
   'A career profile of your whole work history',
   'A free job application tracker, with an interview calendar and reminders',
+  'Skills assessments with scores you can share',
   'PDF export',
 ];
 
@@ -516,6 +621,93 @@ export const HERO_DEMO = {
 };
 
 /**
+ * The hero's first screen: a product leader's resume tailored to a payments
+ * role, in the Contemporary template. Sofia and both companies are invented.
+ * The score matches the resume tab's chip (58% to 92%).
+ */
+export const HERO_RESUME_SCORE = { before: 58, after: 92 };
+
+export const HERO_RESUME = {
+  label:
+    'Sample: a senior product manager’s resume tailored to a Group Product Manager role in payments, in the Contemporary template. The match score rose from 58% to 92%, with 10 of 11 requirements shown.',
+  job: {
+    label: 'Tailored for',
+    title: 'Group Product Manager, Payments',
+    org: 'Northwind Pay · Remote',
+  },
+  template: 'Contemporary · ATS-safe',
+  score: { label: 'Match score', from: 'up from 58%' },
+  met: { label: 'Requirements shown', value: '10 of 11' },
+  changes: {
+    title: 'What changed',
+    items: [
+      'Payments results moved to the top',
+      'Named Stripe and Adyen, as the post does',
+      'Added the team you told us you lead',
+    ],
+  },
+  resume: {
+    name: 'Sofia Lindqvist',
+    role: 'Senior Product Manager, Payments',
+    contact: 'sofia.lindqvist@example.com · (415) 555-0137 · San Francisco, CA',
+    summary:
+      'Product leader with nine years in payments and fintech. Took two products from launch to $40M in annual revenue and built the teams that run them.',
+    experience: [
+      {
+        title: 'Senior Product Manager, Payments',
+        org: 'Lumen Bank',
+        dates: '2021-03 — Present',
+        bullets: [
+          'Led the checkout redesign across 14 markets: conversion up 18%, fraud losses down 22%.',
+          'Launched instant payouts on Stripe and Adyen, now $40M in annual revenue.',
+          'Lead a team of 4 product managers and 2 designers; set the payments roadmap with the CFO.',
+        ],
+      },
+      {
+        title: 'Product Manager',
+        org: 'Fieldstone Commerce',
+        dates: '2018-01 — 2021-02',
+        bullets: [
+          'Shipped subscription billing to 3,000 merchants in its first year.',
+          'Ran 60+ A/B tests a year and made experiments part of every launch.',
+        ],
+      },
+      {
+        title: 'Associate Product Manager',
+        org: 'Orbit Analytics',
+        dates: '2015-07 — 2017-12',
+        bullets: [
+          'Took the dashboard builder from beta to 12,000 weekly users.',
+        ],
+      },
+    ],
+    education: [
+      { degree: 'MBA', school: 'INSEAD', dates: '2013 — 2015' },
+      {
+        degree: 'BSc, Economics',
+        school: 'Stockholm School of Economics',
+        dates: '2009 — 2012',
+      },
+    ],
+    skills: [
+      { group: 'Product', items: 'Roadmaps · Pricing · Discovery' },
+      { group: 'Payments', items: 'Cards · ACH · SEPA · PCI DSS' },
+      { group: 'Data', items: 'SQL · Amplitude · Looker' },
+    ],
+    links: [
+      { label: 'linkedin.com/in/sofialindqvist', url: 'https://example.com' },
+    ],
+    certifications: ['Certified Scrum Product Owner (2019)'],
+    custom: [
+      {
+        heading: 'Speaking',
+        entries: [{ title: 'Money20/20 Europe', detail: '2024' }],
+      },
+    ],
+  } as TemplatePreview,
+};
+
+/**
  * The demo's match, before and after. Numbers, so they are not copy: both
  * locales show the same run.
  */
@@ -671,8 +863,10 @@ export const FOOTER_COLUMNS = [
     title: 'Get started',
     links: [
       { text: 'Open the app', href: '%APP_URL%?from=footer' },
-      { text: 'Match a resume free', href: '%APP_URL%?from=footer' },
+      { text: 'Resume creator', href: '%APP_URL%?from=footer' },
       { text: 'Job application tracker', href: '/job-tracker' },
+      { text: 'Job search calendar', href: '/job-search-calendar' },
+      { text: 'Skills assessments', href: '/skills-assessments' },
       { text: 'Affiliates', href: '/affiliates' },
       { text: 'Back to Work Program', href: '/back-to-work' },
     ],
@@ -799,4 +993,98 @@ export const RULES = {
     },
   ],
   more: 'Read all the rules',
+} as const;
+
+/** The masthead's menus. Each line says what the visitor gets, not what it is. */
+export const MENU = {
+  label: 'Primary',
+  open: 'Open menu',
+  close: 'Close menu',
+  pricing: { text: 'Pricing', href: '/?from=menu#pricing' },
+  groups: [
+    {
+      id: 'product',
+      title: 'Product',
+      items: [
+        {
+          icon: 'resume',
+          text: 'Resume creator',
+          body: 'Paste a job post and get a resume made for it, written only from your real experience.',
+          href: '%APP_URL%/try/tailor?from=menu',
+        },
+        {
+          icon: 'board',
+          text: 'Job tracker',
+          body: 'Keep every application on one free board, from the first send to the accepted offer.',
+          href: '/job-tracker',
+        },
+        {
+          icon: 'calendar',
+          text: 'Job search calendar',
+          body: 'See every interview, deadline and follow-up in one place, in your own time zone.',
+          href: '/job-search-calendar',
+        },
+        {
+          icon: 'reminders',
+          text: 'Reminders',
+          body: 'Get what’s due today and next week in one list, and join a call right from it.',
+          href: '/?from=menu#reminders',
+        },
+        {
+          icon: 'letter',
+          text: 'Cover letters',
+          body: 'Turn your tailored resume into a cover letter for the same job, using your own answers.',
+          href: '/?from=menu#cover-letters',
+        },
+        {
+          icon: 'assessments',
+          text: 'Skills assessments',
+          body: 'Practice on the skills in your profile, review every answer, and share a score if you like.',
+          href: '/skills-assessments',
+        },
+      ],
+    },
+    {
+      id: 'resources',
+      title: 'Resources',
+      items: [
+        {
+          icon: 'examples',
+          text: 'Resume examples',
+          body: 'See a finished resume for each template, written for a real kind of job.',
+          href: '/resume-examples',
+        },
+        {
+          icon: 'guide',
+          text: 'Cover letter guide',
+          body: 'Learn how to write one, with openings by career and full examples.',
+          href: '/cover-letter-guide',
+        },
+        {
+          icon: 'blog',
+          text: 'Blog',
+          body: 'Read short, sourced guides on bullets, keywords, length and format.',
+          href: '/blog',
+        },
+        {
+          icon: 'ats',
+          text: 'ATS-safe resume format',
+          body: 'Find out which layouts hiring software reads well, and which it can jumble.',
+          href: '/blog/ats-safe-resume-format',
+        },
+        {
+          icon: 'work',
+          text: 'Back to Work Program',
+          body: 'Free access for people out of work and in a difficult situation.',
+          href: '/back-to-work',
+        },
+        {
+          icon: 'affiliates',
+          text: 'Affiliates',
+          body: 'Recommend Resume Graph and earn a commission on paid purchases.',
+          href: '/affiliates',
+        },
+      ],
+    },
+  ],
 } as const;

@@ -1,11 +1,11 @@
 import { Hono } from 'hono';
 import { GUEST_LIMITS } from '@resumegraph/core';
-import type { RunsDeps } from '../composition.js';
+import type { ApiDeps } from '../composition.js';
 import { callerIsGuest } from '../auth.js';
 import { guestMayStartBlank } from '../metering/guest-limit.js';
 
 /** `GET /usage` — the caller's plan + remaining quota for the current period. */
-export function usageRoutes(deps: RunsDeps): Hono {
+export function usageRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
   r.get('/usage', async (c) => {
     const uid = await deps.owner(c);

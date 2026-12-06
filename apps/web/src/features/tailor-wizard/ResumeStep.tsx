@@ -1,7 +1,5 @@
-import type { ReactNode } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import {
-  IconArrowRight,
   IconCheck,
   IconFileUpload,
   IconPencil,
@@ -11,17 +9,16 @@ import {
 import type { ResumeObject } from '@resumegraph/core';
 import { Button } from '@/components/ui/button';
 import { Dropzone } from '@/components/Dropzone';
-import { cn } from '@/lib/utils';
 import { ResumeBuilder } from '../../components/ResumeBuilder.js';
 import { m } from '../../i18n/index.js';
-import { Scene } from './Scene.js';
+import { Scene, SceneCard, SceneChoice } from './Scene.js';
 import { SETTLE } from './motion.js';
 import { sourceReady, type Source, type SourceKind } from './source.js';
 
 /**
  * Where the experience comes from: the career record when there is one, a
- * document, or a resume typed in here. One large choice each, so the decision
- * reads as one decision; the chosen one opens beneath it.
+ * document, or a resume typed in here (#152). One grouped list, one check on
+ * the chosen row; what the choice needs opens beneath it.
  */
 export function ResumeStep({
   source,
@@ -57,7 +54,7 @@ export function ResumeStep({
       kind: 'file',
       icon: IconFileUpload,
       title: m.wiz_src_upload(),
-      hint: m.intake_upload_hint(),
+      hint: m.wiz_src_upload_hint(),
     },
     ...(allowCreate
       ? [
@@ -65,7 +62,7 @@ export function ResumeStep({
             kind: 'built' as const,
             icon: IconPencil,
             title: m.wiz_src_type(),
-            hint: m.intake_create_hint(),
+            hint: m.wiz_src_type_hint(),
           },
         ]
       : []),
@@ -76,31 +73,27 @@ export function ResumeStep({
       title={m.wiz_resume_title()}
       lede={m.wiz_resume_lede()}
       actions={
-        <>
-          <span />
-          <Button
-            size="lg"
-            disabled={!sourceReady(source, hasRecord)}
-            onClick={onNext}
-          >
-            {m.wiz_next()}
-            <IconArrowRight />
-          </Button>
-        </>
+        <Button
+          size="lg"
+          className="h-11 w-full text-sm"
+          disabled={!sourceReady(source, hasRecord)}
+          onClick={onNext}
+        >
+          {m.wiz_continue()}
+        </Button>
       }
     >
       {choices.length > 1 && (
-        <div
+        <SceneCard
           role="radiogroup"
           aria-label={m.wiz_resume_title()}
-          className={cn(
-            'grid gap-3',
-            choices.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2',
-          )}
+          className="divide-y"
         >
           {choices.map((c) => (
-            <Choice
+            <SceneChoice
               key={c.kind}
+              name="wizard-source"
+              hue={HUE[c.kind]}
               icon={c.icon}
               title={c.title}
               hint={c.hint}
@@ -108,7 +101,7 @@ export function ResumeStep({
               onSelect={() => choose(c.kind)}
             />
           ))}
-        </div>
+        </SceneCard>
       )}
 
       <AnimatePresence mode="popLayout" initial={false}>
@@ -172,58 +165,8 @@ export function ResumeStep({
   );
 }
 
-function Choice({
-  icon: Icon,
-  title,
-  hint,
-  selected,
-  onSelect,
-}: {
-  icon: TablerIcon;
-  title: string;
-  hint: ReactNode;
-  selected: boolean;
-  onSelect(): void;
-}) {
-  return (
-    <label
-      className={cn(
-        'group relative flex cursor-pointer flex-col gap-3 rounded-lg border bg-card p-4 transition-[border-color,background,translate] duration-(--dur-fast) ease-(--ease-out) hover:-translate-y-0.5 hover:border-(--color-border-hover) has-focus-visible:ring-3 has-focus-visible:ring-ring/50 motion-reduce:hover:translate-y-0',
-        selected &&
-          'border-primary bg-(--color-accent-weak) hover:border-primary',
-      )}
-    >
-      <input
-        type="radio"
-        name="wizard-source"
-        className="sr-only"
-        checked={selected}
-        onChange={onSelect}
-      />
-      <span className="flex items-center justify-between">
-        <span
-          aria-hidden="true"
-          className={cn(
-            'flex size-10 items-center justify-center rounded-md bg-(--color-surface-2) text-(--color-text-muted) transition-colors',
-            selected && 'bg-primary text-primary-foreground',
-          )}
-        >
-          <Icon size={20} />
-        </span>
-        <span
-          aria-hidden="true"
-          className={cn(
-            'flex size-5 items-center justify-center rounded-full border-2 border-(--color-border-strong) transition-colors',
-            selected && 'border-primary bg-primary text-primary-foreground',
-          )}
-        >
-          {selected && <IconCheck size={12} stroke={3} />}
-        </span>
-      </span>
-      <span className="flex flex-col gap-0.5">
-        <span className="font-semibold">{title}</span>
-        <span className="text-sm text-(--color-text-muted)">{hint}</span>
-      </span>
-    </label>
-  );
-}
+/**
+ * Each source has its own hue from one cool family — blue, teal, indigo — so
+ * the rows read as a set rather than three unrelated colours.
+ */
+const HUE: Record<SourceKind, number> = { record: 256, file: 205, built: 285 };

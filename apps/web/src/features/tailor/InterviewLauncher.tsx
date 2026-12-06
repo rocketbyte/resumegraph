@@ -11,7 +11,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { createTailorClient, type TailorClient } from '../../api.js';
 import { useRun } from '../../hooks/useRun.js';
-import { useRefreshUsage } from '../billing/BillingProvider.js';
+import { useRefreshUsage } from '../billing/billingState.js';
 import { InterviewDialog } from './InterviewDialog.js';
 
 type Open = (runId: string) => void;

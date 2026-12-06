@@ -1,9 +1,9 @@
 import { vi } from 'vitest';
 import { createApp } from './app.js';
-import type { RunsDeps } from './composition.js';
+import type { ApiDeps } from './composition.js';
 
 /** `/health` needs no deps; the routes are not exercised here. */
-const deps = {} as RunsDeps;
+const deps = {} as ApiDeps;
 
 const withEnv = async (
   env: Record<string, string | undefined>,

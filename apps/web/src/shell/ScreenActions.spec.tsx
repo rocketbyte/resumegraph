@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { ScreenActions, ScreenActionSlotProvider } from './ScreenActions.js';
 
 /**
@@ -13,23 +13,26 @@ import { ScreenActions, ScreenActionSlotProvider } from './ScreenActions.js';
 describe('ScreenActions', () => {
   it('renders into the shell’s slot when there is one', () => {
     function Harness() {
-      const slot = document.createElement('div');
-      slot.id = 'slot';
+      const slot = document.createElement('header');
       document.body.append(slot);
       return (
         <ScreenActionSlotProvider value={slot}>
-          <div id="screen">
+          <main>
             <ScreenActions>
               <button type="button">Save</button>
             </ScreenActions>
-          </div>
+          </main>
         </ScreenActionSlotProvider>
       );
     }
     render(<Harness />);
 
-    const save = screen.getByRole('button', { name: 'Save' });
-    expect(save.closest('#slot')).toBeTruthy();
-    expect(save.closest('#screen')).toBeNull();
+    const save = { name: 'Save' };
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', save),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByRole('main')).queryByRole('button', save),
+    ).toBeNull();
   });
 });

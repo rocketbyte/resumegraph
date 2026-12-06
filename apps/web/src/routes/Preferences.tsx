@@ -47,8 +47,7 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { PAGE, PAGE_TITLE } from '@/components/page';
-import { cn } from '@/lib/utils';
+import { PAGE, PAGE_HEAD, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
 
 export interface PreferencesProps {
   profile: UserProfile | null;
@@ -169,9 +168,12 @@ export function Preferences({
   const plan = usage ? planDetails(usage.plan) : null;
 
   return (
-    <div data-slot="page" className={cn(PAGE, 'max-w-[68rem]')}>
-      <header>
-        <h1 className={PAGE_TITLE}>{m.settings_title()}</h1>
+    <div data-slot="page" className={PAGE}>
+      <header className={PAGE_HEAD}>
+        <div>
+          <h1 className={PAGE_TITLE}>{m.settings_title()}</h1>
+          <p className={PAGE_LEDE}>{m.settings_lede()}</p>
+        </div>
       </header>
 
       {/* Who this is, at a glance, with the way out beside it. */}
@@ -204,7 +206,7 @@ export function Preferences({
 
       <div className="grid grid-cols-[13rem_minmax(0,1fr)] items-start gap-(--space-6) max-[60rem]:grid-cols-1 max-[60rem]:gap-(--space-4)">
         <nav
-          className="sticky top-(--space-4) grid gap-[2px] max-[60rem]:static max-[60rem]:flex max-[60rem]:gap-(--space-2) max-[60rem]:overflow-x-auto max-[60rem]:[scrollbar-width:none]"
+          className="sticky top-(--space-4) grid gap-[2px] max-[60rem]:static max-[60rem]:flex max-[60rem]:flex-wrap max-[60rem]:gap-(--space-2)"
           aria-label={m.settings_nav()}
         >
           {TOPICS.map((topic) => (

@@ -1,12 +1,14 @@
 /*
  * A screen's page: a column of its parts, as tall as the screen so an empty
- * state centres in what is left. An `h2` directly in it takes the
- * page's heading size unless it says otherwise (`:where()` keeps that weaker
- * than any utility on the heading itself). `data-slot="page"` is what the
- * shell reads to recognise a page.
+ * state centres in what is left, and centred in the shell at one width for
+ * every screen (#143), Applications' — so titles, tools and content start on
+ * the same lines wherever you go. An `h2`
+ * directly in it takes the page's heading size unless it says otherwise
+ * (`:where()` keeps that weaker than any utility on the heading itself).
+ * `data-slot="page"` is what the shell reads to recognise a page.
  */
 export const PAGE =
-  'flex flex-1 flex-col gap-(--space-5) [:where(&)_h2]:mb-(--space-2) [:where(&)_h2]:text-(length:--text-lg) [:where(&)_h2]:font-semibold';
+  'mx-auto flex w-full max-w-(--container-wide) flex-1 flex-col gap-(--space-5) [:where(&)_h2]:mb-(--space-2) [:where(&)_h2]:text-(length:--text-lg) [:where(&)_h2]:font-semibold';
 
 /*
  * The page header every top-level screen opens with: the title, a lede, and
@@ -21,7 +23,7 @@ export const PAGE_HEAD =
   'flex flex-wrap items-center justify-between gap-(--space-4) min-[901px]:sticky min-[901px]:top-0 min-[901px]:z-3 min-[901px]:-mx-(--space-5) min-[901px]:-mt-(--space-6) min-[901px]:-mb-(--space-4) min-[901px]:bg-[color-mix(in_oklab,var(--color-bg)_78%,transparent)] min-[901px]:backdrop-blur-md min-[901px]:px-(--space-5) min-[901px]:pt-(--space-6) min-[901px]:pb-(--space-4)';
 
 export const PAGE_TITLE =
-  'text-[1.5rem] leading-[1.2] font-semibold tracking-[-0.015em]';
+  'text-(length:--text-xl) leading-[1.25] font-bold tracking-[-0.01em]';
 
 /* One line under the title, the same on every screen: its count, or what it shows. */
 export const PAGE_LEDE = 'mt-1 text-sm text-(--color-text-muted)';

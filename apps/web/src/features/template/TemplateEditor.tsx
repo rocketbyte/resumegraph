@@ -7,12 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useSyncExternalStore } from 'react';
-import {
-  DateIssuesProvider,
-  FieldRegistryProvider,
-  useFieldRegistry,
-} from '@resumekit/react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import { documentShapeKey } from '@resumegraph/core';
 import type {
   DocumentStyle,
@@ -24,17 +19,22 @@ import type {
   TemplateId,
 } from '@resumegraph/core';
 import {
-  TEMPLATE_RENDERERS,
-  PagedSheet,
-  useRepaginate,
-  DocumentPresentationProvider,
+  DateIssuesProvider,
   DocumentAuthoringProvider,
-  DocumentSpacingProvider,
   DocumentOverlayProvider,
+  DocumentPresentationProvider,
+  DocumentSpacingProvider,
+  FieldRegistryProvider,
+  PagedSheet,
   preloadEditingLayer,
+  TEMPLATE_RENDERERS,
+  useFieldRegistry,
+  useRepaginate,
+  ZOOM_MIN,
   type SpaceTarget,
 } from '@resumekit/react';
 import '@resumekit/react/document.css';
+import { ResumePhotoUpload } from './ResumePhotoUpload.js';
 import { editsFromFields } from './serialize.js';
 import { readAppliedCollapsed } from '../../shell/sidebarState.js';
 
@@ -43,7 +43,7 @@ import { readAppliedCollapsed } from '../../shell/sidebarState.js';
  *
  * The pause is not for the measurement — it is for the EYE. This screen claims
  * the sidebar's width as it opens, so the shell spends the first moments
- * retracting a 268px column to a rail. Fitting into that measures a column
+ * retracting a 240px column to a rail. Fitting into that measures a column
  * still changing size, and lands the page at its new scale in the same breath
  * as everything else moving, which makes the one deliberate movement on the
  * screen invisible among the rest.
@@ -121,6 +121,13 @@ export interface TemplateEditorProps {
   sectionSpacing?: ResumeSectionSpacing;
   /** The language the document prints in. Absent is English. */
   language?: string;
+  /** The resume's photo, as stored (`resume-photo`). Absent draws the initials. */
+  photo?: string;
+  /**
+   * How the candidate changes the photo. Absent, the portrait slot draws the
+   * photo (or the initials) and offers no control.
+   */
+  onPhotoChange?: (photo: string | null) => void;
   /**
    * How a gap in the document records its own size.
    *
@@ -132,32 +139,16 @@ export interface TemplateEditorProps {
   onSpaceChange?: (target: SpaceTarget, space: SectionSpaceId) => void;
 }
 
-/**
- * Reports which field is selected, by its DOMAIN PATH rather than its Craft node
- * id — so the toolbar, the overlay and the stored formats all speak the same
- * language and nothing outside this file needs to know node ids exist.
- */
-function SelectionReporter({
-  onSelectionChange,
-}: Pick<TemplateEditorProps, 'onSelectionChange'>) {
-  /*
-   * The selection IS a path now. It used to be a node id that this component
-   * translated back into one by looking inside the node's props — the
-   * indirection `retire-craftjs` removed, since the path was always what every
-   * caller wanted.
-   */
-  const registry = useFieldRegistry();
-  const path = useSyncExternalStore(
-    registry?.selection.subscribe ?? noSubscribe,
-    () => registry?.selection.get() ?? null,
-    () => null,
-  );
-
-  useEffect(() => {
-    onSelectionChange(path);
-  }, [path, onSelectionChange]);
-
-  return null;
+/** The photo control, where the screen offers one (`resume-photo`). */
+function MaybePhotoUpload({
+  onChange,
+  children,
+}: {
+  onChange: ((photo: string | null) => void) | undefined;
+  children: ReactNode;
+}) {
+  if (!onChange) return children;
+  return <ResumePhotoUpload onChange={onChange}>{children}</ResumePhotoUpload>;
 }
 
 /** For a store that is not there — the read-only document mounts none. */
@@ -294,7 +285,11 @@ function DocumentTree({
   const [initial] = useState(presented);
 
   return (
-    <FieldRegistryProvider enabled>
+    /*
+     * The selection is reported by its DOMAIN PATH, the language the toolbar,
+     * the overlay and the stored formats share.
+     */
+    <FieldRegistryProvider enabled onSelectionChange={onSelectionChange}>
       {/*
        * Inside the registry, because it reads the live field values — and only
        * here, which is what keeps the marking out of the read-only preview and
@@ -309,7 +304,6 @@ function DocumentTree({
         onEditsChange={onEditsChange}
         structural={structural}
       />
-      <SelectionReporter onSelectionChange={onSelectionChange} />
       <ClearSelectionOnPrint />
     </FieldRegistryProvider>
   );
@@ -345,6 +339,8 @@ function TemplateEditorImpl({
   sectionSpacing,
   onSpaceChange,
   language,
+  photo,
+  onPhotoChange,
   library,
 }: TemplateEditorProps) {
   const { Document } = TEMPLATE_RENDERERS[templateId];
@@ -458,64 +454,65 @@ function TemplateEditorImpl({
         style={style}
         formats={formats}
         language={language}
+        photo={photo}
       >
-        <DocumentOverlayProvider base={base} edits={snapshot}>
-          <DocumentSpacingProvider value={spacing}>
-            {/*
-             * Presentation goes through context, NOT through node props: `<Frame>`
-             * children are Craft's initial tree, so a `style` passed here would be
-             * frozen at mount and the toolbar would appear to do nothing.
-             */}
-            <PagedSheet
-              /*
-               * The spacing is in the key because it changes every distance on the
-               * page. The sheet's own observer would catch it — padding changes the
-               * flow's height — but a measurement that is certain to happen beats
-               * one that depends on an observer this file has already been bitten
-               * by.
-               */
-              measureKey={`${templateId}:${JSON.stringify([style, sectionSpacing, language])}`}
-              /*
-               * The editor is where a candidate reads their own corrections back, so
-               * the page is drawn as large as the canvas has room for — up to 15%,
-               * and only ever as much as fits without a horizontal scrollbar — with
-               * a control to take it further either way.
-               *
-               * Nowhere else asks for it. The saved-resume view and the export
-               * renderer take the default of 1, because a rendered page is the page.
-               */
-              maxZoom={1.15}
-              /* See `fitDelay` — a beat, but only when there is a collapse to
-               * wait out. */
-              fitDelayMs={fitDelay}
-            >
-              <DocumentTree
+        <MaybePhotoUpload onChange={onPhotoChange}>
+          <DocumentOverlayProvider base={base} edits={snapshot}>
+            <DocumentSpacingProvider value={spacing}>
+              {/*
+               * Presentation goes through context, NOT through node props: `<Frame>`
+               * children are Craft's initial tree, so a `style` passed here would be
+               * frozen at mount and the toolbar would appear to do nothing.
+               */}
+              <PagedSheet
                 /*
-                 * The one thing that must be rebuilt, and the only thing that is.
-                 * The editor freezes its projection at mount, so an entry the
-                 * candidate adds — or the gap a removed one leaves — reaches the
-                 * page only through a new tree.
-                 *
-                 * Keyed on the document's SHAPE and not on the overlay: an
-                 * addition's words are stored inside its own `append` edit, so
-                 * serializing the overlay whole made every character typed into a
-                 * new role read as a structural change. The tree was rebuilt
-                 * mid-word and the field went out from under the candidate's caret —
-                 * which is what a lost focus while typing in a new entry actually
-                 * was. A shape changes a handful of times per document; a keystroke
-                 * never changes it.
+                 * The spacing is in the key because it changes every distance on the
+                 * page. The sheet's own observer would catch it — padding changes the
+                 * flow's height — but a measurement that is certain to happen beats
+                 * one that depends on an observer this file has already been bitten
+                 * by.
                  */
-                key={`${templateId}:${shape}`}
-                Document={Document}
-                presented={readPresented}
-                base={base}
-                onEditsChange={onEditsChange}
-                structural={snapshot}
-                onSelectionChange={onSelectionChange}
-              />
-            </PagedSheet>
-          </DocumentSpacingProvider>
-        </DocumentOverlayProvider>
+                measureKey={`${templateId}:${JSON.stringify([style, sectionSpacing, language])}`}
+                /*
+                 * As large as the canvas has room for, up to 15%; on a canvas
+                 * narrower than the paper (a phone, a tablet beside the rail) the
+                 * page shrinks to fit rather than being cut off. The zoom control
+                 * shows the percentage and takes it further either way.
+                 */
+                maxZoom={1.15}
+                minZoom={ZOOM_MIN}
+                /* See `fitDelay` — a beat, but only when there is a collapse to
+                 * wait out. */
+                fitDelayMs={fitDelay}
+              >
+                <DocumentTree
+                  /*
+                   * The one thing that must be rebuilt, and the only thing that is.
+                   * The editor freezes its projection at mount, so an entry the
+                   * candidate adds — or the gap a removed one leaves — reaches the
+                   * page only through a new tree.
+                   *
+                   * Keyed on the document's SHAPE and not on the overlay: an
+                   * addition's words are stored inside its own `append` edit, so
+                   * serializing the overlay whole made every character typed into a
+                   * new role read as a structural change. The tree was rebuilt
+                   * mid-word and the field went out from under the candidate's caret —
+                   * which is what a lost focus while typing in a new entry actually
+                   * was. A shape changes a handful of times per document; a keystroke
+                   * never changes it.
+                   */
+                  key={`${templateId}:${shape}`}
+                  Document={Document}
+                  presented={readPresented}
+                  base={base}
+                  onEditsChange={onEditsChange}
+                  structural={snapshot}
+                  onSelectionChange={onSelectionChange}
+                />
+              </PagedSheet>
+            </DocumentSpacingProvider>
+          </DocumentOverlayProvider>
+        </MaybePhotoUpload>
       </DocumentPresentationProvider>
     ),
     /*
@@ -532,6 +529,8 @@ function TemplateEditorImpl({
       spacing,
       sectionSpacing,
       language,
+      photo,
+      onPhotoChange,
       templateId,
       shape,
       snapshot,
