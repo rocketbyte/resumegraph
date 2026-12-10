@@ -4,6 +4,7 @@ import {
   type CoverLetter,
   type ResumeObject,
   type ResumePresentation,
+  type Watermark,
 } from '@resumegraph/core';
 
 /**
@@ -48,6 +49,8 @@ export function stableJson(value: unknown): string {
 export function exportCacheKey(input: {
   resume: ResumeObject;
   presentation?: ResumePresentation;
+  /** The server's marks (#169): a clean file and a marked one are two files. */
+  watermarks: readonly Watermark[];
   rendererVersion: string;
 }): string {
   const p = input.presentation;
@@ -61,6 +64,9 @@ export function exportCacheKey(input: {
         formats: p?.formats,
         section_spacing: p?.section_spacing,
         language: p?.language,
+        photo: p?.photo,
+        watermark: p?.watermark,
+        watermarks: input.watermarks,
         renderer: input.rendererVersion,
       }),
     )
@@ -74,6 +80,7 @@ export function exportCacheKey(input: {
 export function letterExportCacheKey(input: {
   letter: CoverLetter;
   date: string;
+  watermarks: readonly Watermark[];
   rendererVersion: string;
 }): string {
   return createHash('sha256')
@@ -82,6 +89,7 @@ export function letterExportCacheKey(input: {
         kind: 'letter',
         letter: input.letter,
         date: input.date,
+        watermarks: input.watermarks,
         renderer: input.rendererVersion,
       }),
     )

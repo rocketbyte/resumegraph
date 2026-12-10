@@ -2,10 +2,12 @@ import { z } from 'zod';
 import {
   ResumeObjectSchema,
   ResumePresentationSchema,
+  WatermarksSchema,
   type ResumeObject,
   type ResumePresentation,
 } from '@resumekit/schema';
 import { PublishedScoreSchema } from './assessment.js';
+import { ReservationSourceSchema } from './plans.js';
 import { shownResume } from './finished-resume.js';
 import type { TailoredResume } from './tailoring.js';
 
@@ -112,6 +114,12 @@ export const SharedResumeSchema = z.object({
   source_updated_at: z.string().min(1),
   view_count: z.number().int().nonnegative(),
   last_viewed_at: z.string().optional(),
+  /**
+   * The run's `funded_by`, copied when the link is made (#169), so a public
+   * view decides the brand mark without reading the run. Absent: a run with
+   * none, which follows the owner's plan.
+   */
+  funded_by: ReservationSourceSchema.optional(),
 });
 export type SharedResume = z.infer<typeof SharedResumeSchema>;
 
@@ -119,6 +127,11 @@ export type SharedResume = z.infer<typeof SharedResumeSchema>;
 export const PublicResumeViewSchema = z.object({
   resume: ResumeObjectSchema,
   presentation: ResumePresentationSchema.optional(),
+  /**
+   * Marks the page draws over the resume: the brand mark when the owner's plan
+   * does not grant `template_export`, decided when the page is served (#169).
+   */
+  watermarks: WatermarksSchema.default([]),
   /**
    * The owner's published assessment scores (#146), read when the link is
    * opened rather than frozen with the copy: withdrawing one takes it off
