@@ -2443,6 +2443,8 @@ describe('the template gallery', () => {
    * 26 KB since resumekit 0.7.0's fourteen templates joined the gallery and
    * the example pages: 24.4 KB for thirty-one templates, cached, and linked
    * only by the pages that draw a paper.
+   * 32 KB since resumekit 0.8.0's ten templates joined: 30.3 KB for
+   * forty-one, on the same pages and cached the same way.
    * Measured over what the site links — the catalog's other templates ship in
    * files of their own that no page here imports.
    */
@@ -2451,15 +2453,15 @@ describe('the template gallery', () => {
     const css = paperSheets()
       .map((spec) => readFileSync(require.resolve(spec), 'utf8'))
       .join('\n');
-    expect(gzipSync(css, { level: 9 }).length).toBeLessThanOrEqual(26 * 1024);
+    expect(gzipSync(css, { level: 9 }).length).toBeLessThanOrEqual(32 * 1024);
   });
 
   /* A panel without its template's sheet is an unstyled paper; a sheet without a panel is weight. */
   it('links the stylesheet of exactly the templates it shows', () => {
     const linked = paperSheets()
-      .map((spec) => /\/static\/([a-z-]+)\.css$/.exec(spec)?.[1])
+      .map((spec) => /\/templates\/([a-z-]+)\.css$/.exec(spec)?.[1])
       .filter((id): id is string => id !== undefined);
-    expect(paperSheets()).toContain('@resumekit/react/static.css');
+    expect(paperSheets()).toContain('@resumekit/static/templates.css');
     expect(linked.sort()).toEqual(
       Object.keys(EN.templateGallery.previews).sort(),
     );

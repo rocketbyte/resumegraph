@@ -10,7 +10,7 @@ description: Add a resume template to the marketing landing page's template gall
 ## The model
 
 A panel **is** the template: its read-only page, server-rendered at build time by
-`@resumekit/react/static` and styled by the templates' own pruned CSS. There is no
+`@resumekit/static` and styled by the templates' own pruned CSS. There is no
 per-template marketing markup or CSS to write. A template that looks wrong in a panel looks wrong
 in the app: fix the template (its `.template.yaml` or `.css`, in resumekit — `pnpm dev:link`
 to see the fix here before it is released), not the panel.
@@ -31,7 +31,7 @@ upgrade, and keep each image ≤ 64 KB. Example pages and the hero still render 
      - `org` is `Company · City`;
      - `dates` is `start — end`;
      - skill `items` are `·`-separated.
-   - **Link its stylesheet** in `src/papers.css`: `@import '@resumekit/react/static/<id>.css';`.
+   - **Link its stylesheet** in `src/papers.css`: `@import '@resumekit/static/templates/<id>.css';`.
    - **Never show a template whose `ats` lines say it is not built for screening systems.**
 2. Give it a sample in `tools/template-previews/samples.mts` and `samples.es.mts`, bump
    `TEMPLATE_IMAGES_VERSION`, and run `render.mts --site` for the gallery's photographs.
@@ -44,7 +44,7 @@ upgrade, and keep each image ≤ 64 KB. Example pages and the hero still render 
 ## What must not be got wrong
 
 1. **No library, ever.** One byte-identical script element per page (CSP hash).
-2. **Marketing imports only `@resumekit/react/static`.** Lint enforces it. Never import the
+2. **Marketing imports only `@resumekit/static`.** Lint enforces it. Never import the
    React entry into the site.
 3. **Papers are pictures:** `renderStatic(..., { picture: true })`, which draws inert links,
    headings as `div[data-h]`, and no editor attributes.

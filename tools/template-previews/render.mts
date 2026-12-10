@@ -4,7 +4,7 @@
  *   pnpm exec tsx tools/template-previews/render.mts [template …]
  *   pnpm exec tsx tools/template-previews/render.mts --site [template …]
  *
- * Each template is rendered by `@resumekit/react/static` with a sample resume
+ * Each template is rendered by `@resumekit/static` with a sample resume
  * suited to it (`samples.mts`), trimmed until it fills exactly one page at the
  * template's real page size (US Letter), and
  * photographed in Chrome at a reduced scale, so the text is the page's own,
@@ -19,7 +19,7 @@
  * Spanish (`samples.es.mts`), with Spanish headings. Written to `apps/marketing/public` under
  * `templateImagePath` (`apps/marketing/src/shots.ts`): bump its version first.
  *
- * Re-run both after upgrading `@resumekit/react`, so the pictures follow the
+ * Re-run both after upgrading resumekit, so the pictures follow the
  * templates. Needs Google Chrome and `cwebp`. Everyone in them is invented.
  */
 import { execFileSync } from 'node:child_process';
@@ -36,7 +36,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
-import type { RenderStatic } from '@resumekit/react/static';
+import type { RenderStatic } from '@resumekit/static';
 import type { ResumeObject } from '@resumegraph/core';
 import { SAMPLE_FOR } from './samples.mjs';
 import { PREVIEWS_EN } from '../../apps/marketing/src/gallery/previews.en.js';
@@ -51,10 +51,16 @@ const WEB = join(ROOT, 'apps/web');
 const OUT = join(WEB, 'src/features/template/templates');
 const SITE = join(ROOT, 'apps/marketing/public');
 
-/* Resolved from the web app, which pins the exact catalog version. */
+/*
+ * Resolved from the apps that depend on them, which pin the exact catalog
+ * version: the typefaces from the web app's `@resumekit/react`, the renderer
+ * and its pruned stylesheets from the marketing site's `@resumekit/static`.
+ */
 const fromWeb = createRequire(join(WEB, 'package.json'));
+const fromSite = createRequire(join(ROOT, 'apps/marketing/package.json'));
 const KIT = dirname(fromWeb.resolve('@resumekit/react/package.json'));
-const { renderStatic } = fromWeb('@resumekit/react/static') as {
+const STATIC = dirname(fromSite.resolve('@resumekit/static/package.json'));
+const { renderStatic } = fromSite('@resumekit/static') as {
   renderStatic: RenderStatic;
 };
 
@@ -71,7 +77,7 @@ const site = args.includes('--site');
 const only = args.filter((a) => a !== '--site');
 const wanted = (id: string) => only.length === 0 || only.includes(id);
 
-const ids = readdirSync(join(KIT, 'dist/static/templates'))
+const ids = readdirSync(join(STATIC, 'dist/templates'))
   .filter((f) => f.endsWith('.css'))
   .map((f) => f.replace(/\.css$/, ''))
   .filter(wanted)
@@ -112,14 +118,14 @@ function trim(r: ResumeObject): boolean {
 }
 
 function page(id: string, resume: ResumeObject, language: string): string {
-  const css = (path: string) =>
-    `<link rel="stylesheet" href="${pathToFileURL(join(KIT, 'dist', path))}">`;
+  const css = (file: string) =>
+    `<link rel="stylesheet" href="${pathToFileURL(file)}">`;
   const paper = renderStatic(id as never, resume, {
     language,
     picture: true,
   });
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8">
-${css('fonts/fonts.css')}${css('static/templates.css')}${css(`static/templates/${id}.css`)}
+${css(join(KIT, 'dist/fonts/fonts.css'))}${css(join(STATIC, 'dist/templates.css'))}${css(join(STATIC, `dist/templates/${id}.css`))}
 <style>
   html, body { margin: 0; background: #fff; }
   .sheet { width: ${PAGE.width}px; height: ${PAGE.height}px; overflow: hidden; background: #fff; }

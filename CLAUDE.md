@@ -81,7 +81,7 @@ index is `openspec/ROADMAP.md`. Read both before working on this repo.
 - **Nx boundaries.** Enforced by tags (`scope:*`, `type:app|lib`): no app imports another
   app; `libs/core` imports nothing internal but `@resumekit/schema` (zod only), which it
   re-exports; `apps/web` → `libs/core` + `libs/ui-tokens` + `@resumekit/react`;
-  `apps/marketing` → `libs/core` + `libs/ui-tokens` + `@resumekit/react/static` (build time only);
+  `apps/marketing` → `libs/core` + `libs/ui-tokens` + `@resumekit/static` (build time only);
   `apps/api` → `libs/core` + `libs/agents` (the PDF bundle as an asset, never an import);
   `libs/agents` → `libs/core`; `libs/ui-tokens` (`scope:design`) → nothing (CSS only).
 - **Zod is the single source of truth**; TS types are `z.infer`red. The same schema validates
@@ -195,11 +195,11 @@ don't write it.
 ## Resume templates (resumekit)
 
 - **The resume builder is a separate, public package**: `@resumekit/react` (templates, editing
-  kit, paginator, `/static`, PDF bundle) and `@resumekit/schema` (resume, catalog, presentation
-  overlay), from [rocketbyte/resumekit](https://github.com/rocketbyte/resumekit). Template work
+  kit, paginator), `@resumekit/schema` (resume, catalog, presentation overlay),
+  `@resumekit/static` (build-time render, marketing) and `@resumekit/export` (PDF bundle, api), from [rocketbyte/resumekit](https://github.com/rocketbyte/resumekit). Template work
   happens there, through its `template-author` agent and `docs/template-contract.md`. This repo
   never edits the builder; it pins it. Read `docs/resumekit.md`.
-- **One exact version, from the catalog** in `pnpm-workspace.yaml`. Both packages move together;
+- **One exact version, from the catalog** in `pnpm-workspace.yaml`. The four packages move together;
   upgrading is changing that version (then `pnpm install`) in its own PR.
 - **Working on a template from this repo**: `pnpm dev:link` (sibling `../resumekit`, or
   `RESUMEKIT_DIR`) → edits there reach `nx serve web` live, no build, no reinstall.
@@ -214,10 +214,10 @@ don't write it.
 - **Adding a resume template to the landing page gallery — or fixing a panel — starts by reading
   `docs/marketing-template-previews.md`.** Invoke the `add-template-preview` skill.
 - **A panel is the template itself** (#113): its read-only page, server-rendered at build time by
-  `@resumekit/react/static` and styled by the templates' own pruned CSS
+  `@resumekit/static` and styled by the templates' own pruned CSS
   (`src/papers.css`). A panel that looks wrong is a template that looks wrong — fix the template
   in resumekit. Its `static/parity.spec.tsx` holds the static render to the browser's.
-- Marketing may import **only** `@resumekit/react/static` (lint). Papers are rendered in
+- Marketing may import **only** `@resumekit/static` (lint). Papers are rendered in
   picture mode: inert links, headings as `div[data-h]`, no editor attributes. A `site.css` rule
   that reaches into a paper fails `render.spec.ts`.
 - **No carousel or animation library.** `render.spec.ts` asserts one byte-identical `<script>`

@@ -11,10 +11,11 @@ import { cpSync, existsSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
+/* `@resumekit/export` ships the bundle as its whole `dist` (resumekit 0.8). */
 const pkg = createRequire(import.meta.url).resolve(
-  '@resumekit/react/package.json',
+  '@resumekit/export/package.json',
 );
-const from = join(dirname(pkg), 'dist/export-bundle');
+const from = join(dirname(pkg), 'dist');
 const to = join(import.meta.dirname, '..', '.export-bundle');
 
 if (!existsSync(join(from, 'bundle.js'))) {

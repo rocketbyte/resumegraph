@@ -11,6 +11,7 @@ import { PREVIEW_SIZE, TEMPLATE_PREVIEWS } from './previews.js';
 import { templateAtsLine, templateDescription } from '../../i18n/core-text.js';
 import { m } from '../../i18n/index.js';
 import { IconCheck } from '@tabler/icons-react';
+import { preloadTemplate } from '@resumekit/react';
 import {
   Popover,
   PopoverContent,
@@ -206,6 +207,10 @@ export function TemplateRail({
                 type="button"
                 className="relative flex flex-col items-stretch gap-[0.375rem] w-full text-inherit bg-(--color-surface-2) border border-transparent rounded-[var(--radius-md,_0.5rem)] cursor-pointer [transition:border-color_120ms_ease,_transform_120ms_ease,_background_120ms_ease] p-[0.375rem] hover:bg-(--color-surface) hover:border-(--color-border) hover:[transform:translateY(-1px)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[2px] aria-pressed:border-(--color-accent) aria-pressed:shadow-[0_0_0_1px_var(--color-accent)]"
                 aria-pressed={template.id === selected}
+                /* Templates load on demand: start as soon as one is likely
+                   to be chosen, so the click draws it without a wait. */
+                onPointerEnter={() => void preloadTemplate(template.id)}
+                onFocus={() => void preloadTemplate(template.id)}
                 onClick={() => onSelect(template.id)}
               >
                 {/* The template itself: its first page, rendered with a sample

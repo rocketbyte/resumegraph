@@ -7,7 +7,7 @@ export default [
   {
     ignores: [
       '**/dist',
-      // The PDF bundle staged from @resumekit/react: minified third-party output.
+      // The PDF bundle staged from @resumekit/export: minified third-party output.
       '**/.export-bundle',
       '**/out-tsc',
       // Paraglide's compiled messages: generated from apps/web/messages.
@@ -48,7 +48,7 @@ export default [
             },
             // apps/marketing -> libs/core (the plan catalog) + tokens. It is a
             // static page: no API client, no auth, no agents. Templates only
-            // through `@resumekit/react/static`, at build time (see its eslint).
+            // through `@resumekit/static`, at build time (see its eslint).
             {
               sourceTag: 'scope:marketing',
               onlyDependOnLibsWithTags: [
@@ -71,7 +71,13 @@ export default [
             {
               sourceTag: 'scope:design',
               onlyDependOnLibsWithTags: ['scope:design'],
-              bannedExternalImports: ['@resumekit/react', '@resumekit/react/*'],
+              bannedExternalImports: [
+                '@resumekit/react',
+                '@resumekit/react/*',
+                '@resumekit/static',
+                '@resumekit/export',
+                '@resumekit/export/*',
+              ],
             },
             // apps/api -> libs/core + libs/agents
             {
@@ -83,7 +89,13 @@ export default [
               ],
               // The document is drawn only by the web app and the marketing site.
               // The API ships its export bundle as an opaque asset, never an import.
-              bannedExternalImports: ['@resumekit/react', '@resumekit/react/*'],
+              bannedExternalImports: [
+                '@resumekit/react',
+                '@resumekit/react/*',
+                '@resumekit/static',
+                '@resumekit/export',
+                '@resumekit/export/*',
+              ],
             },
             // libs/agents -> libs/core (may use LangGraph, never Firebase/HTTP)
             {
@@ -101,6 +113,9 @@ export default [
                 // no document rendering in the graph
                 '@resumekit/react',
                 '@resumekit/react/*',
+                '@resumekit/static',
+                '@resumekit/export',
+                '@resumekit/export/*',
               ],
             },
             // libs/core -> nothing internal (framework-free domain layer, zod only)
@@ -115,9 +130,12 @@ export default [
                 'hono',
                 'langchain',
                 '@langchain/*',
-                // the schemas only; never the React document
+                // the schemas only; never the document or its renderers
                 '@resumekit/react',
                 '@resumekit/react/*',
+                '@resumekit/static',
+                '@resumekit/export',
+                '@resumekit/export/*',
               ],
             },
             // --- type boundaries ---

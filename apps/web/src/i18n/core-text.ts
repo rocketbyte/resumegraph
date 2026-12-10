@@ -219,6 +219,16 @@ const TEMPLATE_DESCRIPTIONS: Record<TemplateId, Line> = {
   atelier: m.tpl_desc_atelier,
   blueprint: m.tpl_desc_blueprint,
   ribbon: m.tpl_desc_ribbon,
+  keystone: m.tpl_desc_keystone,
+  marker: m.tpl_desc_marker,
+  plate: m.tpl_desc_plate,
+  aurora: m.tpl_desc_aurora,
+  forge: m.tpl_desc_forge,
+  bistro: m.tpl_desc_bistro,
+  matrix: m.tpl_desc_matrix,
+  campus: m.tpl_desc_campus,
+  civic: m.tpl_desc_civic,
+  duo: m.tpl_desc_duo,
 };
 
 /*
@@ -306,6 +316,23 @@ const ATS_LINES: readonly Line[] = [
   m.tpl_ats_76,
   m.tpl_ats_77,
   m.tpl_ats_78,
+  m.tpl_ats_79,
+  m.tpl_ats_80,
+  m.tpl_ats_81,
+  m.tpl_ats_82,
+  m.tpl_ats_83,
+  m.tpl_ats_84,
+  m.tpl_ats_85,
+  m.tpl_ats_86,
+  m.tpl_ats_87,
+  m.tpl_ats_88,
+  m.tpl_ats_89,
+  m.tpl_ats_90,
+  m.tpl_ats_91,
+  m.tpl_ats_92,
+  m.tpl_ats_93,
+  m.tpl_ats_94,
+  m.tpl_ats_95,
 ];
 
 let atsByEnglish: Map<string, Line> | null = null;

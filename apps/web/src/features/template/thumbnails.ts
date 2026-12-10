@@ -41,6 +41,16 @@ import { NordThumb } from './templates/nord/NordThumb.js';
 import { AtelierThumb } from './templates/atelier/AtelierThumb.js';
 import { BlueprintThumb } from './templates/blueprint/BlueprintThumb.js';
 import { RibbonThumb } from './templates/ribbon/RibbonThumb.js';
+import { KeystoneThumb } from './templates/keystone/KeystoneThumb.js';
+import { MarkerThumb } from './templates/marker/MarkerThumb.js';
+import { PlateThumb } from './templates/plate/PlateThumb.js';
+import { AuroraThumb } from './templates/aurora/AuroraThumb.js';
+import { ForgeThumb } from './templates/forge/ForgeThumb.js';
+import { BistroThumb } from './templates/bistro/BistroThumb.js';
+import { MatrixThumb } from './templates/matrix/MatrixThumb.js';
+import { CampusThumb } from './templates/campus/CampusThumb.js';
+import { CivicThumb } from './templates/civic/CivicThumb.js';
+import { DuoThumb } from './templates/duo/DuoThumb.js';
 
 /**
  * A miniature per template, for the chooser.
@@ -97,4 +107,14 @@ export const TEMPLATE_THUMBS: Record<TemplateId, ComponentType> = {
   atelier: AtelierThumb,
   blueprint: BlueprintThumb,
   ribbon: RibbonThumb,
+  keystone: KeystoneThumb,
+  marker: MarkerThumb,
+  plate: PlateThumb,
+  aurora: AuroraThumb,
+  forge: ForgeThumb,
+  bistro: BistroThumb,
+  matrix: MatrixThumb,
+  campus: CampusThumb,
+  civic: CivicThumb,
+  duo: DuoThumb,
 };

@@ -1,3 +1,6 @@
+/* Every template drawn synchronously, as the editor draws one already loaded
+   (resumekit loads templates on demand; tests do not wait for a module). */
+import '@resumekit/react/all-templates';
 import { configure } from '@testing-library/react';
 import { beforeEach } from 'vitest';
 import { setLocale } from './paraglide/runtime.js';
