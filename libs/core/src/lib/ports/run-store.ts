@@ -5,6 +5,7 @@ import type { InterviewAnswer, PersonalData } from '../pii.js';
 import type { RunSummary, RunSummaryPage } from '../runs-contract.js';
 import type { ResumePresentation } from '@resumekit/schema';
 import type { LanguageCode } from '../translation.js';
+import type { ReservationSource } from '../plans.js';
 
 export type RunStatus =
   'analyzing' | 'awaiting_answers' | 'writing' | 'done' | 'failed';
@@ -48,6 +49,15 @@ export interface RunRecord {
    */
   resume_source?: 'career_profile';
   /**
+   * Which bucket paid for this resume's tailoring: the free plan's one-time
+   * `grant`, a paid plan's monthly `allowance`, or a purchased `credit`
+   * (`resume-watermark`, #169). Decides whether its files carry the brand mark
+   * (`exportWatermarks`). Absent on a document started from scratch — nothing
+   * was drawn — and on runs tailored before it was kept. An id-free scalar, not
+   * personal data.
+   */
+  funded_by?: ReservationSource;
+  /**
    * The language the resume is in, once known (#100). Set when the resume is
    * translated, or when a translation names the language it came from.
    */
@@ -75,6 +85,8 @@ export interface CreateRunInput {
   resume_source?: 'career_profile';
   /** Absent for a document started from scratch — see {@link RunRecord}. */
   job_text?: string;
+  /** The bucket the run's reservation drew from — see {@link RunRecord}. */
+  funded_by?: ReservationSource;
 }
 
 /**

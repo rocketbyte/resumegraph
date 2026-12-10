@@ -21,6 +21,7 @@ import {
   type LetterSpacingId,
   type LineHeightId,
   type Locale,
+  type Watermark,
 } from '@resumegraph/core';
 import {
   IconChevronDown,
@@ -32,6 +33,7 @@ import { cn } from '@/lib/utils';
 import { ALIGNMENTS, AlignIcon } from '../controls.js';
 import { densityName } from '../../../i18n/core-text.js';
 import { LOCALE_NAMES, locales, m } from '../../../i18n/index.js';
+import { WatermarkControls } from './WatermarkControls.js';
 import { ColorSelect } from './ColorSelect.js';
 import { FontPicker } from './FontPicker.js';
 import { ThemePicker } from './ThemePicker.js';
@@ -51,6 +53,8 @@ export function StylePanel({
   onStyleChange,
   language,
   onLanguageChange,
+  watermark,
+  onWatermarkChange,
   selected,
   onFieldChange,
 }: {
@@ -58,6 +62,9 @@ export function StylePanel({
   onStyleChange: (style: DocumentStyle) => void;
   language?: Locale;
   onLanguageChange?: (language: Locale) => void;
+  /** The candidate's own watermark (#169), offered where it can be stored. */
+  watermark?: Watermark;
+  onWatermarkChange?: (watermark: Watermark | null) => void;
   selected: FieldFormat | null;
   onFieldChange: (patch: Partial<Omit<FieldFormat, 'path'>>) => void;
 }) {
@@ -326,6 +333,21 @@ export function StylePanel({
             </InlineField>
           </Section>
         )}
+
+        {onWatermarkChange && (
+          <Section
+            id="watermark"
+            title={m.wm_title()}
+            summary={watermark ? watermark.text : m.wm_none()}
+            open={open.has('watermark')}
+            onToggle={toggle}
+          >
+            <WatermarkControls
+              watermark={watermark}
+              onChange={onWatermarkChange}
+            />
+          </Section>
+        )}
       </div>
     </div>
   );
@@ -334,7 +356,13 @@ export function StylePanel({
 /* ── Structure ─────────────────────────────────────────────────────────────── */
 
 type SectionId =
-  'theme' | 'typography' | 'size' | 'spacing' | 'colors' | 'document';
+  | 'theme'
+  | 'typography'
+  | 'size'
+  | 'spacing'
+  | 'colors'
+  | 'document'
+  | 'watermark';
 
 /**
  * One collapsible section. The header names it and shows its current value;

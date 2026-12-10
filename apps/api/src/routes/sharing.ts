@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import { randomBytes } from 'node:crypto';
 import {
+  BRAND_WATERMARK,
   LinkIdSchema,
+  exportWatermarks,
   publicCopy,
   toPublishedScores,
   ShareRequestSchema,
@@ -81,6 +83,7 @@ export function sharingRoutes(deps: ApiDeps): Hono {
       ...(existing?.last_viewed_at && {
         last_viewed_at: existing.last_viewed_at,
       }),
+      ...(run.funded_by && { funded_by: run.funded_by }),
     };
     await shares.put(share);
     return c.json(toShareStatus(share, run.updated_at));
@@ -134,6 +137,29 @@ export function publicRoutes(deps: ApiDeps): Hono {
     }
   }
 
+  /*
+   * The brand mark (#169), by the rule the file follows: the owner's plan read
+   * now (an upgrade clears every link at once, a lapse marks them) and the
+   * resume's funding, copied onto the share. A plan that cannot be read draws
+   * the mark — the page still shows, and a failed read is never a clean page
+   * to print.
+   */
+  async function ownerWatermarks(share: SharedResume) {
+    const { owner_id: owner, link_id: link, funded_by: fundedBy } = share;
+    try {
+      return [
+        ...exportWatermarks((await deps.usageView(owner)).plan, fundedBy),
+      ];
+    } catch (error) {
+      await deps.reportFailure(error, {
+        process: 'store.read',
+        step: 'owner_plan',
+        subjectId: link,
+      });
+      return [BRAND_WATERMARK];
+    }
+  }
+
   /* An id that cannot be a link is answered like a revoked one, unread. */
   const linkOf = (raw: string) => LinkIdSchema.safeParse(raw).data;
 
@@ -156,6 +182,7 @@ export function publicRoutes(deps: ApiDeps): Hono {
       resume: share.resume,
       ...(share.presentation && { presentation: share.presentation }),
       assessments: await publishedScores(share.owner_id, share.link_id),
+      watermarks: await ownerWatermarks(share),
     };
     return c.json(view);
   });

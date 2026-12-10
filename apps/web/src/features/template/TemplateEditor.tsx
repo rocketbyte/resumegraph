@@ -17,6 +17,7 @@ import type {
   ResumeSectionSpacing,
   SectionSpaceId,
   TemplateId,
+  Watermark,
 } from '@resumegraph/core';
 import {
   DateIssuesProvider,
@@ -128,6 +129,12 @@ export interface TemplateEditorProps {
    * photo (or the initials) and offers no control.
    */
   onPhotoChange?: (photo: string | null) => void;
+  /**
+   * Marks laid over every page: the candidate's own watermark, then the brand
+   * mark the server will put on this account's file (#169). Pass one stable
+   * array — a new one per render re-renders the document.
+   */
+  watermarks?: readonly Watermark[];
   /**
    * How a gap in the document records its own size.
    *
@@ -341,6 +348,7 @@ function TemplateEditorImpl({
   language,
   photo,
   onPhotoChange,
+  watermarks,
   library,
 }: TemplateEditorProps) {
   const { Document } = TEMPLATE_RENDERERS[templateId];
@@ -481,6 +489,7 @@ function TemplateEditorImpl({
                  */
                 maxZoom={1.15}
                 minZoom={ZOOM_MIN}
+                watermarks={watermarks}
                 /* See `fitDelay` — a beat, but only when there is a collapse to
                  * wait out. */
                 fitDelayMs={fitDelay}
@@ -531,6 +540,7 @@ function TemplateEditorImpl({
       language,
       photo,
       onPhotoChange,
+      watermarks,
       templateId,
       shape,
       snapshot,

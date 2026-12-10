@@ -153,6 +153,7 @@ export function registerTailorRoutes(
       ...(parsed.data.resume_text === undefined && {
         resume_source: 'career_profile' as const,
       }),
+      funded_by: reservation.source,
     });
     if (application) {
       /* After the run exists: a failed link must not fail the run. Tracking
@@ -200,7 +201,12 @@ export function registerTailorRoutes(
 
     const reservation = await reserveRun(c, owner);
     if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
-    await deps.runStore.update(run.run_id, owner, { status: 'analyzing' });
+    /* The retry drew again, maybe from another bucket (the grant spent, a
+       credit bought since): the run is paid for by what paid this time. */
+    await deps.runStore.update(run.run_id, owner, {
+      status: 'analyzing',
+      funded_by: reservation.source,
+    });
     return analyze(c, owner, run, run.resume_text, run.job_text, reservation);
   });
 

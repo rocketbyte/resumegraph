@@ -131,6 +131,7 @@ export function createFirestoreRunStore(): RunStore {
          value rather than treating it as absent. */
         ...(input.job_text === undefined ? {} : { job_text: input.job_text }),
         ...(input.resume_source && { resume_source: input.resume_source }),
+        ...(input.funded_by && { funded_by: input.funded_by }),
         status: 'analyzing',
         created_at: now,
         updated_at: now,

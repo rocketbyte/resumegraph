@@ -2377,5 +2377,21 @@
   "plan_cancelled_no_renew": "Tu plan está cancelado, así que tus currículums no se renovarán.",
   "plan_cancelled_keep": "Tu plan está cancelado. Usa lo que te queda este mes; no se renovará.",
   "upgrade_ctx_ended": "Tu plan está cancelado, así que tu asignación mensual ha terminado.",
-  "upgrade_ctx_no_renew": "Tu plan está cancelado, así que no se renovarán."
+  "upgrade_ctx_no_renew": "Tu plan está cancelado, así que no se renovarán.",
+  "wm_title": "Marca de agua",
+  "wm_none": "Ninguna",
+  "wm_show": "Mostrar una marca de agua",
+  "wm_default_text": "Borrador",
+  "wm_text": "Texto de la marca de agua",
+  "wm_position": "Posición de la marca de agua",
+  "wm_position_diagonal": "En diagonal, sobre la página",
+  "wm_position_center": "Centrada, sobre la página",
+  "wm_position_tiled": "Repetida sobre la página",
+  "wm_position_top": "Margen superior",
+  "wm_position_bottom": "Margen inferior",
+  "wm_colour": "Color de la marca de agua",
+  "wm_opacity": "Opacidad",
+  "dl_pdf_watermarked": "PDF con marca de agua",
+  "dl_pdf_watermarked_hint": "Carta (US Letter), con una marca de agua de Resume Graph",
+  "dl_clean_from": "Descárgalo sin la marca de agua con {plan}."
 }

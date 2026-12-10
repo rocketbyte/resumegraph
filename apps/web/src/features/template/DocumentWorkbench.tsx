@@ -10,6 +10,7 @@ import type {
   ResumeSectionSpacing,
   SectionSpaceId,
   TemplateId,
+  Watermark,
 } from '@resumegraph/core';
 import type { SpaceTarget } from '@resumekit/react';
 import { AddSection } from './AddSection.js';
@@ -53,6 +54,14 @@ export interface DocumentWorkbenchProps {
   /** The resume's photo, and how the candidate changes it (`resume-photo`). */
   photo?: string;
   onPhotoChange?: (photo: string | null) => void;
+  /** The candidate's own watermark, and how they change it (#169). */
+  watermark?: Watermark;
+  onWatermarkChange?: (watermark: Watermark | null) => void;
+  /**
+   * Every mark drawn over the pages: the candidate's own, then the brand mark
+   * this account's file will carry. One stable array.
+   */
+  watermarks?: readonly Watermark[];
 
   /**
    * The screen's framing of its own document — what it IS, which differs
@@ -117,6 +126,9 @@ export function DocumentWorkbench({
   onLanguageChange,
   photo,
   onPhotoChange,
+  watermark,
+  onWatermarkChange,
+  watermarks,
   hint,
   actions,
   library,
@@ -173,6 +185,7 @@ export function DocumentWorkbench({
             language={language}
             photo={photo}
             onPhotoChange={onPhotoChange}
+            watermarks={watermarks}
             library={library}
           />
           {onStructuralChange && (
@@ -193,6 +206,8 @@ export function DocumentWorkbench({
         onStyleChange={onStyleChange}
         language={language}
         onLanguageChange={onLanguageChange}
+        watermark={watermark}
+        onWatermarkChange={onWatermarkChange}
         selectedFormat={selectedFormat}
         onFieldChange={onFieldChange}
         note={hint}
