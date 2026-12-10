@@ -155,6 +155,8 @@
    * ~200ms, then fading in. A load that is quick never flashes a spinner.
    */
   --animate-wait-in: wait-in 400ms linear backwards;
+  /* A light crossing the page while a new template gets ready behind it. */
+  --animate-page-shimmer: page-shimmer 1.1s var(--ease-out) infinite;
   --animate-guest-in: guest-in 280ms var(--ease-out) both;
   --animate-launch-float: launch-float 3s var(--ease-out) infinite alternate;
   --animate-launch-write: launch-write 1.8s var(--ease-out) infinite;
@@ -251,6 +253,14 @@
     from {
       opacity: 0;
       transform: translateY(6px);
+    }
+  }
+  @keyframes page-shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(200%);
     }
   }
   @keyframes wait-in {

@@ -8,13 +8,14 @@ import {
   useState,
 } from 'react';
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { documentShapeKey } from '@resumegraph/core';
+import { documentShapeKey, LocaleSchema } from '@resumegraph/core';
 import type {
   DocumentStyle,
   ResumeEdits,
   ResumeFormats,
   ResumeObject,
   ResumeSectionSpacing,
+  ResumePresentation,
   SectionSpaceId,
   TemplateId,
   Watermark,
@@ -29,6 +30,7 @@ import {
   PagedSheet,
   preloadEditingLayer,
   TEMPLATE_RENDERERS,
+  TemplateDocument,
   useFieldRegistry,
   useRepaginate,
   ZOOM_MIN,
@@ -36,7 +38,7 @@ import {
 } from '@resumekit/react';
 import '@resumekit/react/document.css';
 import { ResumePhotoUpload } from './ResumePhotoUpload.js';
-import { useTemplateReveal } from './useTemplateReveal.js';
+import { useTemplateSwitch } from './useTemplateSwitch.js';
 import { editsFromFields } from './serialize.js';
 import { readAppliedCollapsed } from '../../shell/sidebarState.js';
 
@@ -352,9 +354,9 @@ function TemplateEditorImpl({
   watermarks,
   library,
 }: TemplateEditorProps) {
-  /* A switch draws the new template once its faces have loaded, behind a
-     fade, so the candidate never sees it in a fallback font. */
-  const { shown, hidden } = useTemplateReveal(templateId);
+  /* A switch keeps the current page on screen while the chosen template is
+     rendered off-screen, and draws it once its faces have loaded. */
+  const { shown, preparing, warming, ready } = useTemplateSwitch(templateId);
   const { Document } = TEMPLATE_RENDERERS[shown];
 
   /*
@@ -568,10 +570,7 @@ function TemplateEditorImpl({
    * given.
    */
   return (
-    <div
-      className={`tpl-editor transition-opacity duration-[80ms] ease-(--ease-out) motion-reduce:transition-none${hidden ? ' opacity-0' : ''}`}
-      aria-busy={hidden || undefined}
-    >
+    <div className="tpl-editor relative" aria-busy={preparing || undefined}>
       {authoring ? (
         <DocumentAuthoringProvider value={authoring}>
           {document}
@@ -579,8 +578,179 @@ function TemplateEditorImpl({
       ) : (
         document
       )}
+      {preparing && <SwitchShimmer />}
+      {warming && (
+        <WarmTemplate
+          key={warming}
+          templateId={warming}
+          resume={readPresented()}
+          style={style}
+          formats={formats}
+          language={language}
+          onReady={ready}
+        />
+      )}
     </div>
   );
 }
 
 export const TemplateEditor = memo(TemplateEditorImpl);
+
+/**
+ * A light sweeping across the page while the chosen template gets ready: the
+ * page stays readable and usable underneath, and the sweep says the click was
+ * heard. It shows only if the wait lasts (`--animate-wait-in`), so a quick
+ * switch never flashes it, and not at all for a reader who asked for less
+ * motion.
+ */
+function SwitchShimmer() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 z-10 overflow-hidden animate-wait-in motion-reduce:hidden"
+    >
+      <div className="absolute inset-y-0 w-1/2 bg-linear-to-r from-transparent via-white/45 to-transparent animate-page-shimmer" />
+    </div>
+  );
+}
+
+/**
+ * The chosen template, rendered read-only and out of sight with the resume and
+ * style the editor is about to draw. Laying it out makes the browser fetch the
+ * faces it uses. Once its pages have settled, the exact faces its text is set
+ * in (family, weight and style, read from the rendered page) are loaded for
+ * that text, and only then is it reported ready, so the editor draws the
+ * template already in its own type.
+ */
+function WarmTemplate({
+  templateId,
+  resume,
+  style,
+  formats,
+  language,
+  onReady,
+}: {
+  templateId: TemplateId;
+  resume: ResumeObject;
+  style: DocumentStyle | undefined;
+  formats: ResumeFormats | undefined;
+  language: TemplateEditorProps['language'];
+  onReady: (id: TemplateId) => void;
+}) {
+  /* Read once: the warm-up is for this template as it was when chosen. */
+  const [presentation] = useState<ResumePresentation>(() => ({
+    template_id: templateId,
+    edits: [],
+    style,
+    formats,
+    /* The language the editor draws in; an unknown one is the template's. */
+    language: LocaleSchema.safeParse(language).data,
+    updated_at: '',
+  }));
+  const root = useRef<HTMLDivElement>(null);
+  const settled = useCallback(() => {
+    const page = root.current;
+    if (!page) return;
+    void loadFaces(page, templateId).then(() => onReady(templateId));
+  }, [onReady, templateId]);
+
+  return (
+    <div
+      ref={root}
+      aria-hidden
+      inert
+      className="pointer-events-none fixed top-0 left-[-200vw] h-[11in] w-[8.5in] overflow-hidden opacity-0 [contain:strict]"
+    >
+      <TemplateDocument
+        resume={resume}
+        presentation={presentation}
+        onReady={settled}
+      />
+    </div>
+  );
+}
+
+/**
+ * Loads the faces the editor will draw `templateId` in:
+ *
+ * - every face the text in `page` is set in, for the characters it draws (a
+ *   face split by unicode range loads only the parts needed), plus each
+ *   family's bold and italic, which Bold and Italic are a click away from;
+ * - every family the template's own stylesheet declares, regular and bold.
+ *   The editor draws what a read-only page leaves out (placeholders for empty
+ *   fields, the headings of empty sections), so the page alone cannot say
+ *   which faces those need.
+ *
+ * Never rejects: a face that fails to load is the fallback the browser would
+ * draw anyway, and the switch's own cap bounds the wait.
+ */
+async function loadFaces(
+  page: HTMLElement,
+  templateId: TemplateId,
+): Promise<void> {
+  if (typeof document === 'undefined' || !document.fonts) return;
+  const faces = new Map<string, string>();
+  const add = (font: string, text: string) =>
+    faces.set(font, (faces.get(font) ?? '') + text);
+  const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent?.trim();
+    const parent = node.parentElement;
+    if (!text || !parent) continue;
+    const c = getComputedStyle(parent);
+    add(`${c.fontStyle} ${c.fontWeight} 16px ${c.fontFamily}`, text);
+    add(`normal 700 16px ${c.fontFamily}`, text);
+    add(`italic ${c.fontWeight} 16px ${c.fontFamily}`, text);
+  }
+  const sample = [...faces.values()].join('') || 'Aa';
+  for (const family of declaredFamilies(page, templateId)) {
+    add(`normal 400 16px ${family}`, sample);
+    add(`normal 700 16px ${family}`, sample);
+  }
+  await Promise.all(
+    [...faces].map(([font, text]) =>
+      document.fonts.load(font, text).catch(() => undefined),
+    ),
+  );
+}
+
+/**
+ * The font families declared by rules scoped to the template's root class
+ * (`.tpl-<id>`), read from the loaded stylesheets. Templates name their
+ * families through custom properties, so each `var()` is resolved against the
+ * template's root in `page`, where the template and the document style have
+ * set them.
+ */
+function declaredFamilies(
+  page: HTMLElement,
+  templateId: TemplateId,
+): Set<string> {
+  const scope = `.tpl-${templateId}`;
+  const root = page.querySelector<HTMLElement>(scope);
+  if (!root) return new Set();
+  const vars = getComputedStyle(root);
+  const resolve = (value: string) =>
+    value.replace(
+      /var\(\s*(--[\w-]+)\s*(?:,\s*([^)]*))?\)/g,
+      (_, name: string, fallback?: string) =>
+        vars.getPropertyValue(name).trim() || fallback?.trim() || '',
+    );
+  const families = new Set<string>();
+  const visit = (rules: CSSRuleList) => {
+    for (const rule of rules) {
+      if (rule instanceof CSSStyleRule && rule.selectorText.includes(scope)) {
+        const family = resolve(rule.style.fontFamily);
+        if (family && !family.includes('var(')) families.add(family);
+      }
+      if ('cssRules' in rule) visit((rule as CSSGroupingRule).cssRules);
+    }
+  };
+  for (const sheet of document.styleSheets) {
+    try {
+      visit(sheet.cssRules);
+    } catch {
+      /* A stylesheet from another origin cannot be read; none of ours is. */
+    }
+  }
+  return families;
+}
