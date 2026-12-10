@@ -359,16 +359,13 @@ function TemplateEditorImpl({
      rendered off-screen, and draws it once its faces have loaded. */
   const { shown, preparing, warming, ready } = useTemplateSwitch(templateId);
   /*
-   * What the candidate sees of a switch: a light sweeping the page from the
-   * click (each pass finishes, so even an instant switch shows one), and the
-   * new template settling in when it arrives. Neither hides the resume.
+   * What the candidate sees of a switch: nothing added to a quick one; a thin
+   * progress line if it takes longer than a moment; and the new template
+   * drawn the instant it is ready, settling in over a few frames. Neither
+   * hides the resume, and nothing waits on an animation.
    */
-  const [sweeping, setSweeping] = useState(false);
   const [arriving, setArriving] = useState(false);
   const lastShown = useRef(shown);
-  useEffect(() => {
-    if (preparing) setSweeping(true);
-  }, [preparing]);
   /* Before paint, so the new template is never drawn at full strength for a
      frame and then dimmed. */
   useLayoutEffect(() => {
@@ -376,12 +373,7 @@ function TemplateEditorImpl({
     lastShown.current = shown;
     setArriving(true);
   }, [shown]);
-  /* A sweep with no pass to finish (reduced motion draws none) still ends. */
-  useEffect(() => {
-    if (preparing || !sweeping) return;
-    const done = setTimeout(() => setSweeping(false), SWEEP_MS);
-    return () => clearTimeout(done);
-  }, [preparing, sweeping]);
+
   const { Document } = TEMPLATE_RENDERERS[shown];
 
   /*
@@ -605,19 +597,13 @@ function TemplateEditorImpl({
         if (e.target === e.currentTarget) setArriving(false);
       }}
     >
+      {preparing && <SwitchProgress />}
       {authoring ? (
         <DocumentAuthoringProvider value={authoring}>
           {document}
         </DocumentAuthoringProvider>
       ) : (
         document
-      )}
-      {sweeping && (
-        <SwitchSweep
-          onPassEnd={() => {
-            if (!preparing) setSweeping(false);
-          }}
-        />
       )}
       {warming && (
         <WarmTemplate
@@ -636,26 +622,21 @@ function TemplateEditorImpl({
 
 export const TemplateEditor = memo(TemplateEditorImpl);
 
-/** One pass of the sweep: `--animate-page-sweep` in theme.css. */
-const SWEEP_MS = 900;
-
 /**
- * A band of the accent sweeping across the page while the chosen template gets
- * ready, like a skeleton loading: the page stays readable and usable beneath
- * it. It starts on the click and always finishes the pass it is on, so a
- * switch that is ready at once still shows one. None under reduced motion.
+ * A thin line along the top of the page while the chosen template gets ready.
+ * It appears only if the wait lasts past a moment (`--animate-wait-in`), so a
+ * quick switch shows nothing, and it is gone the instant the template is
+ * drawn. Sticky, so it stays in view on a scrolled page; it covers nothing.
  */
-function SwitchSweep({ onPassEnd }: { onPassEnd: () => void }) {
+function SwitchProgress() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-0 z-10 overflow-hidden motion-reduce:hidden"
+      className="pointer-events-none sticky top-0 z-10 h-0 animate-wait-in"
     >
-      <div
-        className="absolute inset-y-0 w-2/5 bg-linear-to-r from-transparent via-(--color-accent)/18 to-transparent animate-page-sweep"
-        onAnimationIteration={onPassEnd}
-        onAnimationEnd={onPassEnd}
-      />
+      <div className="h-[2px] overflow-hidden bg-(--color-accent)/15">
+        <div className="h-full w-1/3 bg-(--color-accent) animate-switch-progress motion-reduce:w-full motion-reduce:animate-none" />
+      </div>
     </div>
   );
 }

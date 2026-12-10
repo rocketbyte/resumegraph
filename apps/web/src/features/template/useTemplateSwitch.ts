@@ -11,6 +11,13 @@ import type { TemplateId } from '@resumegraph/core';
 const SWITCH_CAP_MS = 2000;
 
 /**
+ * Templates whose faces this page has already loaded: drawn at some point in
+ * this session, or warmed for a switch. Switching back to one needs no warm-up
+ * and is drawn as soon as its module answers, which for a loaded one is at once.
+ */
+const warmed = new Set<TemplateId>();
+
+/**
  * Which template the editor draws, and which one is getting ready to replace it.
  *
  * Every resumekit typeface is `font-display: swap`, and each template sets its
@@ -25,8 +32,9 @@ const SWITCH_CAP_MS = 2000;
  * 3. when that render is ready (`ready`, from its `onReady`), the editor draws
  *    the new template in one commit, its faces already loaded.
  *
- * A choice made while another is getting ready replaces it; a `ready` from a
- * template no longer chosen is ignored.
+ * A template already warmed this session skips step 2. A choice made while
+ * another is getting ready replaces it; a `ready` from a template no longer
+ * chosen is ignored.
  */
 export function useTemplateSwitch(requested: TemplateId): {
   /** The template to draw. */
@@ -43,6 +51,12 @@ export function useTemplateSwitch(requested: TemplateId): {
   const latest = useRef(requested);
   latest.current = requested;
 
+  /* The template on screen has its faces loaded once the page is ready, long
+     before anyone can switch away from it and back. */
+  useEffect(() => {
+    warmed.add(shown);
+  }, [shown]);
+
   useEffect(() => {
     if (requested === shown) return;
     let live = true;
@@ -51,7 +65,9 @@ export function useTemplateSwitch(requested: TemplateId): {
     };
     void preloadTemplate(requested).then(
       () => {
-        if (live) setLoaded(requested);
+        if (!live) return;
+        if (warmed.has(requested)) setShown(requested);
+        else setLoaded(requested);
       },
       /* A template that fails to load is still switched to: the document's own
          error handling takes it from there. */
@@ -65,6 +81,7 @@ export function useTemplateSwitch(requested: TemplateId): {
   }, [requested, shown]);
 
   const ready = useCallback((id: TemplateId) => {
+    warmed.add(id);
     if (id === latest.current) setShown(id);
   }, []);
 

@@ -155,14 +155,15 @@
    * ~200ms, then fading in. A load that is quick never flashes a spinner.
    */
   --animate-wait-in: wait-in 400ms linear backwards;
-  /* A band of the accent crossing the page while a new template gets ready. */
-  --animate-page-sweep: page-sweep 900ms cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  /* The editor's progress line while a new template gets ready. */
+  --animate-switch-progress: switch-progress 1s cubic-bezier(0.45, 0, 0.55, 1)
+    infinite;
   /*
-   * A new template settling onto the page: from faint to full, never hidden.
+   * A new template settling onto the page over a few frames, never hidden.
    * Opacity only, so nothing fixed-position inside is laid out against a
    * transformed box mid-flight.
    */
-  --animate-template-in: template-in 320ms var(--ease-out) backwards;
+  --animate-template-in: template-in 160ms var(--ease-out) backwards;
   --animate-guest-in: guest-in 280ms var(--ease-out) both;
   --animate-launch-float: launch-float 3s var(--ease-out) infinite alternate;
   --animate-launch-write: launch-write 1.8s var(--ease-out) infinite;
@@ -261,17 +262,17 @@
       transform: translateY(6px);
     }
   }
-  @keyframes page-sweep {
+  @keyframes switch-progress {
     from {
       transform: translateX(-100%);
     }
     to {
-      transform: translateX(250%);
+      transform: translateX(300%);
     }
   }
   @keyframes template-in {
     from {
-      opacity: 0.6;
+      opacity: 0.9;
     }
   }
   @keyframes wait-in {
