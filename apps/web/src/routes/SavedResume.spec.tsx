@@ -168,8 +168,8 @@ describe('what can be done with it', () => {
    * it and the way there, which is the pattern the editor already sets. A
    * control that is simply missing teaches nothing.
    */
-  it('names what unlocks export rather than hiding it', async () => {
-    mount(run(), 'free');
+  it('offers a free account the watermarked PDF and names what removes the mark', async () => {
+    mount(run({ funded_by: 'grant' }), 'free');
     await ready();
     fireEvent.click(screen.getByRole('button', { name: /download/i }));
     /*
@@ -179,11 +179,21 @@ describe('what can be done with it', () => {
      */
     const unlock = cheapestPlanGranting('template_export');
     expect(
-      screen.getByText(
-        new RegExp(`included from ${unlock!.details.name}`, 'i'),
-      ),
+      screen.getByRole('menuitem', { name: /PDF with watermark/i }),
     ).toBeTruthy();
-    expect(screen.queryByRole('menuitem', { name: /pdf/i })).toBeNull();
+    expect(
+      screen.getByText(new RegExp(`from ${unlock!.details.name}`, 'i')),
+    ).toBeTruthy();
+    // The free plan promises plain text.
+    expect(screen.getByRole('menuitem', { name: /plain text/i })).toBeTruthy();
+  });
+
+  it('downloads a resume paid for with a credit without the mark, on a free account', async () => {
+    mount(run({ funded_by: 'credit' }), 'free');
+    await ready();
+    fireEvent.click(screen.getByRole('button', { name: /download/i }));
+    expect(screen.getByRole('menuitem', { name: /^PDF/ })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: /watermark/i })).toBeNull();
   });
 });
 

@@ -60,6 +60,15 @@ services:
           GCLOUD_PROJECT: demo-cvgs
           CVGS_APP_CHECK: 'off'
           CVGS_CORS_ORIGIN: http://localhost:4200
+        # PDF export (docs/pdf-export.md): the Gotenberg renderer below, reached by
+        # its service name on Offload's network, and the document bundle straight
+        # from the installed package. Set only while the renderer runs; without
+        # it the API answers export as unavailable, as it does by design.
+        uses:
+          render:
+            CVGS_RENDER_URL: http://render:3000
+            CVGS_RENDER_IMAGE_DIGEST: local
+            CVGS_EXPORT_ASSETS: /workspace/apps/api/node_modules/@resumekit/export/dist
       # Vite configs pin host to localhost, so override it. The browser runs on
       # this computer and reaches the API and the emulator through the ports
       # Offload forwards to localhost. Variables set here win over .env.
@@ -76,3 +85,8 @@ services:
         command: pnpm nx run marketing:serve --excludeTaskDependencies --host=0.0.0.0
         ports: ['4300']
     env_file: [.env]
+
+  # The PDF renderer the deployed API calls on Cloud Run (`deploy-render-service`),
+  # here as the same image. Not exposed: only the API reaches it, by name.
+  render:
+    image: gotenberg/gotenberg:8-chromium

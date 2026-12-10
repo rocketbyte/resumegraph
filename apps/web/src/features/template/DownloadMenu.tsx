@@ -9,12 +9,18 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
 export interface DownloadMenuProps {
-  /** Whether the account's plan includes exporting a designed resume. */
-  canExport: boolean;
+  /**
+   * Whether this resume's PDF carries the brand watermark (#169) — asked of
+   * `exportWatermarks` with the account's plan and what paid for the resume,
+   * the rule the server applies to the file. The menu names the file as it
+   * will arrive and, when it is marked, the plan that removes the mark.
+   */
+  watermarked: boolean;
   /**
    * Produces the product's own PDF — a server render of this exact document,
    * not the browser's print dialog. May take a moment on a cold renderer, so it
@@ -86,12 +92,14 @@ const FORMATS: Format[] = [
 /**
  * Export, as a menu at the end of the action bar.
  *
- * Gated by the export entitlement — and only the export: choosing a template and
- * editing are free on every plan, so an unentitled account is told what unlocks
- * this and given the way there rather than shown a control that does nothing.
+ * Every signed-in account downloads its PDF and its plain text — the free plan
+ * promises plain text. A resume nobody paid for downloads with the brand
+ * watermark, decided by the server, which is the only place it can be; the menu
+ * names the file as such and shows the plan that removes the mark. A guest is
+ * asked for an account first.
  */
 export function DownloadMenu({
-  canExport,
+  watermarked,
   exporting = false,
   onExportPdf,
   onExportText,
@@ -144,60 +152,59 @@ export function DownloadMenu({
         aria-label={m.dl_format()}
         className="w-64"
       >
-        {canExport ? (
-          FORMATS.map((format) => (
-            <DropdownMenuItem
-              key={format.id}
-              disabled={!format.run || (exporting && format.id === 'pdf')}
-              onClick={() => choose(format)}
-              className="flex-col items-start gap-0.5"
-            >
-              <span className="font-medium">{format.label()}</span>
-              <span className="text-xs text-muted-foreground">
-                {exporting && format.id === 'pdf'
-                  ? m.dl_building()
-                  : format.hint()}
-              </span>
-            </DropdownMenuItem>
-          ))
-        ) : (
-          /*
-           * The unlock is NAMED FROM THE CATALOG, never written here. This read
-           * "included from Starter" and linked to `?plan=starter` long after
-           * Starter was retired from sale — so the one moment a buyer's
-           * attention is undivided, having just made the thing they came for,
-           * pointed at a plan nobody could buy and a selection that parsed to
-           * nothing.
-           */
+        {requestAccount ? (
+          /* Without an account, the account is what unlocks it. */
           <DropdownMenuGroup>
-            {requestAccount ? (
-              /* Without an account, the account is what unlocks it. */
-              <>
-                <DropdownMenuLabel className="font-normal whitespace-normal">
-                  {m.dl_account_required()}
-                </DropdownMenuLabel>
-                <DropdownMenuItem onClick={requestAccount}>
-                  {m.gate_create_account()}
+            <DropdownMenuLabel className="font-normal whitespace-normal">
+              {m.dl_account_required()}
+            </DropdownMenuLabel>
+            <DropdownMenuItem onClick={requestAccount}>
+              {m.gate_create_account()}
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        ) : (
+          <>
+            {FORMATS.map((format) => {
+              const marked = watermarked && format.id === 'pdf';
+              return (
+                <DropdownMenuItem
+                  key={format.id}
+                  disabled={!format.run || (exporting && format.id === 'pdf')}
+                  onClick={() => choose(format)}
+                  className="flex-col items-start gap-0.5"
+                >
+                  <span className="font-medium">
+                    {marked ? m.dl_pdf_watermarked() : format.label()}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {exporting && format.id === 'pdf'
+                      ? m.dl_building()
+                      : marked
+                        ? m.dl_pdf_watermarked_hint()
+                        : format.hint()}
+                  </span>
                 </DropdownMenuItem>
-              </>
-            ) : unlock ? (
-              <>
+              );
+            })}
+            {/*
+             * The unlock is NAMED FROM THE CATALOG, never written here: this once
+             * read "included from Starter" long after Starter was retired. And
+             * nothing sellable removing it means nothing is offered.
+             */}
+            {watermarked && unlock && (
+              <DropdownMenuGroup>
+                <DropdownMenuSeparator />
                 <DropdownMenuLabel className="font-normal whitespace-normal">
-                  {m.dl_included_from({ plan: unlock.details.name })}
+                  {m.dl_clean_from({ plan: unlock.details.name })}
                 </DropdownMenuLabel>
                 <DropdownMenuItem
                   render={<Link to={`/upgrade?plan=${unlock.id}`} />}
                 >
                   {m.dl_see_plan({ plan: unlock.details.name })}
                 </DropdownMenuItem>
-              </>
-            ) : (
-              /* Nothing sellable grants it — a state, not a sale. */
-              <DropdownMenuLabel className="font-normal whitespace-normal">
-                {m.dl_unavailable()}
-              </DropdownMenuLabel>
+              </DropdownMenuGroup>
             )}
-          </DropdownMenuGroup>
+          </>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

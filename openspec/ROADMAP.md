@@ -2097,7 +2097,17 @@ search** (Applications · Calendar), above Workspace.
 | 166 | `editor-style-panel`              | modifies `template-editing`                                                                                      | 🔨     |
 | 167 | `resume-photo`                    | modifies `template-editing`, `resume-sharing`                                                                    | 🔨     |
 | 168 | `library-real-thumbnails`         | modifies `resume-library`                                                                                        | 🔨     |
+| 169 | `resume-watermark`                | modifies `pdf-export`, `billing-plans`, `template-editing`, `resume-sharing`                                     | ✅     |
 
+- `resume-watermark`: **a resume nobody paid for downloads with "Resume Graph" tiled over every
+  page** in the brand azure; it is clean when the plan grants `template_export` or the resume was
+  **tailored on a paid allowance or a purchased credit** (the run records `funded_by`). The free
+  plan's two grants and blank documents on a free account carry it; plain text downloads on every
+  plan. The **server decides the mark per render**; nothing the client sends removes it, and the
+  cache key includes it. Candidates add **their own watermark** (text, position, colour, opacity)
+  on every plan. **Shared links show the mark** their file would carry. Marks are **pictures,
+  never PDF text**, so ATS parsing is unchanged. **Zero LLM spend; PII: the candidate's mark text,
+  in the presentation, deleted with the resume.**
 - `library-real-thumbnails`: a library card shows **the resume itself** (its first page, with its
   edits, style and photo) instead of a drawing of its template. The card fetches its one resume
   only **once it is on screen**, through the endpoint the editor uses, and draws it in the browser;

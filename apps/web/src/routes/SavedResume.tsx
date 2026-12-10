@@ -9,7 +9,7 @@ import {
   asResumeObject,
   DEFAULT_TEMPLATE_ID,
   languageName,
-  planHasGrant,
+  exportWatermarks,
   planRenews,
   type RunView,
   type UsageView,
@@ -142,7 +142,10 @@ export function SavedResume({
       alive = false;
     };
   }, [account]);
-  const canExport = usage ? planHasGrant(usage.plan, 'template_export') : false;
+  /* Whether this resume's PDF carries the brand mark (#169): assumed until the
+     plan is known, as the server marks a file whose plan it cannot read. */
+  const watermarked =
+    !usage || exportWatermarks(usage.plan, run?.funded_by).length > 0;
 
   /*
    * Translation (#100). A switch replaces the resume this page shows, so after
@@ -191,7 +194,7 @@ export function SavedResume({
         <PreviewHeader
           run={run}
           id={id}
-          canExport={canExport}
+          watermarked={watermarked}
           client={client}
         />
         {/*
@@ -274,7 +277,12 @@ export function SavedResume({
           'pe-[calc(var(--side-panel-w)+var(--side-panel-gutter))] max-[60rem]:pe-0 print:pe-0',
       )}
     >
-      <PreviewHeader run={run} id={id} canExport={canExport} client={client} />
+      <PreviewHeader
+        run={run}
+        id={id}
+        watermarked={watermarked}
+        client={client}
+      />
 
       {/* A page on its own ground, the way the editor presents the same
           document — one resume should not look like two objects. */}
@@ -320,6 +328,10 @@ export function SavedResume({
             <TemplateDocument
               resume={asResumeObject(run.result.resume_object)}
               presentation={run.presentation}
+              /* The brand mark this resume's file will carry (#169). */
+              watermarks={
+                usage ? exportWatermarks(usage.plan, run.funded_by) : undefined
+              }
               shrinkToFit
             />
             {translation.switching && (
@@ -562,12 +574,12 @@ export function SavedResume({
 function PreviewHeader({
   run,
   id,
-  canExport,
+  watermarked,
   client,
 }: {
   run: RunView;
   id?: string;
-  canExport: boolean;
+  watermarked: boolean;
   client?: ResumeClient;
 }) {
   const resumeClient = useMemo(() => client ?? createResumeClient(), [client]);
@@ -774,7 +786,7 @@ function PreviewHeader({
                 />
               )}
               <DownloadMenu
-                canExport={canExport}
+                watermarked={watermarked}
                 exporting={exportStatus.state === 'running'}
                 label={m.saved_export()}
                 triggerClassName={cn(

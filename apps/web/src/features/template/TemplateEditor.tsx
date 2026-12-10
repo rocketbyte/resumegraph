@@ -17,6 +17,7 @@ import type {
   ResumeSectionSpacing,
   SectionSpaceId,
   TemplateId,
+  Watermark,
 } from '@resumegraph/core';
 import {
   DateIssuesProvider,
@@ -35,6 +36,7 @@ import {
 } from '@resumekit/react';
 import '@resumekit/react/document.css';
 import { ResumePhotoUpload } from './ResumePhotoUpload.js';
+import { useTemplateReveal } from './useTemplateReveal.js';
 import { editsFromFields } from './serialize.js';
 import { readAppliedCollapsed } from '../../shell/sidebarState.js';
 
@@ -128,6 +130,12 @@ export interface TemplateEditorProps {
    * photo (or the initials) and offers no control.
    */
   onPhotoChange?: (photo: string | null) => void;
+  /**
+   * Marks laid over every page: the candidate's own watermark, then the brand
+   * mark the server will put on this account's file (#169). Pass one stable
+   * array — a new one per render re-renders the document.
+   */
+  watermarks?: readonly Watermark[];
   /**
    * How a gap in the document records its own size.
    *
@@ -341,9 +349,13 @@ function TemplateEditorImpl({
   language,
   photo,
   onPhotoChange,
+  watermarks,
   library,
 }: TemplateEditorProps) {
-  const { Document } = TEMPLATE_RENDERERS[templateId];
+  /* A switch draws the new template once its faces have loaded, behind a
+     fade, so the candidate never sees it in a fallback font. */
+  const { shown, hidden } = useTemplateReveal(templateId);
+  const { Document } = TEMPLATE_RENDERERS[shown];
 
   /*
    * No collapse to wait out, no wait.
@@ -472,7 +484,7 @@ function TemplateEditorImpl({
                  * one that depends on an observer this file has already been bitten
                  * by.
                  */
-                measureKey={`${templateId}:${JSON.stringify([style, sectionSpacing, language])}`}
+                measureKey={`${shown}:${JSON.stringify([style, sectionSpacing, language])}`}
                 /*
                  * As large as the canvas has room for, up to 15%; on a canvas
                  * narrower than the paper (a phone, a tablet beside the rail) the
@@ -481,6 +493,7 @@ function TemplateEditorImpl({
                  */
                 maxZoom={1.15}
                 minZoom={ZOOM_MIN}
+                watermarks={watermarks}
                 /* See `fitDelay` — a beat, but only when there is a collapse to
                  * wait out. */
                 fitDelayMs={fitDelay}
@@ -501,7 +514,7 @@ function TemplateEditorImpl({
                    * was. A shape changes a handful of times per document; a keystroke
                    * never changes it.
                    */
-                  key={`${templateId}:${shape}`}
+                  key={`${shown}:${shape}`}
                   Document={Document}
                   presented={readPresented}
                   base={base}
@@ -531,7 +544,8 @@ function TemplateEditorImpl({
       language,
       photo,
       onPhotoChange,
-      templateId,
+      watermarks,
+      shown,
       shape,
       snapshot,
       Document,
@@ -554,7 +568,10 @@ function TemplateEditorImpl({
    * given.
    */
   return (
-    <div className="tpl-editor">
+    <div
+      className={`tpl-editor transition-opacity duration-[80ms] ease-(--ease-out) motion-reduce:transition-none${hidden ? ' opacity-0' : ''}`}
+      aria-busy={hidden || undefined}
+    >
       {authoring ? (
         <DocumentAuthoringProvider value={authoring}>
           {document}

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AnswerAttributionSchema, RoleOptionSchema } from './attribution.js';
 import { TailoredResumeSchema } from './tailoring.js';
+import { ReservationSourceSchema } from './plans.js';
 import { ResumePresentationSchema, TemplateIdSchema } from '@resumekit/schema';
 import type { GapReport } from './gap.js';
 import type { JobSpec } from './job.js';
@@ -350,6 +351,13 @@ export const RunViewSchema = z.object({
    * was before the blank page existed.
    */
   origin: DocumentOriginSchema.optional(),
+  /**
+   * Which bucket paid for this resume (#169) — see `RunRecord.funded_by`. The
+   * editor asks `exportWatermarks` with it, so its preview shows the mark the
+   * file will carry. A preview only: the export decides from the stored run,
+   * never from anything a client sends back.
+   */
+  funded_by: ReservationSourceSchema.optional(),
   /**
    * The name the candidate gave this document, if they gave it one.
    *

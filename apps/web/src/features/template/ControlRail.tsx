@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { DocumentStyle, FieldFormat, TemplateId } from '@resumegraph/core';
-import type { Locale } from '@resumegraph/core';
+import type { Locale, Watermark } from '@resumegraph/core';
 import type { TemplateClient } from '../../api.js';
 import { TemplateRail } from './TemplateRail.js';
 import { StylePanel } from './style/StylePanel.js';
@@ -63,6 +63,10 @@ export interface ControlRailProps {
   language?: Locale;
   onLanguageChange?: (language: Locale) => void;
 
+  /** The candidate's own watermark (#169), where the surface can store it. */
+  watermark?: Watermark;
+  onWatermarkChange?: (watermark: Watermark | null) => void;
+
   /** The formatting of the selected field, or null when nothing is selected. */
   selectedFormat: FieldFormat | null;
   onFieldChange: (patch: Partial<Omit<FieldFormat, 'path'>>) => void;
@@ -111,6 +115,8 @@ export function ControlRail({
   onStyleChange,
   language,
   onLanguageChange,
+  watermark,
+  onWatermarkChange,
   selectedFormat,
   onFieldChange,
   note,
@@ -226,6 +232,8 @@ export function ControlRail({
           onStyleChange={onStyleChange}
           language={language}
           onLanguageChange={onLanguageChange}
+          watermark={watermark}
+          onWatermarkChange={onWatermarkChange}
           selected={selectedFormat}
           onFieldChange={onFieldChange}
         />
