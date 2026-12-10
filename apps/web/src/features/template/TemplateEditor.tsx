@@ -37,6 +37,7 @@ import {
   type SpaceTarget,
 } from '@resumekit/react';
 import '@resumekit/react/document.css';
+import { cn } from '@/lib/utils';
 import { ResumePhotoUpload } from './ResumePhotoUpload.js';
 import { useTemplateSwitch } from './useTemplateSwitch.js';
 import { editsFromFields } from './serialize.js';
@@ -357,6 +358,30 @@ function TemplateEditorImpl({
   /* A switch keeps the current page on screen while the chosen template is
      rendered off-screen, and draws it once its faces have loaded. */
   const { shown, preparing, warming, ready } = useTemplateSwitch(templateId);
+  /*
+   * What the candidate sees of a switch: a light sweeping the page from the
+   * click (each pass finishes, so even an instant switch shows one), and the
+   * new template settling in when it arrives. Neither hides the resume.
+   */
+  const [sweeping, setSweeping] = useState(false);
+  const [arriving, setArriving] = useState(false);
+  const lastShown = useRef(shown);
+  useEffect(() => {
+    if (preparing) setSweeping(true);
+  }, [preparing]);
+  /* Before paint, so the new template is never drawn at full strength for a
+     frame and then dimmed. */
+  useLayoutEffect(() => {
+    if (shown === lastShown.current) return;
+    lastShown.current = shown;
+    setArriving(true);
+  }, [shown]);
+  /* A sweep with no pass to finish (reduced motion draws none) still ends. */
+  useEffect(() => {
+    if (preparing || !sweeping) return;
+    const done = setTimeout(() => setSweeping(false), SWEEP_MS);
+    return () => clearTimeout(done);
+  }, [preparing, sweeping]);
   const { Document } = TEMPLATE_RENDERERS[shown];
 
   /*
@@ -570,7 +595,16 @@ function TemplateEditorImpl({
    * given.
    */
   return (
-    <div className="tpl-editor relative" aria-busy={preparing || undefined}>
+    <div
+      className={cn(
+        'tpl-editor relative',
+        arriving && 'animate-template-in motion-reduce:animate-none',
+      )}
+      aria-busy={preparing || undefined}
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget) setArriving(false);
+      }}
+    >
       {authoring ? (
         <DocumentAuthoringProvider value={authoring}>
           {document}
@@ -578,7 +612,13 @@ function TemplateEditorImpl({
       ) : (
         document
       )}
-      {preparing && <SwitchShimmer />}
+      {sweeping && (
+        <SwitchSweep
+          onPassEnd={() => {
+            if (!preparing) setSweeping(false);
+          }}
+        />
+      )}
       {warming && (
         <WarmTemplate
           key={warming}
@@ -596,20 +636,26 @@ function TemplateEditorImpl({
 
 export const TemplateEditor = memo(TemplateEditorImpl);
 
+/** One pass of the sweep: `--animate-page-sweep` in theme.css. */
+const SWEEP_MS = 900;
+
 /**
- * A light sweeping across the page while the chosen template gets ready: the
- * page stays readable and usable underneath, and the sweep says the click was
- * heard. It shows only if the wait lasts (`--animate-wait-in`), so a quick
- * switch never flashes it, and not at all for a reader who asked for less
- * motion.
+ * A band of the accent sweeping across the page while the chosen template gets
+ * ready, like a skeleton loading: the page stays readable and usable beneath
+ * it. It starts on the click and always finishes the pass it is on, so a
+ * switch that is ready at once still shows one. None under reduced motion.
  */
-function SwitchShimmer() {
+function SwitchSweep({ onPassEnd }: { onPassEnd: () => void }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-0 z-10 overflow-hidden animate-wait-in motion-reduce:hidden"
+      className="pointer-events-none absolute inset-0 z-10 overflow-hidden motion-reduce:hidden"
     >
-      <div className="absolute inset-y-0 w-1/2 bg-linear-to-r from-transparent via-white/45 to-transparent animate-page-shimmer" />
+      <div
+        className="absolute inset-y-0 w-2/5 bg-linear-to-r from-transparent via-(--color-accent)/18 to-transparent animate-page-sweep"
+        onAnimationIteration={onPassEnd}
+        onAnimationEnd={onPassEnd}
+      />
     </div>
   );
 }
