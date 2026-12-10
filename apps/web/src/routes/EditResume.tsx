@@ -101,6 +101,9 @@ export function EditResume({
     setLanguage,
     photo,
     setPhoto,
+    watermark,
+    setWatermark,
+    brandMarks,
     setEdits,
     setStyle,
     setSelection,
@@ -170,6 +173,11 @@ export function EditResume({
     [written],
   );
   const presented = usePresentedResume(run, edits, templateId);
+  /* What the PDF will carry: the candidate's mark, then the server's (#169). */
+  const watermarks = useMemo(
+    () => [...(watermark ? [watermark] : []), ...brandMarks],
+    [watermark, brandMarks],
+  );
 
   /*
    * The editor takes the sidebar's width for as long as it has a document.
@@ -404,6 +412,9 @@ export function EditResume({
           onLanguageChange={setLanguage}
           photo={photo}
           onPhotoChange={setPhoto}
+          watermark={watermark}
+          onWatermarkChange={setWatermark}
+          watermarks={watermarks}
         />
       </DocumentAutosaveProvider>
     </div>

@@ -168,7 +168,7 @@ describe('what can be done with it', () => {
    * it and the way there, which is the pattern the editor already sets. A
    * control that is simply missing teaches nothing.
    */
-  it('names what unlocks export rather than hiding it', async () => {
+  it('offers a free account the watermarked PDF and names what removes the mark', async () => {
     mount(run(), 'free');
     await ready();
     fireEvent.click(screen.getByRole('button', { name: /download/i }));
@@ -179,11 +179,13 @@ describe('what can be done with it', () => {
      */
     const unlock = cheapestPlanGranting('template_export');
     expect(
-      screen.getByText(
-        new RegExp(`included from ${unlock!.details.name}`, 'i'),
-      ),
+      screen.getByRole('menuitem', { name: /PDF with watermark/i }),
     ).toBeTruthy();
-    expect(screen.queryByRole('menuitem', { name: /pdf/i })).toBeNull();
+    expect(
+      screen.getByText(new RegExp(`from ${unlock!.details.name}`, 'i')),
+    ).toBeTruthy();
+    // Plain text cannot carry a mark, so it stays behind the plan.
+    expect(screen.queryByRole('menuitem', { name: /plain text/i })).toBeNull();
   });
 });
 

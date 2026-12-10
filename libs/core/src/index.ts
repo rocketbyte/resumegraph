@@ -70,6 +70,8 @@ export * from './lib/pending-merge.js';
 
 // Billing plans + usage.
 export * from './lib/plans.js';
+// The brand watermark on files for accounts without `template_export` (#169).
+export * from './lib/watermark.js';
 
 // Parsing an untrusted "buy this one" request into a catalog selection.
 export * from './lib/checkout-intent.js';

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   ResumeObjectSchema,
   ResumePresentationSchema,
+  WatermarksSchema,
   type ResumeObject,
   type ResumePresentation,
 } from '@resumekit/schema';
@@ -119,6 +120,11 @@ export type SharedResume = z.infer<typeof SharedResumeSchema>;
 export const PublicResumeViewSchema = z.object({
   resume: ResumeObjectSchema,
   presentation: ResumePresentationSchema.optional(),
+  /**
+   * Marks the page draws over the resume: the brand mark when the owner's plan
+   * does not grant `template_export`, decided when the page is served (#169).
+   */
+  watermarks: WatermarksSchema.default([]),
   /**
    * The owner's published assessment scores (#146), read when the link is
    * opened rather than frozen with the copy: withdrawing one takes it off

@@ -10,6 +10,7 @@ import {
 import { FakeLlm, sampleTailored } from '../testing/fake-llm.js';
 import { createInMemoryFileStore as createTestFileStore } from '../testing/in-memory-file-store.js';
 import {
+  BRAND_WATERMARK,
   DEFAULT_TEMPLATE_ID,
   letterDate,
   type CoverLetterStore,
@@ -110,22 +111,51 @@ describe('POST /runs/:id/export', () => {
   });
 
   /*
-   * The gate that did not exist before this route did. `template_export` was
-   * honoured only by the editor's own UI, which is a hint and not a boundary —
-   * until now nothing on the server could be reached without it.
+   * The file is the product on every plan; a clean one is what a plan sells
+   * (#169). The mark comes from the plan on the server, so nothing the client
+   * stored — its own watermark, or none — can take it off.
    */
-  it('refuses an unentitled account and names what grants it', async () => {
+  it('gives a free owner the file, marked by the server, and a paid owner a clean one', async () => {
     const store = createInMemoryRunStore();
     const renderer = fakeRenderer();
-    const app = appWith({ runStore: store, renderer, plan: 'free' });
+    const runId = await finishedRun(store);
 
-    const res = await post(app, await finishedRun(store));
+    const free = await post(
+      appWith({ runStore: store, renderer, plan: 'free' }),
+      runId,
+    );
+    expect(free.status).toBe(200);
+    expect(free.headers.get('content-type')).toBe('application/pdf');
+    expect(renderer.render).toHaveBeenLastCalledWith(
+      expect.objectContaining({ watermarks: [BRAND_WATERMARK] }),
+    );
 
-    expect(res.status).toBe(403);
-    const body = (await res.json()) as { error: string; upgrade_to: string };
-    expect(body.error).toBe('not_entitled');
-    expect(body.upgrade_to).toBeTruthy();
-    expect(renderer.render).not.toHaveBeenCalled();
+    await post(appWith({ runStore: store, renderer, plan: 'pro' }), runId);
+    expect(renderer.render).toHaveBeenLastCalledWith(
+      expect.objectContaining({ watermarks: [] }),
+    );
+  });
+
+  it('never serves an upgraded account the watermarked file from cache', async () => {
+    const store = createInMemoryRunStore();
+    const fileStore = createInMemoryFileStore();
+    const renderer = fakeRenderer();
+    const runId = await finishedRun(store);
+
+    await post(
+      appWith({ runStore: store, fileStore, renderer, plan: 'free' }),
+      runId,
+    );
+    const upgraded = await post(
+      appWith({ runStore: store, fileStore, renderer, plan: 'pro' }),
+      runId,
+    );
+
+    expect(upgraded.headers.get('x-cvgs-render')).toBe('rendered');
+    expect(renderer.render).toHaveBeenCalledTimes(2);
+    expect(renderer.render).toHaveBeenLastCalledWith(
+      expect.objectContaining({ watermarks: [] }),
+    );
   });
 
   it('does not export another account’s run, and says only "not found"', async () => {
@@ -333,6 +363,7 @@ describe('POST /cover-letters/:id/export', () => {
     expect(renderer.render).toHaveBeenCalledWith({
       letter,
       date: letterDate(view.created_at),
+      watermarks: [],
     });
 
     const again = await postLetter(app, view.id);
@@ -353,9 +384,12 @@ describe('POST /cover-letters/:id/export', () => {
     });
     expect((await postLetter(entitled, foreign.id)).status).toBe(404);
 
-    const free = appWith({ coverLetterStore: letters, renderer, plan: 'free' });
-    expect((await postLetter(free, own.id)).status).toBe(403);
-
     expect(renderer.render).not.toHaveBeenCalled();
+
+    const free = appWith({ coverLetterStore: letters, renderer, plan: 'free' });
+    expect((await postLetter(free, own.id)).status).toBe(200);
+    expect(renderer.render).toHaveBeenLastCalledWith(
+      expect.objectContaining({ watermarks: [BRAND_WATERMARK] }),
+    );
   });
 });

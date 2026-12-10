@@ -2350,5 +2350,21 @@
   "plan_cancelled_no_renew": "Your plan is cancelled, so your resumes won’t renew.",
   "plan_cancelled_keep": "Your plan is cancelled. Use what’s left this month; it won’t renew.",
   "upgrade_ctx_ended": "Your plan is cancelled, so your monthly allowance has ended.",
-  "upgrade_ctx_no_renew": "Your plan is cancelled, so they won’t renew."
+  "upgrade_ctx_no_renew": "Your plan is cancelled, so they won’t renew.",
+  "wm_title": "Watermark",
+  "wm_none": "None",
+  "wm_show": "Show a watermark",
+  "wm_default_text": "Draft",
+  "wm_text": "Watermark text",
+  "wm_position": "Watermark position",
+  "wm_position_diagonal": "Diagonal, across the page",
+  "wm_position_center": "Centred, across the page",
+  "wm_position_tiled": "Tiled over the page",
+  "wm_position_top": "Top margin",
+  "wm_position_bottom": "Bottom margin",
+  "wm_colour": "Watermark colour",
+  "wm_opacity": "Opacity",
+  "dl_pdf_watermarked": "PDF with watermark",
+  "dl_pdf_watermarked_hint": "US Letter, with a Resume Graph watermark",
+  "dl_clean_from": "Download without the watermark, and as plain text, from {plan}."
 }

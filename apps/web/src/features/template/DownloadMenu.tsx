@@ -9,11 +9,16 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
 export interface DownloadMenuProps {
-  /** Whether the account's plan includes exporting a designed resume. */
+  /**
+   * Whether the account's plan includes the CLEAN export (`template_export`).
+   * Without it a signed-in account still downloads the PDF, with the brand
+   * watermark the server adds (#169), and is shown the plan that removes it.
+   */
   canExport: boolean;
   /**
    * Produces the product's own PDF — a server render of this exact document,
@@ -86,9 +91,10 @@ const FORMATS: Format[] = [
 /**
  * Export, as a menu at the end of the action bar.
  *
- * Gated by the export entitlement — and only the export: choosing a template and
- * editing are free on every plan, so an unentitled account is told what unlocks
- * this and given the way there rather than shown a control that does nothing.
+ * Every signed-in account downloads its PDF. Without the export entitlement the
+ * file carries the brand watermark — decided by the server, which is the only
+ * place it can be — so the menu names it as such and shows the plan that
+ * removes it. Plain text cannot carry a mark, so it stays behind the plan.
  */
 export function DownloadMenu({
   canExport,
@@ -180,22 +186,33 @@ export function DownloadMenu({
                   {m.gate_create_account()}
                 </DropdownMenuItem>
               </>
-            ) : unlock ? (
-              <>
-                <DropdownMenuLabel className="font-normal whitespace-normal">
-                  {m.dl_included_from({ plan: unlock.details.name })}
-                </DropdownMenuLabel>
-                <DropdownMenuItem
-                  render={<Link to={`/upgrade?plan=${unlock.id}`} />}
-                >
-                  {m.dl_see_plan({ plan: unlock.details.name })}
-                </DropdownMenuItem>
-              </>
             ) : (
-              /* Nothing sellable grants it — a state, not a sale. */
-              <DropdownMenuLabel className="font-normal whitespace-normal">
-                {m.dl_unavailable()}
-              </DropdownMenuLabel>
+              <>
+                <DropdownMenuItem
+                  disabled={exporting}
+                  onClick={() => void onExportPdf()}
+                  className="flex-col items-start gap-0.5"
+                >
+                  <span className="font-medium">{m.dl_pdf_watermarked()}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {exporting ? m.dl_building() : m.dl_pdf_watermarked_hint()}
+                  </span>
+                </DropdownMenuItem>
+                {/* Nothing sellable removes it — then nothing is offered. */}
+                {unlock && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="font-normal whitespace-normal">
+                      {m.dl_clean_from({ plan: unlock.details.name })}
+                    </DropdownMenuLabel>
+                    <DropdownMenuItem
+                      render={<Link to={`/upgrade?plan=${unlock.id}`} />}
+                    >
+                      {m.dl_see_plan({ plan: unlock.details.name })}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </>
             )}
           </DropdownMenuGroup>
         )}

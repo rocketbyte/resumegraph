@@ -2,10 +2,9 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 import {
   asResumeObject,
-  cheapestPlanGranting,
+  exportWatermarks,
   letterDate,
   letterPrintedDate,
-  planHasGrant,
   type DocumentRenderer,
   type RenderDocumentRequest,
   type ResumeObject,
@@ -30,12 +29,13 @@ import {
  *  2. **Owner-scoped.** The run is loaded BY owner, so another account's run is
  *     not found rather than refused — the response discloses nothing about
  *     whether the id exists.
- *  3. **Entitled.** `template_export` is checked HERE, on the server. It was
- *     previously honoured only by the editor's own UI, which is a hint and not a
- *     gate: before this route existed nothing on the server could be reached
- *     without it, and now something can.
- *  4. **Unmetered.** No model call happens, so no allowance is consumed. The
- *     entitlement already decided who may export.
+ *  3. **Marked by plan.** Every owner gets a file; one whose plan does not
+ *     grant `template_export` gets it with the brand watermark (#169). Decided
+ *     HERE, from the plan read now, on every request — never from anything the
+ *     client sent, which is why the marks travel beside the presentation rather
+ *     than in it. A plan that cannot be read fails the export; it never falls
+ *     back to a clean file.
+ *  4. **Unmetered.** No model call happens, so no allowance is consumed.
  */
 export function exportRoutes(deps: ApiDeps): Hono {
   const r = new Hono();
@@ -55,19 +55,18 @@ export function exportRoutes(deps: ApiDeps): Hono {
     // Missing, another owner's, and unfinished are one response on purpose.
     if (!run?.result) return notFound(c);
 
-    const refused = await refuseUnentitled(c, deps, owner);
-    if (refused) return refused;
-
+    const watermarks = await watermarksFor(deps, owner);
     const resume: ResumeObject = asResumeObject(run.result.resume_object);
     const presentation = run.presentation;
     const key = exportCacheKey({
       resume,
       presentation,
+      watermarks,
       rendererVersion: deps.rendererVersion ?? 'unknown',
     });
 
     return deliver(c, deps, renderer, owner, {
-      request: { resume, presentation },
+      request: { resume, presentation, watermarks },
       key,
       fileName: `resume-${run.run_id}.pdf`,
       subjectId: run.run_id,
@@ -88,12 +87,10 @@ export function exportRoutes(deps: ApiDeps): Hono {
     const view = await deps.coverLetterStore.getById(owner, c.req.param('id'));
     if (!view) return notFound(c);
 
-    const refused = await refuseUnentitled(c, deps, owner);
-    if (refused) return refused;
-
     const request = {
       letter: view.letter,
       date: letterDate(letterPrintedDate(view)),
+      watermarks: await watermarksFor(deps, owner),
     };
     const key = letterExportCacheKey({
       ...request,
@@ -112,23 +109,13 @@ export function exportRoutes(deps: ApiDeps): Hono {
 }
 
 /**
- * `template_export` is checked HERE, on the server, for every file. Told what
- * grants it rather than a bare refusal: the candidate is being asked to buy
- * something, so the answer has to name it. The cheapest plan that sells the
- * entitlement is derived from the catalog, so a pricing change moves this
- * without an edit.
+ * The marks the server lays over this owner's file: the brand watermark unless
+ * their plan grants `template_export`. Read per request, so an upgrade or a
+ * lapse takes effect on the next download.
  */
-async function refuseUnentitled(c: Context, deps: ApiDeps, owner: string) {
+async function watermarksFor(deps: ApiDeps, owner: string) {
   const usage = await deps.usageView(owner);
-  if (planHasGrant(usage.plan, 'template_export')) return null;
-  return c.json(
-    {
-      error: 'not_entitled',
-      entitlement: 'template_export',
-      upgrade_to: cheapestPlanGranting('template_export')?.id ?? null,
-    },
-    403,
-  );
+  return exportWatermarks(usage.plan);
 }
 
 /** The cached file, or a fresh render stored for next time. */

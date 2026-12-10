@@ -9,6 +9,7 @@ import {
   asResumeObject,
   DEFAULT_TEMPLATE_ID,
   languageName,
+  exportWatermarks,
   planHasGrant,
   planRenews,
   type RunView,
@@ -320,6 +321,8 @@ export function SavedResume({
             <TemplateDocument
               resume={asResumeObject(run.result.resume_object)}
               presentation={run.presentation}
+              /* The brand mark this account's file will carry (#169). */
+              watermarks={usage ? exportWatermarks(usage.plan) : undefined}
               shrinkToFit
             />
             {translation.switching && (

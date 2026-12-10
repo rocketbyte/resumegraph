@@ -7,6 +7,7 @@ import {
   formatFor,
   formatIsEmpty,
   isSetEdit,
+  exportWatermarks,
   planHasGrant,
   withoutUnfilledAdditions,
   type ResumeSectionSpacing,
@@ -20,6 +21,7 @@ import {
   type RunView,
   type TemplateId,
   type UsageView,
+  type Watermark,
   withUnshownReplacements,
 } from '@resumegraph/core';
 import {
@@ -92,6 +94,16 @@ export interface DesignerState {
   photo: string | undefined;
   /** A new photo, or `null` when the candidate removed it. Saves at once. */
   setPhoto: (photo: string | null) => void;
+  /** The candidate's own watermark ("Draft"), absent when they set none. */
+  watermark: Watermark | undefined;
+  /** A new watermark, or `null` to remove it. Saves like a style change. */
+  setWatermark: (watermark: Watermark | null) => void;
+  /**
+   * The marks the server will lay over this account's file — the brand mark
+   * on a plan without `template_export` (#169) — so the preview shows what the
+   * PDF will. A hint: the server decides the file. Empty until the plan is known.
+   */
+  brandMarks: readonly Watermark[];
   /**
    * Record space above a gap.
    *
@@ -198,6 +210,8 @@ export function useDesignerState(
   const [savedLanguage, setSavedLanguage] = useState<Locale>('en');
   const [photo, setPhotoState] = useState<string | undefined>();
   const [savedPhoto, setSavedPhoto] = useState<string | undefined>();
+  const [watermark, setWatermarkState] = useState<Watermark | undefined>();
+  const [savedWatermark, setSavedWatermark] = useState<Watermark | undefined>();
   /*
    * The stored TEMPLATE, which is part of what "saved" means and was not being
    * compared. It mattered little while a save was a button — choosing a
@@ -295,6 +309,8 @@ export function useDesignerState(
         }
         setPhotoState(view.presentation?.photo);
         setSavedPhoto(view.presentation?.photo);
+        setWatermarkState(view.presentation?.watermark);
+        setSavedWatermark(view.presentation?.watermark);
       })
       .catch(() => alive && setLoadFailed(true));
     return () => {
@@ -343,6 +359,7 @@ export function useDesignerState(
     sectionSpacing,
     language,
     photo,
+    watermark,
     savedEdits,
     savedStyle,
     savedFormats,
@@ -350,6 +367,7 @@ export function useDesignerState(
     savedSpacing,
     savedLanguage,
     savedPhoto,
+    savedWatermark,
   });
   compared.current = {
     edits,
@@ -359,6 +377,7 @@ export function useDesignerState(
     sectionSpacing,
     language,
     photo,
+    watermark,
     savedEdits,
     savedStyle,
     savedFormats,
@@ -366,6 +385,7 @@ export function useDesignerState(
     savedSpacing,
     savedLanguage,
     savedPhoto,
+    savedWatermark,
   };
 
   /**
@@ -384,6 +404,8 @@ export function useDesignerState(
       language?: Locale;
       /** `null` is a removal; absent leaves the photo as it is. */
       photo?: string | null;
+      /** `null` is a removal; absent leaves the watermark as it is. */
+      watermark?: Watermark | null;
     }) => {
       const {
         edits,
@@ -400,6 +422,8 @@ export function useDesignerState(
         savedLanguage,
         photo,
         savedPhoto,
+        watermark,
+        savedWatermark,
       } = compared.current;
       const e = next.edits ?? edits;
       const st = next.style ?? style;
@@ -408,6 +432,10 @@ export function useDesignerState(
       const sp = next.spacing ?? sectionSpacing;
       const l = next.language ?? language;
       const ph = next.photo === undefined ? photo : (next.photo ?? undefined);
+      const wm =
+        next.watermark === undefined
+          ? watermark
+          : (next.watermark ?? undefined);
       setStatus((current) => {
         // A save in flight is not overwritten by the report that follows it.
         if (current === 'saving') return current;
@@ -418,6 +446,7 @@ export function useDesignerState(
           same(sp, savedSpacing) &&
           l === savedLanguage &&
           ph === savedPhoto &&
+          same(wm, savedWatermark) &&
           t === savedTemplate;
         if (stored) return 'idle';
         /*
@@ -506,6 +535,16 @@ export function useDesignerState(
       saveNow();
     },
     [settle, saveNow],
+  );
+
+  /* Typed and dragged like a style, so saved like one: soon, not per key. */
+  const setWatermark = useCallback(
+    (next: Watermark | null) => {
+      setWatermarkState(next ?? undefined);
+      settle({ watermark: next });
+      saveSoon();
+    },
+    [settle, saveSoon],
   );
 
   const selectedFormat: FieldFormat | null =
@@ -649,6 +688,7 @@ export function useDesignerState(
     sectionSpacing,
     language,
     photo,
+    watermark,
   });
   live.current = {
     edits,
@@ -658,6 +698,7 @@ export function useDesignerState(
     sectionSpacing,
     language,
     photo,
+    watermark,
   };
 
   const save = useCallback(async () => {
@@ -671,6 +712,7 @@ export function useDesignerState(
       section_spacing: sectionSpacing,
       language,
       photo,
+      watermark,
     };
     try {
       await api.putPresentation(runId, sent);
@@ -693,6 +735,7 @@ export function useDesignerState(
       setSavedSpacing(sent.section_spacing);
       setSavedLanguage(sent.language);
       setSavedPhoto(sent.photo);
+      setSavedWatermark(sent.watermark);
       /*
        * Then the one question a completed write can answer: has the document
        * moved on since the request left?
@@ -711,6 +754,7 @@ export function useDesignerState(
           same(sent.section_spacing, now.sectionSpacing) &&
           sent.language === now.language &&
           sent.photo === now.photo &&
+          same(sent.watermark, now.watermark) &&
           sent.template_id === now.templateId
           ? 'saved'
           : 'dirty',
@@ -732,6 +776,7 @@ export function useDesignerState(
     sectionSpacing,
     language,
     photo,
+    watermark,
   ]);
 
   /**
@@ -895,6 +940,9 @@ export function useDesignerState(
     setLanguage,
     photo,
     setPhoto,
+    watermark,
+    setWatermark,
+    brandMarks: usage ? exportWatermarks(usage.plan) : NO_MARKS,
     setSpace,
     selection,
     selectedFormat,
@@ -954,3 +1002,5 @@ export function usePresentedResume(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, templateId, structure]);
 }
+
+const NO_MARKS: readonly Watermark[] = [];

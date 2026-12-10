@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SHARE_VISIBILITY, type ShareStatus } from '@resumegraph/core';
+import {
+  BRAND_WATERMARK,
+  DEFAULT_SHARE_VISIBILITY,
+  type PublicResumeView,
+  type ShareStatus,
+  type UsageView,
+} from '@resumegraph/core';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemorySharedResumeStore } from '../dev/memory.js';
@@ -10,7 +16,12 @@ import { sampleTailored } from '../testing/fake-llm.js';
 const OWNER = 'owner-1';
 
 async function setup(
-  opts: { addressKey?: string; readsPerHour?: number } = {},
+  opts: {
+    addressKey?: string;
+    readsPerHour?: number;
+    /** The owner's plan, or a plan read that fails. Default: the meter's. */
+    plan?: UsageView['plan'] | 'unreadable';
+  } = {},
 ) {
   const runStore = createInMemoryRunStore();
   const sharedResumeStore = createInMemorySharedResumeStore();
@@ -20,7 +31,11 @@ async function setup(
       runStore,
       sharedResumeStore,
       meter: metering.meter,
-      usageView: metering.usageView,
+      usageView: async (uid) => {
+        if (opts.plan === 'unreadable') throw new Error('store down');
+        const view = await metering.usageView(uid);
+        return opts.plan ? { ...view, plan: opts.plan } : view;
+      },
       owner: () => OWNER,
       publicLimitConfig: {
         addressKey: 'addressKey' in opts ? opts.addressKey : 'test-key',
@@ -99,6 +114,25 @@ describe('sharing a resume as a link', () => {
     expect(await (await t.open(status.link_id)).text()).toContain(
       'ada@example.com',
     );
+  });
+
+  /*
+   * The public page is drawn in a visitor's browser and can be printed, so a
+   * free owner's link carries the mark their file does (#169) — from the plan
+   * now, and drawn when the plan cannot be read rather than left off.
+   */
+  it('marks a link by its owner’s plan when the page is served', async () => {
+    const marks = async (plan: UsageView['plan'] | 'unreadable') => {
+      const t = await setup({ plan });
+      const { status } = await t.share();
+      const view = (await (
+        await t.open(status.link_id)
+      ).json()) as PublicResumeView;
+      return view.watermarks;
+    };
+    expect(await marks('free')).toEqual([BRAND_WATERMARK]);
+    expect(await marks('pro')).toEqual([]);
+    expect(await marks('unreadable')).toEqual([BRAND_WATERMARK]);
   });
 
   it('keeps the link and its count when the owner updates it', async () => {

@@ -138,6 +138,8 @@ export function SharePage({
               <TemplateDocument
                 resume={state.view.resume}
                 presentation={state.view.presentation}
+                /* Decided by the server from the owner's plan (#169). */
+                watermarks={state.view.watermarks}
                 shrinkToFit
               />
             </div>
