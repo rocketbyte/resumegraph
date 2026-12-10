@@ -4,17 +4,23 @@ The templates, the editing kit, the paginator, the static renderer and the PDF e
 live in the public [rocketbyte/resumekit](https://github.com/rocketbyte/resumekit) repository and
 reach this one as two npm packages:
 
-| Package             | Used by                                                           | What                                                        |
-| ------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------- |
-| `@resumekit/schema` | `libs/core` (re-exported: import it from `@resumegraph/core`)     | Resume object, template catalog, presentation overlay (zod) |
-| `@resumekit/react`  | `apps/web`; `apps/marketing` (`/static` only); `apps/api` (asset) | Templates, editor kit, `/static`, `dist/export-bundle`      |
+| Package             | Used by                                                       | What                                                        |
+| ------------------- | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| `@resumekit/schema` | `libs/core` (re-exported: import it from `@resumegraph/core`) | Resume object, template catalog, presentation overlay (zod) |
+| `@resumekit/react`  | `apps/web`                                                    | Templates (loaded on demand), editor kit, paginator         |
+| `@resumekit/static` | `apps/marketing` (build time only)                            | Server render of a read-only page, pruned template CSS      |
+| `@resumekit/export` | `apps/api` (an asset, staged by `stage-export-bundle.mjs`)    | The self-contained PDF document bundle                      |
 
-Lint keeps `@resumekit/react` out of every other project, and out of marketing except for
-`/static` (`eslint.config.mjs`, `apps/marketing/eslint.config.mjs`).
+Lint keeps `@resumekit/react` out of every other project, and marketing to `@resumekit/static`
+(`eslint.config.mjs`, `apps/marketing/eslint.config.mjs`).
+
+Templates load on demand (0.8). The app preloads one as soon as it is likely to be drawn (a
+chooser card under the pointer or focus); tests import `@resumekit/react/all-templates`, which
+makes every template draw synchronously.
 
 ## Upgrading
 
-Both packages are released together at one version. Change the version in the `catalog:` block
+The four packages are released together at one version. Change the version in the `catalog:` block
 of `pnpm-workspace.yaml`, run `pnpm install`, and open a PR of its own:
 
 ```sh

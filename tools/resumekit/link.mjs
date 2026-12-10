@@ -43,11 +43,13 @@ import { dirname, join, relative, resolve } from 'node:path';
 const ROOT = resolve(import.meta.dirname, '../..');
 const WORKSPACE = join(ROOT, 'pnpm-workspace.yaml');
 const MARK = '  # pnpm dev:link — local only, never commit';
-const PACKAGES = ['schema', 'react'];
+const PACKAGES = ['schema', 'react', 'static', 'export'];
 /** Per package, what must be the same copy on both sides of the link. */
 const SHARED = {
   schema: ['zod'],
   react: ['zod', 'react', 'react-dom', '@types/react', '@types/react-dom'],
+  static: ['zod'],
+  export: [],
 };
 /**
  * What the checkout's own dependencies take as peers: `@dnd-kit` needs the
@@ -64,14 +66,20 @@ const OURS = [
 
 const linked = (text) => text.includes(MARK);
 
+/** The marker and the link lines under it, however many packages there are. */
 function unlinkText(text) {
-  return text
-    .split('\n')
-    .filter(
-      (line, i, lines) =>
-        line !== MARK && !(lines[i - 1] === MARK || lines[i - 2] === MARK),
-    )
-    .join('\n');
+  const kept = [];
+  let inLink = false;
+  for (const line of text.split('\n')) {
+    if (line === MARK) {
+      inLink = true;
+      continue;
+    }
+    if (inLink && /^  '@resumekit\/[a-z-]+': link:/.test(line)) continue;
+    inLink = false;
+    kept.push(line);
+  }
+  return kept.join('\n');
 }
 
 /** The checkout a linked workspace points at, read back from its override. */

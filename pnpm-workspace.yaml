@@ -3,12 +3,18 @@ packages:
   - 'libs/*'
 
 # One exact version of the resume builder for every surface, so the web app, the API and the
-# marketing site can never be built against different template catalogs. Both packages are
+# marketing site can never be built against different template catalogs. The four packages are
 # released together; bump them together. To work on resumekit from a local checkout, see
 # `pnpm dev:link` (docs/resumekit.md).
+#   schema — the resume, catalog and presentation (zod); re-exported by libs/core
+#   react  — templates and the editing kit (apps/web)
+#   static — the build-time HTML renderer and pruned template CSS (apps/marketing)
+#   export — the self-contained PDF document bundle (apps/api, as an asset)
 catalog:
-  '@resumekit/schema': 0.7.1
-  '@resumekit/react': 0.7.1
+  '@resumekit/schema': 0.8.1
+  '@resumekit/react': 0.8.1
+  '@resumekit/static': 0.8.1
+  '@resumekit/export': 0.8.1
 
 # Patched versions of vulnerable transitive dependencies (pnpm audit, Oct 2026).
 # Each pin stays inside the range its parent already accepts, except

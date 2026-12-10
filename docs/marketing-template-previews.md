@@ -14,7 +14,7 @@ of its page, not a live render. At panel size a live render was grey lines on a 
 fallback fonts; the photograph is a full page in the template's real faces.
 
 - **Where they come from.** `pnpm exec tsx tools/template-previews/render.mts --site` renders each
-  gallery template with `@resumekit/react/static`, trims the sample until it fills one US Letter
+  gallery template with `@resumekit/static`, trims the sample until it fills one US Letter
   page, and photographs it 640 px wide. English uses the template picker's sample
   (`samples.mts`), so the landing page shows the picture the app does; Spanish uses the same
   people written in Spanish (`samples.es.mts`), rendered with Spanish headings.
@@ -35,7 +35,7 @@ stays the template itself.
 **A panel is the template itself.** Since #113 the paper is the real template's read-only page,
 rendered at build time and styled by the templates' own CSS. It is not a copy.
 
-- **The renderer.** `@resumekit/react` ships `@resumekit/react/static` prebuilt (resumekit's
+- **The renderer.** resumekit publishes `@resumekit/static` prebuilt (resumekit's
   `pnpm build`). It is a Node module, `renderStatic(template, resume,
 language)`, that server-renders the real components in read-only mode and returns HTML.
   - Read-only, every field is plain markup from props, so the server render equals the browser
@@ -43,8 +43,8 @@ language)`, that server-renders the real components in read-only mode and return
     both languages, over full, empty and awkward resumes.
   - The editor is different: Craft.js fills node props in an effect that a server render never
     runs, so an authoring render would be empty (`export/entry.spec.ts`). Nothing here authors.
-- **The stylesheet.** The same build writes `@resumekit/react/static.css` (the shared
-  kit, nodes and canvas) and `@resumekit/react/static/<id>.css` (one per template): every
+- **The stylesheet.** The same build writes `@resumekit/static/templates.css` (the shared
+  kit, nodes and canvas) and `@resumekit/static/templates/<id>.css` (one per template): every
   CSS file in the library, pruned to the rules a read-only page can match, and minified.
   - Marketing imports the shared sheet and the sheet of each template it shows through
     `src/papers.css`, linked only by the six page shapes that show a paper (the two home pages,
@@ -56,7 +56,7 @@ language)`, that server-renders the real components in read-only mode and return
     zero specificity, `kit/heading.css`), so seventeen invented `h1`s never enter the page
     outline.
   - It also omits editor attributes.
-- **The boundary.** `scope:marketing` may import `@resumekit/react/static` and nothing else
+- **The boundary.** `scope:marketing` may import `@resumekit/static` and nothing else
   from the library (`apps/marketing/eslint.config.mjs`). The renderer runs at build time only;
   the site ships no React and no script for it. It is loaded on first use rather than imported,
   because Nx loads the Vite config to compute the graph before anything is built.
@@ -83,7 +83,7 @@ lines disclose it is not built for screening systems is never shown under this h
      - `org` is `Company · City`;
      - `dates` is `start — end`;
      - skill `items` are `·`-separated.
-2. **Link its stylesheet**: `@import '@resumekit/react/static/<id>.css';` in
+2. **Link its stylesheet**: `@import '@resumekit/static/templates/<id>.css';` in
    `src/papers.css`. `render.spec.ts` holds the imports to the records.
 3. **Photograph it for the gallery**: bump `TEMPLATE_IMAGES_VERSION` in `src/shots.ts`, give the
    template a sample in `tools/template-previews/samples.mts` and `samples.es.mts`, and run

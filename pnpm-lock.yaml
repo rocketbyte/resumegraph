@@ -6,12 +6,18 @@ settings:
 
 catalogs:
   default:
+    '@resumekit/export':
+      specifier: 0.8.1
+      version: 0.8.1
     '@resumekit/react':
-      specifier: 0.7.1
-      version: 0.7.1
+      specifier: 0.8.1
+      version: 0.8.1
     '@resumekit/schema':
-      specifier: 0.7.1
-      version: 0.7.1
+      specifier: 0.8.1
+      version: 0.8.1
+    '@resumekit/static':
+      specifier: 0.8.1
+      version: 0.8.1
 
 overrides:
   brace-expansion@>=2.0.0 <2.1.7: ^2.1.7
@@ -210,9 +216,9 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@resumekit/react':
+      '@resumekit/export':
         specifier: 'catalog:'
-        version: 0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+        version: 0.8.1
 
   apps/extension:
     dependencies:
@@ -241,9 +247,9 @@ importers:
       '@resumegraph/ui-tokens':
         specifier: workspace:*
         version: link:../../libs/ui-tokens
-      '@resumekit/react':
+      '@resumekit/static':
         specifier: 'catalog:'
-        version: 0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+        version: 0.8.1(zod@4.6.7)
     devDependencies:
       '@types/jsdom':
         specifier: ^27.0.0
@@ -271,7 +277,7 @@ importers:
         version: link:../../libs/ui-tokens
       '@resumekit/react':
         specifier: 'catalog:'
-        version: 0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+        version: 0.8.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
       '@sentry/react':
         specifier: ^10.78.0
         version: 10.78.0(react@19.3.1)
@@ -341,7 +347,7 @@ importers:
     dependencies:
       '@resumekit/schema':
         specifier: 'catalog:'
-        version: 0.7.1(zod@4.6.7)
+        version: 0.8.1(zod@4.6.7)
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -3075,18 +3081,26 @@ packages:
   '@protobufjs/utf8@1.1.2':
     resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
 
-  '@resumekit/react@0.7.1':
-    resolution: {integrity: sha512-P/9xl8wO2OlwSn+xAUp1cryEodq8d+k4ccofaJ4xCM9Qumc8d7xii4yBWqL1fk6ljv1Bmw4PKmceacs7Q92b1A==}
+  '@resumekit/export@0.8.1':
+    resolution: {integrity: sha512-1riBGgp7du7PGM2DxkBqg8LSSFpAjCPGq2PAk0lZVPPSyxUwJ8WPRP5kKjWA932owfcdsetDdbRNZUPuuY08gg==}
+    engines: {node: '>=20.19'}
+
+  '@resumekit/react@0.8.1':
+    resolution: {integrity: sha512-pcOy1e+HW+SdwH3GjAVDdm1Lm4l+nYJKiJpPsB3JN7piWVNYMENkaQq6otxg/ub7P3IVI0hewh+zgxQ82sTevA==}
     engines: {node: '>=20.19'}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@resumekit/schema@0.7.1':
-    resolution: {integrity: sha512-GORN8ECf1vlq/ZUyIWegfV5HEtyXJcaJv+jv+vcjKRaMQoxsctTK30kgYJk7vsGFxY2/JxfVhbSnQLUwAOFUrg==}
+  '@resumekit/schema@0.8.1':
+    resolution: {integrity: sha512-40kcz1zqvJhUBf5oR2gHYdhjkQViHxMCPPUDjoCNSQO3qbSYeXax/R6cisibsAMROBvMqEfWNj6wLvCviuAxUw==}
     engines: {node: '>=20.19'}
     peerDependencies:
       zod: ^4.0.0
+
+  '@resumekit/static@0.8.1':
+    resolution: {integrity: sha512-dZoUoasZfWRXVTk+krg0vTwQGCLebXrcAXi88R53BFHtWUIwg40mCTwcSEh9oIt1Yi7mx8rKLiigyjNdVSHP4g==}
+    engines: {node: '>=20.19'}
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     resolution: {integrity: sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==}
@@ -12348,20 +12362,28 @@ snapshots:
 
   '@protobufjs/utf8@1.1.2': {}
 
-  '@resumekit/react@0.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
+  '@resumekit/export@0.8.1': {}
+
+  '@resumekit/react@0.8.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)':
     dependencies:
       '@dnd-kit/core': 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@dnd-kit/modifiers': 9.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@dnd-kit/sortable': 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
-      '@resumekit/schema': 0.7.1(zod@4.6.7)
+      '@resumekit/schema': 0.8.1(zod@4.6.7)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - zod
 
-  '@resumekit/schema@0.7.1(zod@4.6.7)':
+  '@resumekit/schema@0.8.1(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
+
+  '@resumekit/static@0.8.1(zod@4.6.7)':
+    dependencies:
+      '@resumekit/schema': 0.8.1(zod@4.6.7)
+    transitivePeerDependencies:
+      - zod
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true

@@ -12,13 +12,13 @@ export default [
           paths: [
             {
               name: '@resumekit/react',
-              message: 'Marketing may import only @resumekit/react/static.',
+              message: 'Marketing may import only @resumekit/static.',
             },
           ],
           patterns: [
             {
-              regex: '^@resumekit/react/(?!static$)',
-              message: 'Marketing may import only @resumekit/react/static.',
+              regex: '^@resumekit/(react|export)(/|$)',
+              message: 'Marketing may import only @resumekit/static.',
             },
           ],
         },

@@ -6,7 +6,7 @@ import {
   IconCheck,
   IconCircleDashed,
 } from '@tabler/icons-react';
-import { TemplateDocument } from '@resumekit/react';
+import { TemplateDocument, preloadTemplate } from '@resumekit/react';
 import '@resumekit/react/document.css';
 import {
   asResumeObject,
@@ -320,6 +320,8 @@ function TemplateGrid({
             <button
               type="button"
               aria-pressed={on}
+              onPointerEnter={() => void preloadTemplate(template.id)}
+              onFocus={() => void preloadTemplate(template.id)}
               onClick={() => onSelect(template.id)}
               className={cn(
                 'group relative flex w-full flex-col items-stretch gap-2 rounded-xl border bg-card p-2 text-center transition-[border-color,box-shadow] duration-(--dur-fast) hover:border-(--color-border-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus-ring)',

@@ -1919,4 +1919,694 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       },
     ],
   },
+  keystone: {
+    name: 'Brianna Collins',
+    role: 'Retail Store Manager',
+    contact: 'b.collins@example.com · (614) 555-0172 · Columbus, OH',
+    summary:
+      'Store manager of eight years running high-volume apparel stores. Builds teams that hit sales targets, keep shrink low and turn first-time visitors into regulars.',
+    experience: [
+      {
+        title: 'Store Manager',
+        org: 'Northline Outfitters · Columbus, OH',
+        dates: '2020-04 — Present',
+        bullets: [
+          'Grew annual sales 18% to $6.2M across a 40-person team.',
+          'Cut shrink from 2.1% to 0.9% with a new receiving routine.',
+        ],
+      },
+      {
+        title: 'Assistant Store Manager',
+        org: 'Brightway Home · Dayton, OH',
+        dates: '2017-02 — 2020-03',
+        bullets: ['Ran scheduling and payroll for 25 associates.'],
+      },
+      {
+        title: 'Sales Lead',
+        org: 'Brightway Home · Dayton, OH',
+        dates: '2015-06 — 2017-01',
+        bullets: ['Top seller in the district two quarters running.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BA, Business Administration',
+        school: 'Ohio State University',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Operations',
+        items: 'Inventory · Scheduling · Loss prevention',
+      },
+      {
+        group: 'Leadership',
+        items: 'Hiring · Coaching · Training',
+      },
+      {
+        group: 'Tools',
+        items: 'Shopify POS · Excel · Workday',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/briannacollins',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Retail Management Professional'],
+    custom: [
+      {
+        heading: 'Awards',
+        entries: [
+          {
+            title: 'District Manager of the Year',
+            detail: '2023',
+          },
+        ],
+      },
+    ],
+  },
+  marker: {
+    name: 'Naomi Fischer',
+    role: 'Nonprofit Program Coordinator',
+    contact: 'naomi.fischer@example.com · (503) 555-0129 · Portland, OR',
+    summary:
+      'Program coordinator for youth literacy nonprofits. Recruits and trains volunteers, writes the grant reports and keeps 300 families coming back each term.',
+    experience: [
+      {
+        title: 'Program Coordinator',
+        org: 'ReadWell Portland · Portland, OR',
+        dates: '2021-08 — Present',
+        bullets: [
+          'Grew the after-school reading program from 120 to 300 children.',
+          'Wrote reports that renewed a $240K state grant twice.',
+        ],
+      },
+      {
+        title: 'Volunteer Manager',
+        org: 'Open Pages Library Fund · Salem, OR',
+        dates: '2018-09 — 2021-07',
+        bullets: ['Recruited and trained 150 volunteer tutors a year.'],
+      },
+      {
+        title: 'AmeriCorps Member',
+        org: 'City Year · Seattle, WA',
+        dates: '2017-08 — 2018-06',
+        bullets: ['Tutored ninth graders in reading and maths.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BA, Education Studies',
+        school: 'University of Oregon',
+        dates: '2013 — 2017',
+      },
+    ],
+    skills: [
+      {
+        group: 'Programs',
+        items: 'Curriculum · Outreach · Evaluation',
+      },
+      {
+        group: 'Funding',
+        items: 'Grant writing · Reporting · Donor care',
+      },
+      {
+        group: 'Tools',
+        items: 'Salesforce NPSP · Canva · Google Workspace',
+      },
+    ],
+    links: [
+      {
+        label: 'naomifischer.example.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Volunteer Administrator (CVA)'],
+    custom: [
+      {
+        heading: 'Volunteering',
+        entries: [
+          {
+            title: 'Board member, Lents Community Garden',
+            detail: '2020 — Present',
+          },
+        ],
+      },
+    ],
+  },
+  plate: {
+    name: 'Victoria Hale',
+    role: 'Real Estate Agent',
+    contact: 'victoria.hale@example.com · (480) 555-0163 · Scottsdale, AZ',
+    summary:
+      'Residential agent closing $40M a year in luxury and first-home sales. Prices homes to sell in weeks, negotiates hard and keeps clients for their next move.',
+    experience: [
+      {
+        title: 'Associate Broker',
+        org: 'Saguaro Realty Group · Scottsdale, AZ',
+        dates: '2019-01 — Present',
+        bullets: [
+          'Closed 62 transactions worth $41M in 2024.',
+          'Sold listings in 18 days on average against a market 34.',
+        ],
+      },
+      {
+        title: 'Buyer’s Agent',
+        org: 'Desert Key Homes · Tempe, AZ',
+        dates: '2016-03 — 2018-12',
+        bullets: ['Helped 90 first-time buyers into homes.'],
+      },
+      {
+        title: 'Leasing Consultant',
+        org: 'Canyon View Apartments · Mesa, AZ',
+        dates: '2014-06 — 2016-02',
+        bullets: ['Kept a 300-unit community at 97% occupancy.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Marketing',
+        school: 'Arizona State University',
+        dates: '2010 — 2014',
+      },
+    ],
+    skills: [
+      {
+        group: 'Sales',
+        items: 'Negotiation · Pricing · Staging',
+      },
+      {
+        group: 'Marketing',
+        items: 'Listings · Open houses · Social',
+      },
+      {
+        group: 'Tools',
+        items: 'MLS · Dotloop · Canva',
+      },
+    ],
+    links: [
+      {
+        label: 'victoriahale.example.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Arizona Real Estate Broker License'],
+    custom: [
+      {
+        heading: 'Awards',
+        entries: [
+          {
+            title: 'Top 1% of agents, Phoenix MLS',
+            detail: '2023',
+          },
+        ],
+      },
+    ],
+  },
+  aurora: {
+    name: 'Jordan Ellis',
+    role: 'Growth Marketing Lead',
+    contact: 'jordan.ellis@example.com · (415) 555-0186 · San Francisco, CA',
+    summary:
+      'Growth marketer for B2B software startups from seed to Series C. Finds the channels that work, tests them fast and turns what works into a repeatable engine.',
+    experience: [
+      {
+        title: 'Growth Marketing Lead',
+        org: 'Lumio · San Francisco, CA',
+        dates: '2021-05 — Present',
+        bullets: [
+          'Took self-serve sign-ups from 2K to 11K a month in 18 months.',
+          'Cut paid acquisition cost 38% by moving spend to lifecycle email.',
+        ],
+      },
+      {
+        title: 'Performance Marketer',
+        org: 'Quanta Apps · Oakland, CA',
+        dates: '2018-07 — 2021-04',
+        bullets: ['Managed $3M a year across search and social.'],
+      },
+      {
+        title: 'Marketing Associate',
+        org: 'Brightloop · San Jose, CA',
+        dates: '2016-08 — 2018-06',
+        bullets: ['Launched the company blog to 40K monthly readers.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BA, Communication',
+        school: 'UC Davis',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Growth',
+        items: 'Experiments · Funnels · Lifecycle',
+      },
+      {
+        group: 'Channels',
+        items: 'Paid search · Paid social · SEO',
+      },
+      {
+        group: 'Tools',
+        items: 'Amplitude · HubSpot · Looker',
+      },
+    ],
+    links: [
+      {
+        label: 'jordanellis.example.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Google Ads Search Certification'],
+    custom: [
+      {
+        heading: 'Talks',
+        entries: [
+          {
+            title: 'SaaStr Annual, Growth track',
+            detail: '2024',
+          },
+        ],
+      },
+    ],
+  },
+  forge: {
+    name: 'Ray Kowalski',
+    role: 'Licensed Journeyman Electrician',
+    contact: 'ray.kowalski@example.com · (412) 555-0155 · Pittsburgh, PA',
+    summary:
+      'Journeyman electrician of eleven years in commercial and industrial work. Reads the drawings, runs the crew and passes inspection the first time.',
+    experience: [
+      {
+        title: 'Lead Electrician',
+        org: 'Allegheny Electric Co. · Pittsburgh, PA',
+        dates: '2019-03 — Present',
+        bullets: [
+          'Led crews of six on a $12M hospital wing fit-out.',
+          'Zero recordable incidents across 40,000 crew hours.',
+        ],
+      },
+      {
+        title: 'Journeyman Electrician',
+        org: 'Three Rivers Power · Pittsburgh, PA',
+        dates: '2016-05 — 2019-02',
+        bullets: ['Installed switchgear and controls in two plants.'],
+      },
+      {
+        title: 'Apprentice Electrician',
+        org: 'IBEW Local 5 · Pittsburgh, PA',
+        dates: '2012-06 — 2016-04',
+        bullets: ['Completed 8,000 hours under a master electrician.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Electrical Apprenticeship',
+        school: 'IBEW Local 5 JATC',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Electrical',
+        items: 'Conduit · Switchgear · Motor controls',
+      },
+      {
+        group: 'Safety',
+        items: 'NFPA 70E · Lockout/tagout · OSHA 30',
+      },
+      {
+        group: 'Tools',
+        items: 'Fluke meters · Bluebeam · Benders',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/raykowalski',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Pennsylvania Journeyman Electrician License'],
+    custom: [
+      {
+        heading: 'Training',
+        entries: [
+          {
+            title: 'OSHA 30-Hour Construction',
+            detail: '2022',
+          },
+        ],
+      },
+    ],
+  },
+  bistro: {
+    name: 'Isabelle Moreau',
+    role: 'Restaurant General Manager',
+    contact: 'i.moreau@example.com · (504) 555-0137 · New Orleans, LA',
+    summary:
+      'General manager of full-service restaurants with a hundred covers a night. Runs a warm floor, a tight P&L and a team that stays.',
+    experience: [
+      {
+        title: 'General Manager',
+        org: 'Maison Cyprès · New Orleans, LA',
+        dates: '2020-02 — Present',
+        bullets: [
+          'Raised revenue 22% while holding labour at 29% of sales.',
+          'Earned a Michelin Bib Gourmand in the first year.',
+        ],
+      },
+      {
+        title: 'Assistant General Manager',
+        org: 'Le Petit Quai · Baton Rouge, LA',
+        dates: '2017-04 — 2020-01',
+        bullets: ['Trained 30 servers on wine and service standards.'],
+      },
+      {
+        title: 'Floor Manager',
+        org: 'The Oyster House · Lafayette, LA',
+        dates: '2015-03 — 2017-03',
+        bullets: ['Ran service for 250 covers on weekend nights.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Hospitality Management',
+        school: 'Louisiana State University',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Operations',
+        items: 'P&L · Labour · Inventory',
+      },
+      {
+        group: 'Service',
+        items: 'Wine · Events · Guest relations',
+      },
+      {
+        group: 'Tools',
+        items: 'Toast · OpenTable · 7shifts',
+      },
+    ],
+    links: [
+      {
+        label: 'isabellemoreau.example.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Sommelier, Court of Master Sommeliers'],
+    custom: [
+      {
+        heading: 'Awards',
+        entries: [
+          {
+            title: 'Bib Gourmand, Maison Cyprès',
+            detail: '2021',
+          },
+        ],
+      },
+    ],
+  },
+  matrix: {
+    name: 'Anil Varma',
+    role: 'Systems Administrator',
+    contact: 'anil.varma@example.com · (972) 555-0118 · Dallas, TX',
+    summary:
+      'Systems administrator for a 2,000-seat company running hybrid cloud. Automates the routine, patches on time and keeps uptime above 99.95%.',
+    experience: [
+      {
+        title: 'Senior Systems Administrator',
+        org: 'Lonestar Freight · Dallas, TX',
+        dates: '2020-09 — Present',
+        bullets: [
+          'Moved 180 servers to Azure with no unplanned downtime.',
+          'Automated patching; monthly cycle down from 5 days to 1.',
+        ],
+      },
+      {
+        title: 'Systems Administrator',
+        org: 'Pinnacle Health · Plano, TX',
+        dates: '2017-06 — 2020-08',
+        bullets: ['Ran Active Directory for 4,000 accounts.'],
+      },
+      {
+        title: 'IT Support Specialist',
+        org: 'Metroplex Credit Union · Irving, TX',
+        dates: '2015-07 — 2017-05',
+        bullets: ['Closed 90% of tickets on first contact.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Information Technology',
+        school: 'University of Texas at Dallas',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Platforms',
+        items: 'Azure · VMware · Windows Server',
+      },
+      {
+        group: 'Automation',
+        items: 'PowerShell · Ansible · Terraform',
+      },
+      {
+        group: 'Security',
+        items: 'Intune · Defender · Okta',
+      },
+    ],
+    links: [
+      {
+        label: 'github.com/anilvarma',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Microsoft Certified: Azure Administrator'],
+    custom: [
+      {
+        heading: 'Projects',
+        entries: [
+          {
+            title: 'Self-service password reset',
+            detail: 'Saved 600 tickets a month',
+          },
+        ],
+      },
+    ],
+  },
+  campus: {
+    name: 'Maya Chen',
+    role: 'Computer Science Graduate',
+    contact: 'maya.chen@example.com · (734) 555-0194 · Ann Arbor, MI',
+    summary:
+      'Computer science graduate with two software internships and a shipped open-source library. Looking for a first role in backend engineering.',
+    experience: [
+      {
+        title: 'Software Engineering Intern',
+        org: 'Aperture Labs · Detroit, MI',
+        dates: '2025-05 — 2025-08',
+        bullets: [
+          'Built an internal API serving 2M requests a day.',
+          'Cut a nightly batch job from 3 hours to 40 minutes.',
+        ],
+      },
+      {
+        title: 'Teaching Assistant, Data Structures',
+        org: 'University of Michigan · Ann Arbor, MI',
+        dates: '2024-09 — 2025-04',
+        bullets: ['Ran weekly labs for 60 students.'],
+      },
+      {
+        title: 'Web Development Intern',
+        org: 'Huron Media · Ann Arbor, MI',
+        dates: '2024-05 — 2024-08',
+        bullets: ['Shipped the redesign of a news site.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BSE, Computer Science',
+        school: 'University of Michigan',
+        dates: '2022 — 2026',
+      },
+    ],
+    skills: [
+      {
+        group: 'Languages',
+        items: 'Python · Java · TypeScript',
+      },
+      {
+        group: 'Coursework',
+        items: 'Algorithms · Databases · Operating systems',
+      },
+      {
+        group: 'Tools',
+        items: 'Git · Docker · PostgreSQL',
+      },
+    ],
+    links: [
+      {
+        label: 'github.com/mayachen',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['AWS Certified Cloud Practitioner'],
+    custom: [
+      {
+        heading: 'Projects',
+        entries: [
+          {
+            title: 'tinyqueue, open-source job queue',
+            detail: '1,200 GitHub stars',
+          },
+        ],
+      },
+    ],
+  },
+  civic: {
+    name: 'Darnell Brooks',
+    role: 'Program Analyst',
+    contact: 'darnell.brooks@example.com · (703) 555-0147 · Arlington, VA',
+    summary:
+      'Program analyst and Army veteran with twelve years in logistics and federal programs. Tracks budgets to the dollar and writes the briefings that decide them.',
+    experience: [
+      {
+        title: 'Program Analyst',
+        org: 'U.S. Department of Transportation · Washington, DC',
+        dates: '2020-10 — Present',
+        bullets: [
+          'Tracked a $340M grant program across 48 states.',
+          'Wrote the quarterly briefings for the deputy secretary.',
+        ],
+      },
+      {
+        title: 'Logistics Officer',
+        org: 'U.S. Army · Fort Liberty, NC',
+        dates: '2014-06 — 2020-09',
+        bullets: ['Led supply for a 900-soldier battalion; 98% readiness.'],
+      },
+      {
+        title: 'Supply Specialist',
+        org: 'U.S. Army · Fort Hood, TX',
+        dates: '2012-01 — 2014-05',
+        bullets: ['Managed $8M of equipment with no losses.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'MPA, Public Administration',
+        school: 'George Mason University',
+        dates: '2018 — 2020',
+      },
+    ],
+    skills: [
+      {
+        group: 'Analysis',
+        items: 'Budgets · Performance measures · Briefings',
+      },
+      {
+        group: 'Programs',
+        items: 'Grants · Compliance · Contracts',
+      },
+      {
+        group: 'Tools',
+        items: 'Excel · Tableau · SAP',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/darnellbrooks',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Project Management Professional (PMP)'],
+    custom: [
+      {
+        heading: 'Clearance',
+        entries: [
+          {
+            title: 'Secret security clearance',
+            detail: 'Active',
+          },
+        ],
+      },
+    ],
+  },
+  duo: {
+    name: 'Catherine Sloane',
+    role: 'Management Consultant',
+    contact: 'c.sloane@example.com · (617) 555-0123 · Boston, MA',
+    summary:
+      'Management consultant leading operations and cost programmes for industrial and consumer clients. Turns a diagnosis into a plan a client team can run.',
+    experience: [
+      {
+        title: 'Engagement Manager',
+        org: 'Harbor & Lane Consulting · Boston, MA',
+        dates: '2021-01 — Present',
+        bullets: [
+          'Led a $45M cost programme for a consumer goods client.',
+          'Managed teams of six across three countries.',
+        ],
+      },
+      {
+        title: 'Senior Consultant',
+        org: 'Harbor & Lane Consulting · Boston, MA',
+        dates: '2018-08 — 2020-12',
+        bullets: ['Redesigned the supply chain of a medical device maker.'],
+      },
+      {
+        title: 'Business Analyst',
+        org: 'Tidewater Partners · New York, NY',
+        dates: '2016-07 — 2018-07',
+        bullets: ['Built the models behind 12 client proposals.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'MBA',
+        school: 'Tuck School of Business',
+        dates: '2014 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Strategy',
+        items: 'Operations · Cost · Due diligence',
+      },
+      {
+        group: 'Delivery',
+        items: 'Workshops · Change · Roadmaps',
+      },
+      {
+        group: 'Tools',
+        items: 'Excel · PowerPoint · Alteryx',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/catherinesloane',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Lean Six Sigma Black Belt'],
+    custom: [
+      {
+        heading: 'Key achievements',
+        entries: [
+          {
+            title: '$120M of savings delivered',
+            detail: '2019 — 2024',
+          },
+        ],
+      },
+    ],
+  },
 };

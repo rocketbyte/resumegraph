@@ -89,7 +89,7 @@ so the two cannot disagree. Everything else is one definition used twice.
 ### 1. The document bundle
 
 The bundle ships prebuilt in `@resumekit/react`, at
-`apps/api/node_modules/@resumekit/react/dist/export-bundle/{bundle.js,bundle.css}`.
+`apps/api/node_modules/@resumekit/export/dist/{bundle.js,bundle.css}`.
 The API's build copies it into `apps/api/dist/assets/export/`, so a plain
 `pnpm nx build api` does this for you. To change it, change resumekit and link it
 (`docs/resumekit.md`).
@@ -99,7 +99,7 @@ Sanity-check that the fonts are inlined — this must print **73**: one per
 (`letter/letter.css` deliberately does not import it again):
 
 ```bash
-grep -o 'data:font/woff2' apps/api/node_modules/@resumekit/react/dist/export-bundle/bundle.css | wc -l
+grep -o 'data:font/woff2' apps/api/node_modules/@resumekit/export/dist/bundle.css | wc -l
 ```
 
 ### 2. Run Gotenberg locally
@@ -119,7 +119,7 @@ In `apps/api/.env` (local, not `.env.deploy`):
 ```
 CVGS_RENDER_URL=http://localhost:3001
 CVGS_RENDER_IMAGE_DIGEST=local
-CVGS_EXPORT_ASSETS=<repo>/apps/api/node_modules/@resumekit/react/dist/export-bundle
+CVGS_EXPORT_ASSETS=<repo>/apps/api/node_modules/@resumekit/export/dist
 ```
 
 `CVGS_EXPORT_ASSETS` points at the installed bundle directly so you don't have to

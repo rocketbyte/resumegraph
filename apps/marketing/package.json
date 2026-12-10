@@ -34,7 +34,7 @@
   "dependencies": {
     "@resumegraph/core": "workspace:*",
     "@resumegraph/ui-tokens": "workspace:*",
-    "@resumekit/react": "catalog:"
+    "@resumekit/static": "catalog:"
   },
   "devDependencies": {
     "@types/jsdom": "^27.0.0",

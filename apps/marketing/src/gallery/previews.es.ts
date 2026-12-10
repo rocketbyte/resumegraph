@@ -1924,4 +1924,696 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
       },
     ],
   },
+  keystone: {
+    name: 'Lucía Paredes',
+    role: 'Gerente de tienda',
+    contact: 'l.paredes@ejemplo.com · (55) 5555-0172 · Ciudad de México',
+    summary:
+      'Gerente de tienda con ocho años al frente de tiendas de moda de alto volumen. Forma equipos que cumplen objetivos de venta y convierten visitas en clientes fieles.',
+    experience: [
+      {
+        title: 'Gerente de tienda',
+        org: 'Moda Norte · Ciudad de México',
+        dates: '2020-04 — Actualidad',
+        bullets: [
+          'Subió las ventas anuales un 16 % con un equipo de 35 personas.',
+          'Redujo la merma del 2 % al 0,8 % con un nuevo proceso de recepción.',
+        ],
+      },
+      {
+        title: 'Subgerente de tienda',
+        org: 'Casa Clara · Puebla',
+        dates: '2017-02 — 2020-03',
+        bullets: ['Gestionó turnos y nóminas de 20 vendedores.'],
+      },
+      {
+        title: 'Jefa de ventas',
+        org: 'Casa Clara · Puebla',
+        dates: '2015-06 — 2017-01',
+        bullets: ['Mejor vendedora de la zona dos trimestres seguidos.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Licenciatura en Administración',
+        school: 'Universidad de las Américas Puebla',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Operaciones',
+        items: 'Inventario · Turnos · Prevención de pérdidas',
+      },
+      {
+        group: 'Liderazgo',
+        items: 'Selección · Formación · Coaching',
+      },
+      {
+        group: 'Herramientas',
+        items: 'TPV · Excel · SAP',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/luciaparedes',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Diplomado en Gestión Comercial'],
+    custom: [
+      {
+        heading: 'Premios',
+        entries: [
+          {
+            title: 'Gerente del año de la zona centro',
+            detail: '2023',
+          },
+        ],
+      },
+    ],
+  },
+  marker: {
+    name: 'Elena Ruiz',
+    role: 'Coordinadora de programas sociales',
+    contact: 'elena.ruiz@ejemplo.com · 655 555 129 · Valencia',
+    summary:
+      'Coordinadora de programas de lectura para una fundación educativa. Forma voluntarios, redacta las memorias de las subvenciones y acompaña a 250 familias cada curso.',
+    experience: [
+      {
+        title: 'Coordinadora de programas',
+        org: 'Fundación Leer Juntos · Valencia',
+        dates: '2021-09 — Actualidad',
+        bullets: [
+          'Amplió el programa de lectura de 100 a 250 niños.',
+          'Redactó memorias que renovaron una subvención autonómica de 180.000 €.',
+        ],
+      },
+      {
+        title: 'Responsable de voluntariado',
+        org: 'Asociación Páginas Abiertas · Castellón',
+        dates: '2018-09 — 2021-07',
+        bullets: ['Captó y formó a 120 voluntarios al año.'],
+      },
+      {
+        title: 'Educadora social',
+        org: 'Ayuntamiento de Sagunto · Sagunto',
+        dates: '2017-01 — 2018-08',
+        bullets: ['Acompañó a jóvenes en riesgo de abandono escolar.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Educación Social',
+        school: 'Universitat de València',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Programas',
+        items: 'Diseño · Difusión · Evaluación',
+      },
+      {
+        group: 'Financiación',
+        items: 'Subvenciones · Memorias · Donantes',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Google Workspace · Canva · Excel',
+      },
+    ],
+    links: [
+      {
+        label: 'elenaruiz.ejemplo.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certificado de Gestión del Voluntariado'],
+    custom: [
+      {
+        heading: 'Voluntariado',
+        entries: [
+          {
+            title: 'Vocal, huerto comunitario de Benimaclet',
+            detail: '2020 — Actualidad',
+          },
+        ],
+      },
+    ],
+  },
+  plate: {
+    name: 'Gabriela Montes',
+    role: 'Asesora inmobiliaria',
+    contact: 'g.montes@ejemplo.com · 611 555 163 · Madrid',
+    summary:
+      'Asesora inmobiliaria con 18 millones de euros vendidos al año en vivienda de lujo y primera vivienda. Fija precios que venden en semanas y negocia con firmeza.',
+    experience: [
+      {
+        title: 'Asesora inmobiliaria sénior',
+        org: 'Grupo Retiro Inmobiliaria · Madrid',
+        dates: '2019-01 — Actualidad',
+        bullets: [
+          'Cerró 48 operaciones por 18 M€ en 2024.',
+          'Vendió en 21 días de media frente a 45 del mercado.',
+        ],
+      },
+      {
+        title: 'Asesora de compradores',
+        org: 'Hogar Clave · Alcobendas',
+        dates: '2016-03 — 2018-12',
+        bullets: ['Acompañó a 70 compradores en su primera vivienda.'],
+      },
+      {
+        title: 'Comercial de alquileres',
+        org: 'Residencial Las Tablas · Madrid',
+        dates: '2014-06 — 2016-02',
+        bullets: ['Mantuvo una ocupación del 96 % en 250 viviendas.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Marketing',
+        school: 'Universidad Complutense de Madrid',
+        dates: '2010 — 2014',
+      },
+    ],
+    skills: [
+      {
+        group: 'Ventas',
+        items: 'Negociación · Valoración · Home staging',
+      },
+      {
+        group: 'Marketing',
+        items: 'Anuncios · Jornadas de puertas abiertas · Redes',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Idealista · Inmovilla · Canva',
+      },
+    ],
+    links: [
+      {
+        label: 'gabrielamontes.ejemplo.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certificado API (Agente de la Propiedad Inmobiliaria)'],
+    custom: [
+      {
+        heading: 'Premios',
+        entries: [
+          {
+            title: 'Mejor asesora de la red, Madrid',
+            detail: '2023',
+          },
+        ],
+      },
+    ],
+  },
+  aurora: {
+    name: 'Diego Salas',
+    role: 'Responsable de growth marketing',
+    contact: 'diego.salas@ejemplo.com · 622 555 186 · Barcelona',
+    summary:
+      'Growth marketer para startups de software B2B, de semilla a serie B. Encuentra los canales que funcionan, los prueba rápido y los convierte en un motor repetible.',
+    experience: [
+      {
+        title: 'Responsable de growth',
+        org: 'Nubio · Barcelona',
+        dates: '2021-05 — Actualidad',
+        bullets: [
+          'Pasó de 1.500 a 9.000 altas mensuales en 18 meses.',
+          'Redujo el coste de adquisición un 35 % con email de ciclo de vida.',
+        ],
+      },
+      {
+        title: 'Performance marketer',
+        org: 'Kanto Apps · Barcelona',
+        dates: '2018-07 — 2021-04',
+        bullets: ['Gestionó 2 M€ al año en buscadores y redes.'],
+      },
+      {
+        title: 'Técnico de marketing',
+        org: 'Brillo Digital · Girona',
+        dates: '2016-09 — 2018-06',
+        bullets: ['Lanzó el blog de la empresa hasta 30.000 lectores al mes.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Comunicación Audiovisual',
+        school: 'Universitat Pompeu Fabra',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Growth',
+        items: 'Experimentos · Embudos · Ciclo de vida',
+      },
+      {
+        group: 'Canales',
+        items: 'SEM · Paid social · SEO',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Amplitude · HubSpot · Looker',
+      },
+    ],
+    links: [
+      {
+        label: 'diegosalas.ejemplo.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certificación de Google Ads en Búsqueda'],
+    custom: [
+      {
+        heading: 'Charlas',
+        entries: [
+          {
+            title: 'South Summit, track de growth',
+            detail: '2024',
+          },
+        ],
+      },
+    ],
+  },
+  forge: {
+    name: 'Javier Ortega',
+    role: 'Electricista industrial',
+    contact: 'javier.ortega@ejemplo.com · 633 555 155 · Bilbao',
+    summary:
+      'Electricista industrial con once años en obra terciaria e industrial. Interpreta los planos, dirige la cuadrilla y supera la inspección a la primera.',
+    experience: [
+      {
+        title: 'Encargado de electricidad',
+        org: 'Electro Nervión · Bilbao',
+        dates: '2019-03 — Actualidad',
+        bullets: [
+          'Dirigió cuadrillas de seis en la ampliación de un hospital de 9 M€.',
+          'Cero accidentes con baja en 35.000 horas de trabajo.',
+        ],
+      },
+      {
+        title: 'Oficial electricista',
+        org: 'Energía Cantábrica · Santander',
+        dates: '2016-05 — 2019-02',
+        bullets: ['Montó cuadros y automatismos en dos plantas.'],
+      },
+      {
+        title: 'Ayudante electricista',
+        org: 'Instalaciones Deusto · Bilbao',
+        dates: '2012-06 — 2016-04',
+        bullets: ['Formado junto a un instalador autorizado.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Técnico Superior en Sistemas Electrotécnicos',
+        school: 'CIFP Repélega',
+        dates: '2010 — 2012',
+      },
+    ],
+    skills: [
+      {
+        group: 'Electricidad',
+        items: 'Canalizaciones · Cuadros · Automatismos',
+      },
+      {
+        group: 'Seguridad',
+        items: 'PRL · Consignación · Trabajos en altura',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Fluke · AutoCAD · Dobladoras',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/javierortega',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Carné de Instalador Electricista Autorizado'],
+    custom: [
+      {
+        heading: 'Formación',
+        entries: [
+          {
+            title: 'Curso de PRL de 60 horas',
+            detail: '2022',
+          },
+        ],
+      },
+    ],
+  },
+  bistro: {
+    name: 'Camila Ferrer',
+    role: 'Gerente de restaurante',
+    contact: 'c.ferrer@ejemplo.com · 644 555 137 · San Sebastián',
+    summary:
+      'Gerente de restaurantes con servicio de mesa y cien cubiertos por noche. Una sala cálida, una cuenta de resultados ajustada y un equipo que se queda.',
+    experience: [
+      {
+        title: 'Gerente',
+        org: 'Casa Urgull · San Sebastián',
+        dates: '2020-02 — Actualidad',
+        bullets: [
+          'Subió la facturación un 20 % con el coste de personal en el 30 %.',
+          'Obtuvo un Bib Gourmand Michelin el primer año.',
+        ],
+      },
+      {
+        title: 'Subgerente',
+        org: 'Taberna del Puerto · Bilbao',
+        dates: '2017-04 — 2020-01',
+        bullets: ['Formó a 25 camareros en vinos y servicio.'],
+      },
+      {
+        title: 'Jefa de sala',
+        org: 'Asador Mendi · Vitoria',
+        dates: '2015-03 — 2017-03',
+        bullets: ['Dirigió servicios de 200 cubiertos los fines de semana.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Dirección Hotelera',
+        school: 'Basque Culinary Center',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Gestión',
+        items: 'Cuenta de resultados · Personal · Inventario',
+      },
+      {
+        group: 'Servicio',
+        items: 'Vinos · Eventos · Atención al cliente',
+      },
+      {
+        group: 'Herramientas',
+        items: 'CoverManager · Revo · Excel',
+      },
+    ],
+    links: [
+      {
+        label: 'camilaferrer.ejemplo.com',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Sumiller certificada, Court of Master Sommeliers'],
+    custom: [
+      {
+        heading: 'Premios',
+        entries: [
+          {
+            title: 'Bib Gourmand, Casa Urgull',
+            detail: '2021',
+          },
+        ],
+      },
+    ],
+  },
+  matrix: {
+    name: 'Andrés Molina',
+    role: 'Administrador de sistemas',
+    contact: 'andres.molina@ejemplo.com · (81) 5555-0118 · Monterrey',
+    summary:
+      'Administrador de sistemas para una empresa de 1.500 puestos en nube híbrida. Automatiza lo rutinario, parchea a tiempo y mantiene la disponibilidad por encima del 99,95 %.',
+    experience: [
+      {
+        title: 'Administrador de sistemas sénior',
+        org: 'Transportes Regios · Monterrey',
+        dates: '2020-09 — Actualidad',
+        bullets: [
+          'Migró 150 servidores a Azure sin caídas imprevistas.',
+          'Automatizó los parches: el ciclo mensual pasó de 5 días a 1.',
+        ],
+      },
+      {
+        title: 'Administrador de sistemas',
+        org: 'Salud Norte · San Pedro Garza García',
+        dates: '2017-06 — 2020-08',
+        bullets: ['Gestionó el Directorio Activo de 3.000 cuentas.'],
+      },
+      {
+        title: 'Técnico de soporte',
+        org: 'Caja Popular Nuevo León · Monterrey',
+        dates: '2015-07 — 2017-05',
+        bullets: ['Resolvió el 88 % de las incidencias al primer contacto.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Ingeniería en Sistemas Computacionales',
+        school: 'Tecnológico de Monterrey',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Plataformas',
+        items: 'Azure · VMware · Windows Server',
+      },
+      {
+        group: 'Automatización',
+        items: 'PowerShell · Ansible · Terraform',
+      },
+      {
+        group: 'Seguridad',
+        items: 'Intune · Defender · Okta',
+      },
+    ],
+    links: [
+      {
+        label: 'github.com/andresmolina',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Microsoft Certified: Azure Administrator'],
+    custom: [
+      {
+        heading: 'Proyectos',
+        entries: [
+          {
+            title: 'Restablecimiento de contraseñas autoservicio',
+            detail: '500 incidencias menos al mes',
+          },
+        ],
+      },
+    ],
+  },
+  campus: {
+    name: 'Sara Iglesias',
+    role: 'Graduada en Ingeniería Informática',
+    contact: 'sara.iglesias@ejemplo.com · 655 555 194 · Salamanca',
+    summary:
+      'Graduada en Ingeniería Informática con dos prácticas en desarrollo y una librería de código abierto publicada. Busca su primer puesto en backend.',
+    experience: [
+      {
+        title: 'Prácticas de ingeniería de software',
+        org: 'Tormes Labs · Salamanca',
+        dates: '2025-06 — 2025-09',
+        bullets: [
+          'Construyó una API interna con 1,5 M de peticiones al día.',
+          'Redujo un proceso nocturno de 3 horas a 45 minutos.',
+        ],
+      },
+      {
+        title: 'Becaria de colaboración, Estructuras de Datos',
+        org: 'Universidad de Salamanca · Salamanca',
+        dates: '2024-10 — 2025-05',
+        bullets: ['Impartió prácticas semanales a 50 alumnos.'],
+      },
+      {
+        title: 'Prácticas de desarrollo web',
+        org: 'Medios Castilla · Valladolid',
+        dates: '2024-06 — 2024-09',
+        bullets: ['Lanzó el rediseño de un diario digital.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Ingeniería Informática',
+        school: 'Universidad de Salamanca',
+        dates: '2022 — 2026',
+      },
+    ],
+    skills: [
+      {
+        group: 'Lenguajes',
+        items: 'Python · Java · TypeScript',
+      },
+      {
+        group: 'Asignaturas',
+        items: 'Algoritmos · Bases de datos · Sistemas operativos',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Git · Docker · PostgreSQL',
+      },
+    ],
+    links: [
+      {
+        label: 'github.com/saraiglesias',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['AWS Certified Cloud Practitioner'],
+    custom: [
+      {
+        heading: 'Proyectos',
+        entries: [
+          {
+            title: 'colita, cola de tareas de código abierto',
+            detail: '900 estrellas en GitHub',
+          },
+        ],
+      },
+    ],
+  },
+  civic: {
+    name: 'Manuel Herrero',
+    role: 'Técnico de la Administración',
+    contact: 'm.herrero@ejemplo.com · 666 555 147 · Zaragoza',
+    summary:
+      'Técnico de programas públicos y exmilitar con doce años en logística y gestión pública. Sigue cada partida al euro y redacta los informes que deciden los presupuestos.',
+    experience: [
+      {
+        title: 'Técnico de gestión de programas',
+        org: 'Gobierno de Aragón · Zaragoza',
+        dates: '2020-10 — Actualidad',
+        bullets: [
+          'Supervisó un programa de ayudas de 120 M€ en 33 comarcas.',
+          'Redactó los informes trimestrales para la consejería.',
+        ],
+      },
+      {
+        title: 'Oficial de logística',
+        org: 'Ejército de Tierra · Zaragoza',
+        dates: '2014-06 — 2020-09',
+        bullets: ['Dirigió el abastecimiento de un batallón de 700 efectivos.'],
+      },
+      {
+        title: 'Suboficial de abastecimiento',
+        org: 'Ejército de Tierra · Valencia',
+        dates: '2012-01 — 2014-05',
+        bullets: ['Gestionó 5 M€ de material sin pérdidas.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Máster en Gestión Pública',
+        school: 'Universidad de Zaragoza',
+        dates: '2018 — 2020',
+      },
+    ],
+    skills: [
+      {
+        group: 'Análisis',
+        items: 'Presupuestos · Indicadores · Informes',
+      },
+      {
+        group: 'Programas',
+        items: 'Subvenciones · Cumplimiento · Contratación',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Excel · Power BI · SAP',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/manuelherrero',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certificación PMP en Dirección de Proyectos'],
+    custom: [
+      {
+        heading: 'Habilitación',
+        entries: [
+          {
+            title: 'Habilitación de seguridad nacional',
+            detail: 'Vigente',
+          },
+        ],
+      },
+    ],
+  },
+  duo: {
+    name: 'Beatriz Lozano',
+    role: 'Consultora de estrategia',
+    contact: 'b.lozano@ejemplo.com · 677 555 123 · Madrid',
+    summary:
+      'Consultora de estrategia al frente de programas de operaciones y costes para clientes industriales y de consumo. Convierte un diagnóstico en un plan que el cliente puede ejecutar.',
+    experience: [
+      {
+        title: 'Gerente de proyecto',
+        org: 'Castellana Consulting · Madrid',
+        dates: '2021-01 — Actualidad',
+        bullets: [
+          'Dirigió un programa de costes de 30 M€ para un cliente de consumo.',
+          'Coordinó equipos de seis personas en tres países.',
+        ],
+      },
+      {
+        title: 'Consultora sénior',
+        org: 'Castellana Consulting · Madrid',
+        dates: '2018-08 — 2020-12',
+        bullets: [
+          'Rediseñó la cadena de suministro de un fabricante de equipos médicos.',
+        ],
+      },
+      {
+        title: 'Analista de negocio',
+        org: 'Atlántico Partners · Barcelona',
+        dates: '2016-07 — 2018-07',
+        bullets: ['Construyó los modelos de 10 propuestas a clientes.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'MBA',
+        school: 'IESE Business School',
+        dates: '2014 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Estrategia',
+        items: 'Operaciones · Costes · Due diligence',
+      },
+      {
+        group: 'Ejecución',
+        items: 'Talleres · Gestión del cambio · Hojas de ruta',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Excel · PowerPoint · Alteryx',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/beatrizlozano',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Lean Six Sigma Black Belt'],
+    custom: [
+      {
+        heading: 'Logros clave',
+        entries: [
+          {
+            title: '80 M€ de ahorros entregados',
+            detail: '2019 — 2024',
+          },
+        ],
+      },
+    ],
+  },
 };
