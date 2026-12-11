@@ -16,9 +16,9 @@ import type {
 import type { GetStartedClient } from '../api/get-started.js';
 import { m } from '../i18n/index.js';
 
-/* The card's ground: a soft fill inside the rail, hidden on the icon rail. */
+/* The card's ground: a light tint of the brand's blue, hidden on the icon rail. */
 const CARD =
-  'mx-0.5 mb-3 rounded-(--radius-lg) bg-(--color-surface-2) p-3 group-data-[collapsible=icon]:hidden motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300';
+  'mx-0.5 mb-3 rounded-(--radius-lg) bg-(--color-brand-weak) p-3 group-data-[collapsible=icon]:hidden motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300';
 
 /* Each step's words and where it is done. */
 const STEPS: Record<GetStartedStepId, { label: () => string; to: string }> = {
@@ -164,7 +164,7 @@ export function GetStartedCard({
           onClick={close}
           aria-label={m.gs_close()}
           title={m.gs_close()}
-          className="-me-1 -mt-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-(--radius-sm) text-(--color-text-subtle) hover:bg-(--color-surface-3) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)"
+          className="-me-1 -mt-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-(--radius-sm) text-(--color-text-subtle) hover:bg-[color-mix(in_oklab,var(--color-brand)_10%,transparent)] hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)"
         >
           <IconX className="size-4" aria-hidden="true" />
         </button>
@@ -216,8 +216,8 @@ export function GetStartedCard({
                 onClick={onNavigate}
                 className={
                   isNext
-                    ? 'flex min-w-0 items-start gap-2 rounded-(--radius-sm) px-1.5 py-1.5 text-[0.8125rem] font-semibold text-(--color-accent-ink) no-underline hover:bg-(--color-surface-3) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)'
-                    : 'flex min-w-0 items-start gap-2 rounded-(--radius-sm) px-1.5 py-1.5 text-[0.8125rem] font-medium text-(--color-text) no-underline hover:bg-(--color-surface-3) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)'
+                    ? 'my-0.5 flex min-w-0 items-start gap-2 rounded-(--radius-md) bg-(--color-surface) px-2 py-2 text-[0.8125rem] font-semibold text-(--color-accent-ink) no-underline shadow-(--shadow-sm) transition-shadow duration-(--dur-fast) hover:shadow-(--shadow-md) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)'
+                    : 'flex min-w-0 items-start gap-2 rounded-(--radius-sm) px-1.5 py-1.5 text-[0.8125rem] font-medium text-(--color-text) no-underline hover:bg-[color-mix(in_oklab,var(--color-brand)_8%,transparent)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)'
                 }
               >
                 <IconCircle

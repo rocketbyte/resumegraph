@@ -105,14 +105,14 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   });
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1 rounded-(--radius-lg) bg-(--color-surface) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
             <button
               type="button"
               aria-label={m.plan_summary_label({ plan: name, sentence })}
-              className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-(--radius-md) px-1.5 text-left outline-none transition-colors duration-(--dur-fast) hover:bg-(--color-surface-2) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring)"
+              className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-(--radius-md) px-0.5 text-left outline-none transition-colors duration-(--dur-fast) hover:bg-(--color-surface-2) group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:px-1.5 focus-visible:ring-2 focus-visible:ring-(--color-focus-ring)"
             />
           }
         >

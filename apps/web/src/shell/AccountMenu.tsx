@@ -72,7 +72,7 @@ export function AccountMenu({
           <SidebarMenuButton
             size="lg"
             aria-label={m.account_menu()}
-            className="gap-3 rounded-(--radius-md) px-1.5 hover:bg-(--color-surface-2) data-popup-open:bg-(--color-surface-2) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-12! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0! [&>span:last-child]:text-clip"
+            className="gap-3 rounded-(--radius-md) px-1.5 hover:bg-(--color-surface-3) data-popup-open:bg-(--color-surface-3) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-12! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0! [&>span:last-child]:text-clip"
           />
         }
       >

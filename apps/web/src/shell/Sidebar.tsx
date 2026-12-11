@@ -95,11 +95,15 @@ const ROW =
   'h-10 gap-3 rounded-(--radius-md) px-1.5 text-sm font-medium tracking-[-0.01em] text-(--color-text) transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface-2) active:bg-(--color-surface-3) data-active:bg-(--color-brand-weak) data-active:font-semibold data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-brand-weak) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0! [&>[data-nav-label]]:flex-1 [&>[data-nav-label]]:text-clip';
 
 /*
- * Tailor to a job: the rail's one solid button, the same height and icon
- * column as the rows so it folds to the same square on the icon rail.
+ * Tailor to a job, the product's one action, at the head of the rail: a
+ * button, not a row. A light blue fill and hairline at rest, its wand on a
+ * small solid tile as the focal point; solid blue under the pointer.
+ * Same height and icon column as the rows, so it folds to the same square.
  */
 const TAILOR =
-  'h-10 gap-3 rounded-(--radius-md) bg-(--color-brand) px-1.5 text-sm font-semibold tracking-[-0.01em] text-(--color-on-brand) shadow-[0_2px_8px_-3px_color-mix(in_oklab,var(--color-brand)_60%,transparent)] transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-brand-hover) hover:text-(--color-on-brand) active:bg-(--color-brand-hover) active:text-(--color-on-brand) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) focus-visible:ring-offset-2 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0!';
+  'h-10 gap-3 rounded-(--radius-lg) border border-[color-mix(in_oklab,var(--color-brand)_28%,transparent)] bg-(--color-brand-weak) px-1.5 text-sm font-semibold tracking-[-0.01em] text-(--color-accent-ink) transition-colors duration-(--dur-fast) ease-(--ease-out) hover:border-(--color-brand) hover:bg-(--color-brand) hover:text-(--color-on-brand) active:border-(--color-brand-hover) active:bg-(--color-brand-hover) active:text-(--color-on-brand) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) focus-visible:ring-offset-2 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0!';
+const TAILOR_TILE =
+  'grid size-7 shrink-0 place-items-center rounded-(--radius-md) bg-(--color-brand) text-(--color-on-brand) shadow-[0_1px_3px_color-mix(in_oklab,var(--color-brand)_45%,transparent)] transition-colors duration-(--dur-fast) group-hover/menu-button:bg-white/20 group-hover/menu-button:shadow-none group-data-[collapsible=icon]:mx-0.5 [&_svg]:size-4 [&_svg]:stroke-[2.25]';
 
 /*
  * The icon's tile: invisible at rest, so the rows are plain icons and labels;
@@ -272,7 +276,8 @@ export function Sidebar({
     // the page by the app frame and lifted off it by a soft shadow, the brand
     // and Tailor to a job at the top, the destinations in two labelled groups,
     // the Get started checklist while it is open, then Referral,
-    // and the plan and the person under a hairline at the foot.
+    // and the plan (on its own white card) and the person together on one
+    // soft card at the foot.
     <SidebarRoot
       variant="floating"
       collapsible="icon"
@@ -313,7 +318,7 @@ export function Sidebar({
               className={TAILOR}
               render={<Link to="/resumes/new" onClick={() => navigate()} />}
             >
-              <span className="grid size-8 shrink-0 place-items-center [&_svg]:size-5">
+              <span className={TAILOR_TILE}>
                 <IconWand aria-hidden="true" />
               </span>
               <span data-nav-label="" className={RAIL_FADE}>
@@ -356,7 +361,7 @@ export function Sidebar({
           <SidebarMenu className="pb-2">{row(referral())}</SidebarMenu>
         </div>
 
-        <SidebarFooter className="gap-0.5 border-t border-(--color-border) p-0 pt-3">
+        <SidebarFooter className="-mx-1 gap-0.5 rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent">
           <PlanChip usage={usage} collapsed={collapsed} />
           <AccountMenu
             name={profileDisplayName(profile, m.account_fallback_name())}
