@@ -74,12 +74,12 @@ const REFERRAL_PATH = '/referral';
 /*
  * One destination's row, shared by the groups and Referral: a 40px target
  * with 8px corners, its icon set in a small tile and its label in the body
- * ink at 14px.
+ * ink at 14px, medium weight.
  *
  * At rest a row is a plain grey icon and a dark label; under the pointer it
  * takes a light wash and the icon darkens. Where you are, the icon's tile fills
  * with the product's blue and the icon turns white, the row keeps a light tint
- * of the same blue and its label goes to medium. One mark, readable at a
+ * of the same blue and its label goes to semibold. One mark, readable at a
  * glance and on the folded rail, where the tile is all that shows. Colour is
  * the only motion.
  *
@@ -87,14 +87,14 @@ const REFERRAL_PATH = '/referral';
  * rail folds and sit on the brand mark's centre line.
  */
 const ROW =
-  'h-10 gap-3 rounded-(--radius-md) px-2 text-sm font-normal tracking-[-0.01em] text-(--color-text) transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface-2) active:bg-(--color-surface-3) data-active:bg-(--color-brand-weak) data-active:font-medium data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-brand-weak) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-2! group-data-[collapsible=icon]:py-0! [&>[data-nav-label]]:flex-1 [&>[data-nav-label]]:text-clip';
+  'h-10 gap-3 rounded-(--radius-md) px-1.5 text-sm font-medium tracking-[-0.01em] text-(--color-text) transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface-2) active:bg-(--color-surface-3) data-active:bg-(--color-brand-weak) data-active:font-semibold data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-brand-weak) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0! [&>[data-nav-label]]:flex-1 [&>[data-nav-label]]:text-clip';
 
 /*
  * The icon's tile: invisible at rest, so the rows are plain icons and labels;
  * the current page's fills with the product's blue and its icon turns white.
  */
 const TILE =
-  'grid size-7 shrink-0 place-items-center rounded-(--radius-sm) text-(--color-text-subtle) transition-[background-color,color,box-shadow] duration-(--dur-fast) ease-(--ease-out) group-hover/menu-button:text-(--color-text) group-data-active/menu-button:bg-(--color-brand) group-data-active/menu-button:text-(--color-on-brand) group-data-active/menu-button:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--color-brand)_55%,transparent)] [&_svg]:size-[18px] [&_svg]:stroke-[1.75] group-data-active/menu-button:[&_svg]:size-4 group-data-active/menu-button:[&_svg]:stroke-2';
+  'grid size-8 shrink-0 place-items-center rounded-(--radius-md) text-(--color-text-subtle) transition-[background-color,color,box-shadow] duration-(--dur-fast) ease-(--ease-out) group-hover/menu-button:text-(--color-text) group-data-active/menu-button:bg-(--color-brand) group-data-active/menu-button:text-(--color-on-brand) group-data-active/menu-button:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--color-brand)_55%,transparent)] [&_svg]:size-5 [&_svg]:stroke-[1.75] group-data-active/menu-button:[&_svg]:size-[18px] group-data-active/menu-button:[&_svg]:stroke-2';
 
 /*
  * A row's count (#127), drawn for the eye; the link's name already says it.
@@ -269,8 +269,9 @@ export function Sidebar({
         aria-label={m.nav_primary()}
         className="flex h-full flex-col gap-1.5 overflow-hidden bg-(--color-surface) px-3.5 pt-[22px] pb-[18px] md:rounded-(--radius-2xl)"
       >
-        {/* The toggle sits with the brand, as the header's trailing control;
-            collapsed, it stacks under the mark so the icon rail keeps it. */}
+        {/* The toggle sits with the brand, as the header's trailing control,
+            with no fill until the pointer reaches it; collapsed, it stacks
+            under the mark so the icon rail keeps it. */}
         <SidebarHeader className="flex-row items-center gap-1 p-0 pb-6 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-start group-data-[collapsible=icon]:gap-3">
           <div className="flex min-w-0 items-center gap-[11px] px-[3px]">
             <span className="flex size-[38px] shrink-0 items-center justify-center">
@@ -285,7 +286,7 @@ export function Sidebar({
               Resume Graph
             </span>
           </div>
-          <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:text-(--color-text) md:inline-flex group-data-[collapsible=icon]:ml-[6px]" />
+          <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) aria-expanded:bg-transparent aria-expanded:hover:bg-(--color-surface-2) md:inline-flex group-data-[collapsible=icon]:ml-[6px]" />
         </SidebarHeader>
 
         <SidebarContent className="gap-5 pt-1">
