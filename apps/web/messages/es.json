@@ -2405,5 +2405,6 @@
   "gs_close_failed": "No se pudo cerrar Primeros pasos. Inténtalo de nuevo.",
   "gs_all_set": "¡Todo listo!",
   "gs_all_set_body": "Completaste todos los pasos. ¡Mucha suerte en tu búsqueda!",
-  "nav_tailor_action": "Adaptar un currículum"
+  "nav_tailor_action": "Adaptar un currículum",
+  "lib_empty_first_alt": "Empezar en blanco o desde tu currículum"
 }

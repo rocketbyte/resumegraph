@@ -418,10 +418,23 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
               m.lib_empty_first_step_3(),
             ]}
             action={
-              <Link to="/resumes/new" className={buttonVariants()}>
-                {m.lib_empty_first_cta()}
-                <IconArrowRight size={18} />
-              </Link>
+              /*
+               * Tailoring leads, and the other two ways in sit beside it: a
+               * blank page or a resume they already have, through the same
+               * dialog the New resume tile opens (`?start=1`).
+               */
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Link to="/resumes/new" className={buttonVariants()}>
+                  {m.lib_empty_first_cta()}
+                  <IconArrowRight size={18} />
+                </Link>
+                <Link
+                  to="?start=1"
+                  className={buttonVariants({ variant: 'outline' })}
+                >
+                  {m.lib_empty_first_alt()}
+                </Link>
+              </div>
             }
             footnote={
               <>
