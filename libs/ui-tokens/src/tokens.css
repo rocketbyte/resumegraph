@@ -346,16 +346,6 @@
     var(--color-surface)
   );
 
-  /*
-   * The current destination in the navigation rail: the brand's light tint,
-   * with its icon and leading bar in the brand itself.
-   */
-  --nav-active: linear-gradient(
-    var(--color-brand-weak),
-    var(--color-brand-weak)
-  );
-  --nav-icon-active: var(--color-brand);
-
   /* "This went up" / "this was grounded" — the score's movement, the finished
      pill, the tick beside a change. 6.44:1 light, 9.79:1 dark. */
   --color-success-weak: oklch(0.94 0.045 155);

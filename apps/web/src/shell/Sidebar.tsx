@@ -72,18 +72,29 @@ const GLOBAL_RESUME_PATH = '/global-resume';
 const REFERRAL_PATH = '/referral';
 
 /*
- * One destination's row, shared by the groups and Referral: a 34px target,
- * 6px corners (the panel's 16px less the rail's inset, so the two curves
- * nest), and three steps of text: rows in the body ink at regular weight, the
- * current one in the accent ink at medium, group headings in the subtle grey.
- * The icon takes its row's colour, so the two read as one. Where you are is
- * marked by its own fill (`--nav-active`, the brand's light tint), a
- * brand-blue icon and a short brand-blue bar at the leading edge.
- * Hover is a plain wash and colour is the only motion. On the icon rail the
- * padding does not change, so the icons stay put as the rail folds.
+ * One destination's row, shared by the groups and Referral: a 40px target
+ * with 8px corners, its icon set in a small tile and its label in the body
+ * ink at 14px.
+ *
+ * At rest a row is a plain grey icon and a dark label; under the pointer it
+ * takes a light wash and the icon darkens. Where you are, the icon's tile fills
+ * with the product's blue and the icon turns white, the row keeps a light tint
+ * of the same blue and its label goes to medium. One mark, readable at a
+ * glance and on the folded rail, where the tile is all that shows. Colour is
+ * the only motion.
+ *
+ * On the icon rail the padding does not change, so the tiles stay put as the
+ * rail folds and sit on the brand mark's centre line.
  */
 const ROW =
-  'relative h-[34px] gap-2.5 rounded-(--radius-sm) px-3 text-[0.8125rem] font-normal tracking-[-0.01em] text-(--color-text) transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface-2) active:bg-(--color-surface-3) data-active:bg-(image:--nav-active) data-active:font-medium data-active:text-(--color-accent-ink) data-active:hover:bg-(image:--nav-active) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-(--color-brand) before:opacity-0 before:transition-opacity before:duration-(--dur-fast) data-active:before:opacity-100 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-[34px]! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-0! [&_svg]:size-[18px] [&_svg]:stroke-[1.75] [&_svg]:text-current data-active:[&_svg]:stroke-2 data-active:[&_svg]:text-(--nav-icon-active) [&>[data-nav-label]]:flex-1 [&>[data-nav-label]]:text-clip';
+  'h-10 gap-3 rounded-(--radius-md) px-2 text-sm font-normal tracking-[-0.01em] text-(--color-text) transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface-2) active:bg-(--color-surface-3) data-active:bg-(--color-brand-weak) data-active:font-medium data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-brand-weak) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-2! group-data-[collapsible=icon]:py-0! [&>[data-nav-label]]:flex-1 [&>[data-nav-label]]:text-clip';
+
+/*
+ * The icon's tile: invisible at rest, so the rows are plain icons and labels;
+ * the current page's fills with the product's blue and its icon turns white.
+ */
+const TILE =
+  'grid size-7 shrink-0 place-items-center rounded-(--radius-sm) text-(--color-text-subtle) transition-[background-color,color,box-shadow] duration-(--dur-fast) ease-(--ease-out) group-hover/menu-button:text-(--color-text) group-data-active/menu-button:bg-(--color-brand) group-data-active/menu-button:text-(--color-on-brand) group-data-active/menu-button:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--color-brand)_55%,transparent)] [&_svg]:size-[18px] [&_svg]:stroke-[1.75] group-data-active/menu-button:[&_svg]:size-4 group-data-active/menu-button:[&_svg]:stroke-2';
 
 /*
  * A row's count (#127), drawn for the eye; the link's name already says it.
@@ -93,7 +104,7 @@ const ROW =
 const COUNT =
   'ms-auto min-w-5 rounded-(--radius-full) bg-(--color-brand) px-1.5 text-center text-[0.6875rem]/5 font-semibold text-(--color-on-brand) tabular-nums';
 const COUNT_DOT =
-  'pointer-events-none absolute top-1.5 left-[26px] size-2 rounded-full bg-(--color-brand) ring-2 ring-(--color-surface) opacity-0 transition-opacity duration-150 group-data-[collapsible=icon]:opacity-100';
+  'pointer-events-none absolute -top-1 -right-1 size-2.5 rounded-full bg-(--color-brand) ring-2 ring-(--color-surface) opacity-0 transition-opacity duration-150 group-data-[collapsible=icon]:opacity-100';
 
 export const displayName = (email: string | undefined): string =>
   profileDisplayName({ email });
@@ -105,18 +116,21 @@ interface NavGroup {
 }
 
 /*
- * Three labelled groups (#159), Documents first, where the app opens: what
- * you make (resumes and cover letters), the search you send it out for
- * (applications and the calendar), then what all of it is drawn from (the
- * profile, and the tests of its skills). Every row is a link and every group
- * is always open: six destinations need no disclosure, and a heading that
- * only toggles would read as a page that does not open.
+ * Two labelled groups, ordered by use. Workspace is the daily loop, top to
+ * bottom in the order the work happens: write the resume, add its letter,
+ * send it and track it, then the interviews and follow-ups it brings. Your
+ * career holds the foundations visited less often: the profile every resume
+ * is drawn from, then the tests of its skills. Referral stands apart at the
+ * foot (#159). Two to four rows a group: a heading over two rows was more
+ * structure than six destinations need. Every row is a link and every group
+ * is always open: a heading that only toggles would read as a page that does
+ * not open.
  */
 function groups(attention = 0): NavGroup[] {
   return [
     {
-      id: 'documents',
-      label: m.nav_documents(),
+      id: 'workspace',
+      label: m.nav_group_workspace(),
       items: [
         {
           to: '/resumes',
@@ -131,12 +145,6 @@ function groups(attention = 0): NavGroup[] {
           icon: IconMail,
           owns: (p) => p.startsWith('/cover-letters'),
         },
-      ],
-    },
-    {
-      id: 'job-search',
-      label: m.nav_group_job_search(),
-      items: [
         {
           to: '/applications',
           label: m.nav_applications(),
@@ -230,17 +238,17 @@ export function Sidebar({
           />
         }
       >
-        <item.icon aria-hidden="true" />
+        <span className={TILE} aria-hidden="true">
+          <item.icon />
+          {item.count ? <span className={COUNT_DOT} /> : null}
+        </span>
         <span data-nav-label="" className={RAIL_FADE}>
           {item.label}
         </span>
         {item.count ? (
-          <>
-            <span className={cn(COUNT, RAIL_FADE)} aria-hidden="true">
-              {item.count > 99 ? '99+' : item.count}
-            </span>
-            <span className={COUNT_DOT} aria-hidden="true" />
-          </>
+          <span className={cn(COUNT, RAIL_FADE)} aria-hidden="true">
+            {item.count > 99 ? '99+' : item.count}
+          </span>
         ) : null}
       </SidebarMenuButton>
     </SidebarMenuItem>
@@ -248,14 +256,14 @@ export function Sidebar({
 
   return (
     // The rail as the product has always drawn it: a surface card inset from
-    // the page by the app frame, the brand at the top, the one action as a
-    // pill, the destinations in three labelled groups, then Referral, and the
-    // plan and the person under a hairline at the foot.
+    // the page by the app frame and lifted off it by a soft shadow, the brand
+    // at the top, the destinations in three labelled groups, then Referral,
+    // and the plan and the person under a hairline at the foot.
     <SidebarRoot
       variant="floating"
       collapsible="icon"
       id="shell-sidebar"
-      className="p-(--app-frame)"
+      className="p-(--app-frame) [&>[data-slot=sidebar-inner]]:shadow-[var(--shadow-sm),var(--shadow-md)]"
     >
       <nav
         aria-label={m.nav_primary()}
