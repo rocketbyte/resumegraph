@@ -360,6 +360,21 @@ describe('arriving from the landing page with a template', () => {
     );
   }
 
+  it('lets an empty library start blank, not only tailor', async () => {
+    arrive('', true);
+    fireEvent.click(
+      await screen.findByRole('link', {
+        name: 'Start blank or from your resume',
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /blank/i }));
+    await waitFor(() =>
+      expect(screen.getByTestId('where-full').textContent).toBe(
+        '/resumes/blank-1/editor',
+      ),
+    );
+  });
+
   it('opens the editor of the new resume in that template', async () => {
     arrive('?start=1&template=executive');
     fireEvent.click(await screen.findByRole('button', { name: /blank/i }));
