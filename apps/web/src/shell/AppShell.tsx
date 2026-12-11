@@ -29,6 +29,7 @@ import {
   createApplicationClient,
   createBillingClient,
   createCouponClient,
+  createGetStartedClient,
   createReferralClient,
   createShareClient,
   type AccountClient,
@@ -36,6 +37,7 @@ import {
   type BillingClient,
   type CouponClient,
   type CoverLetterClient,
+  type GetStartedClient,
   type ReferralClient,
   type ShareClient,
   type ResumeClient,
@@ -154,6 +156,8 @@ export interface AppShellProps {
   referralClient?: ReferralClient;
   /** Injectable for tests; redeeming a coupon (#164). */
   couponClient?: CouponClient;
+  /** Injectable for tests; the Get started checklist (#170). */
+  getStartedClient?: GetStartedClient;
   /** Called when an owner-scoped request returns 401 (session expired). */
   onUnauthorized?: () => void;
   /** Injectable sign-out for the account menu / preferences (defaults to real). */
@@ -273,6 +277,7 @@ function ShellLayout({
   assessmentsClient,
   referralClient,
   couponClient,
+  getStartedClient: injectedGetStarted,
   onUnauthorized,
   signOut,
   reauthenticate = realReauthenticate,
@@ -289,6 +294,10 @@ function ShellLayout({
 }: AppShellProps & { client: AccountClient }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const getStartedClient = useMemo(
+    () => injectedGetStarted ?? createGetStartedClient(),
+    [injectedGetStarted],
+  );
   const [profile, setProfile] = useState<UserProfile | null>(null);
   /*
    * On a device with no remembered language, the one on screen is the
@@ -583,6 +592,7 @@ function ShellLayout({
           onNavigate={() => undefined}
           email={profile?.email}
           signOut={signOut}
+          getStartedClient={getStartedClient}
         />
         <SidebarInset className="h-svh min-w-0 overflow-hidden">
           <ScreenActionSlotProvider value={actionSlot}>
@@ -602,8 +612,8 @@ function ShellLayout({
                   SHELL_MAIN,
                   PAGE_ARRIVAL,
                   'md:ps-[calc(var(--space-5)+1.25rem)]',
-                  /* Room under the last row for the floating action. */
-                  showsTailorButton(location.pathname) && 'pb-28',
+                  /* Room under the last row for the phone's floating action. */
+                  showsTailorButton(location.pathname) && 'max-md:pb-28',
                 )}
               >
                 {emailVerification?.pending() && (
@@ -728,11 +738,11 @@ function ShellLayout({
           </ScreenActionSlotProvider>
         </SidebarInset>
         {showsTailorButton(location.pathname) && <TailorButton />}
-        {/* Toasts rise above the floating action rather than over it. */}
+        {/* On a phone, toasts rise above the floating action rather than over
+            it; a wide screen has the action in the rail. */}
         <Toaster
           position="bottom-right"
           {...(showsTailorButton(location.pathname) && {
-            offset: { bottom: '5.5rem' },
             mobileOffset: { bottom: '5.5rem' },
           })}
         />

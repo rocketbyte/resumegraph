@@ -34,6 +34,7 @@ export * from './lib/cover-letter.js';
 
 // User account profile.
 export * from './lib/user.js';
+export * from './lib/get-started.js';
 
 // The tailored resume's match, derived from a finished run (no LLM call).
 export * from './lib/match-score.js';

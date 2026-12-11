@@ -74,7 +74,8 @@ step done. Once closed it SHALL NOT reopen, and closing again SHALL keep the fir
 #### Scenario: Finishing closes it
 
 - **WHEN** a read finds all four steps done
-- **THEN** the profile records `get_started_closed_at` and the response is `closed: true`
+- **THEN** the profile records `get_started_closed_at` and the response is `closed: true` with
+  `completed: true`, and every later read is `closed: true` without `completed`
 
 #### Scenario: The owner closes it early
 
@@ -146,3 +147,25 @@ an icon alone.
 - **WHEN** an account has a career profile and a resume
 - **THEN** the card shows 2 of 4 done, those two steps marked done and not links, and the
   application step marked next
+
+### Requirement: Finishing is marked once
+
+When the view arrives with `completed: true`, the card SHALL show that every step is done, as a
+status a screen reader announces, and SHALL hide itself after a few seconds. Motion on the card
+SHALL run only when the device allows motion.
+
+#### Scenario: The last step done
+
+- **WHEN** the shell receives `{ closed: true, completed: true }`
+- **THEN** the card says "You're all set" with no step links, then hides
+
+### Requirement: The checklist is counted without identifying anyone
+
+The web SHALL count `get-started-completed` when it receives `completed: true` and
+`get-started-closed` when the owner closes the card with steps open, through the existing
+cookieless analytics, with no properties.
+
+#### Scenario: Closing early is counted
+
+- **WHEN** the owner closes the card with two steps open
+- **THEN** one `get-started-closed` event is sent, naming no step and no account

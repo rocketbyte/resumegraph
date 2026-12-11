@@ -2098,7 +2098,7 @@ search** (Applications · Calendar), above Workspace.
 | 167 | `resume-photo`                    | modifies `template-editing`, `resume-sharing`                                                                    | 🔨     |
 | 168 | `library-real-thumbnails`         | modifies `resume-library`                                                                                        | 🔨     |
 | 169 | `resume-watermark`                | modifies `pdf-export`, `billing-plans`, `template-editing`, `resume-sharing`                                     | ✅     |
-| 170 | `get-started-checklist`           | `get-started` (modifies `user-profile`)                                                                          | ✍️     |
+| 170 | `get-started-checklist`           | `get-started` (modifies `user-profile`)                                                                          | 🔨     |
 
 - `get-started-checklist`: a **Get started card** in the expanded sidebar's empty space, above
   Referral: build your career profile, create your first resume, track your first application,

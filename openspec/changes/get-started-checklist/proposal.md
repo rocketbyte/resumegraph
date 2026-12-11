@@ -35,6 +35,17 @@ the records themselves.
   first time.
 - **The profile carries `get_started_closed_at`**, so the shell, which already reads the profile,
   skips the request once the card is closed.
+- **Finishing is marked once.** The read that finds the last step done answers
+  `{ closed: true, completed: true }`; the card says "You're all set" for a few seconds, then
+  gives the space back. A step that turns done while the card is open gets a short tick
+  animation, and none for anyone who has reduced motion.
+- **Two anonymous counts**, through the app's existing cookieless analytics (`analytics.ts`):
+  `get-started-completed` and `get-started-closed` (closed with steps still open). Never which
+  steps, never an account id, so whether the checklist helps can be measured.
+- **Alongside, in the shell:** "Tailor to a job" heads the expanded rail as its one solid button
+  (the `app-shell` spec already puts it in the sidebar); the floating button from #138 stays for
+  phones only, where the rail is a drawer. The plan and account rows share the nav rows' icon
+  column, height and hover.
 
 ## Non-goals
 
@@ -66,7 +77,8 @@ the records themselves.
   routes. The Firestore `ProfileStore` adapter (owned by `auth-accounts`) persists the new
   field through the upsert it already has; no other adapter changes. No new adapter.
 - `apps/web`: the card in `shell/Sidebar.tsx`, a small client for the two routes, messages in
-  English and Spanish.
+  English and Spanish, two analytics event names, the rail's Tailor button and footer
+  alignment.
 - **Cost:** no model call, no metering change. Up to five Firestore reads per load of the shell
   while the card is open; none once it is closed. Not rate limited: the reads are cheap and
   bounded (one document or a one-item page each).

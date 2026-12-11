@@ -55,6 +55,20 @@ profile. A second call keeps the first time. The × on the card calls it, hides 
 `get_started_closed_at` is server-owned: `PATCH /me`'s strict schema does not accept it, so the
 only way to set it is the route above or completing the steps.
 
+The read that completes the checklist answers `{ closed: true, completed: true }`; it is the only
+response that carries `completed`, because every later read finds `get_started_closed_at` first.
+The card shows "You're all set" with a check for six seconds (a `role="status"` line, so a screen
+reader hears it), then hides. Reloading in that window simply shows nothing, which is the closed
+state anyway.
+
+## Counting
+
+Two event names join `AnalyticsEvent` in `apps/web/src/analytics.ts`, the cookieless counter
+already used for sign-up and the tracker: `get-started-completed`, sent when the card receives
+`completed`, and `get-started-closed`, sent when the × closes it with steps open. They carry no
+properties: no step, no account, no count. The ratio of the two says whether the checklist is
+followed or dismissed.
+
 ## The card
 
 In `shell/Sidebar.tsx`, in the rail's flexible space above Referral, hidden on the icon rail
@@ -64,10 +78,12 @@ In `shell/Sidebar.tsx`, in the rail's flexible space above Referral, hidden on t
   count, labelled with the same sentence).
 - Four rows. An open step is a link with an empty circle; a done step is plain text with a
   filled check in the product's blue, struck through in the muted ink. The first open step is
-  marked "Next" so the eye lands on it.
+  marked by a blue circle and a semibold blue label so the eye lands on it ("Next:" for a
+  screen reader); labels truncate rather than widen the rail.
 - A × button, "Close Get started", top right.
-- Styling follows the rail: a white card with the panel's hairline, 14px medium labels, the one
-  blue. No illustration, no animation beyond the bar's width.
+- Styling follows the rail: a soft fill with no border or shadow, 13px labels, the one blue. The
+  bar's width eases; a step that turns done while the card is open scales its tick in; the
+  finishing check scales in. All motion is `motion-safe` only.
 
 Accessibility: the card is a `section` named by its heading; the steps are a list; done is said
 in words ("Done:" before the label, visually hidden), not by the tick alone.

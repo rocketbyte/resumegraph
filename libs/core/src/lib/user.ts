@@ -25,6 +25,11 @@ export const UserProfileSchema = z.object({
   locale: LocaleSchema.optional(),
   /** Applications a week the owner aims for (#128); absent means no goal. */
   weekly_application_goal: z.number().int().min(1).max(100).optional(),
+  /**
+   * When the Get started checklist closed (#170): finished or closed by the
+   * owner. Server-owned; absent means it is still open.
+   */
+  get_started_closed_at: z.iso.datetime().optional(),
   created_at: z.string(),
 });
 export type UserProfile = z.infer<typeof UserProfileSchema>;

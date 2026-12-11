@@ -2392,5 +2392,17 @@
   "wm_opacity": "Opacity",
   "dl_pdf_watermarked": "PDF with watermark",
   "dl_pdf_watermarked_hint": "US Letter, with a Resume Graph watermark",
-  "dl_clean_from": "Download without the watermark from {plan}."
+  "dl_clean_from": "Download without the watermark from {plan}.",
+  "gs_title": "Get started",
+  "gs_progress": "{done} of {total} done",
+  "gs_step_profile": "Build your career profile",
+  "gs_step_resume": "Create your first resume",
+  "gs_step_application": "Track your first application",
+  "gs_step_assessment": "Test a skill",
+  "gs_next": "Next",
+  "gs_done": "Done:",
+  "gs_close": "Close Get started",
+  "gs_close_failed": "Couldn’t close Get started. Try again.",
+  "gs_all_set": "You’re all set",
+  "gs_all_set_body": "Every step is done. Good luck with the search!"
 }

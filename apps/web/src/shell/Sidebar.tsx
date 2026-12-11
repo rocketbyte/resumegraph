@@ -8,6 +8,7 @@ import {
   IconLayoutKanban,
   IconMail,
   IconUser,
+  IconWand,
   type Icon as TablerIcon,
 } from '@tabler/icons-react';
 import {
@@ -28,6 +29,8 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { AccountMenu } from './AccountMenu.js';
+import { GetStartedCard } from './GetStartedCard.js';
+import type { GetStartedClient } from '../api.js';
 import { PlanChip } from './PlanChip.js';
 import { ShellToggle } from './ShellControls.js';
 import { useSidebarCollapse } from './SidebarCollapse.js';
@@ -46,6 +49,8 @@ export interface SidebarProps {
   onNavigate: () => void;
   email?: string;
   signOut?: () => Promise<void>;
+  /** The Get started checklist (#170); without it the card is not drawn. */
+  getStartedClient?: GetStartedClient;
 }
 
 interface NavItem {
@@ -88,6 +93,13 @@ const REFERRAL_PATH = '/referral';
  */
 const ROW =
   'h-10 gap-3 rounded-(--radius-md) px-1.5 text-sm font-medium tracking-[-0.01em] text-(--color-text) transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface-2) active:bg-(--color-surface-3) data-active:bg-(--color-brand-weak) data-active:font-semibold data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-brand-weak) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0! [&>[data-nav-label]]:flex-1 [&>[data-nav-label]]:text-clip';
+
+/*
+ * Tailor to a job: the rail's one solid button, the same height and icon
+ * column as the rows so it folds to the same square on the icon rail.
+ */
+const TAILOR =
+  'h-10 gap-3 rounded-(--radius-md) bg-(--color-brand) px-1.5 text-sm font-semibold tracking-[-0.01em] text-(--color-on-brand) shadow-[0_2px_8px_-3px_color-mix(in_oklab,var(--color-brand)_60%,transparent)] transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-brand-hover) hover:text-(--color-on-brand) active:bg-(--color-brand-hover) active:text-(--color-on-brand) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) focus-visible:ring-offset-2 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0!';
 
 /*
  * The icon's tile: invisible at rest, so the rows are plain icons and labels;
@@ -203,6 +215,7 @@ export function Sidebar({
   onNavigate,
   email,
   signOut,
+  getStartedClient,
 }: SidebarProps) {
   const { pathname } = useLocation();
   const { collapsed } = useSidebarCollapse();
@@ -257,7 +270,8 @@ export function Sidebar({
   return (
     // The rail as the product has always drawn it: a surface card inset from
     // the page by the app frame and lifted off it by a soft shadow, the brand
-    // at the top, the destinations in three labelled groups, then Referral,
+    // and Tailor to a job at the top, the destinations in two labelled groups,
+    // the Get started checklist while it is open, then Referral,
     // and the plan and the person under a hairline at the foot.
     <SidebarRoot
       variant="floating"
@@ -272,7 +286,7 @@ export function Sidebar({
         {/* The toggle sits with the brand, as the header's trailing control,
             with no fill until the pointer reaches it; collapsed, it stacks
             under the mark so the icon rail keeps it. */}
-        <SidebarHeader className="flex-row items-center gap-1 p-0 pb-6 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-start group-data-[collapsible=icon]:gap-3">
+        <SidebarHeader className="flex-row items-center gap-1 p-0 pb-5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-start group-data-[collapsible=icon]:gap-3">
           <div className="flex min-w-0 items-center gap-[11px] px-[3px]">
             <span className="flex size-[38px] shrink-0 items-center justify-center">
               <BrandMark />
@@ -288,6 +302,26 @@ export function Sidebar({
           </div>
           <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) aria-expanded:bg-transparent aria-expanded:hover:bg-(--color-surface-2) md:inline-flex group-data-[collapsible=icon]:ml-[6px]" />
         </SidebarHeader>
+
+        {/* The one action the product exists for, heading the rail on a wide
+            screen. A phone keeps the floating button, since its rail is a
+            drawer. */}
+        <SidebarMenu className="pb-5">
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              tooltip={m.nav_tailor()}
+              className={TAILOR}
+              render={<Link to="/resumes/new" onClick={() => navigate()} />}
+            >
+              <span className="grid size-8 shrink-0 place-items-center [&_svg]:size-5">
+                <IconWand aria-hidden="true" />
+              </span>
+              <span data-nav-label="" className={RAIL_FADE}>
+                {m.nav_tailor()}
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
 
         <SidebarContent className="gap-5 pt-1">
           {groups(attention).map((group) => {
@@ -308,11 +342,21 @@ export function Sidebar({
           })}
         </SidebarContent>
 
-        {/* Referral (#159): apart from the work, just above the plan and the
-            person it belongs with. */}
-        <SidebarMenu className="mt-auto pb-2">{row(referral())}</SidebarMenu>
+        {/* The Get started checklist (#170) in the space the groups leave,
+            then Referral (#159): apart from the work, just above the plan and
+            the person it belongs with. */}
+        <div className="mt-auto flex flex-col">
+          {getStartedClient && (
+            <GetStartedCard
+              client={getStartedClient}
+              profile={profile}
+              onNavigate={navigate}
+            />
+          )}
+          <SidebarMenu className="pb-2">{row(referral())}</SidebarMenu>
+        </div>
 
-        <SidebarFooter className="gap-1 border-t border-(--color-border) p-0 pt-3">
+        <SidebarFooter className="gap-0.5 border-t border-(--color-border) p-0 pt-3">
           <PlanChip usage={usage} collapsed={collapsed} />
           <AccountMenu
             name={profileDisplayName(profile, m.account_fallback_name())}
