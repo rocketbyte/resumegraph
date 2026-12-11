@@ -2098,7 +2098,15 @@ search** (Applications · Calendar), above Workspace.
 | 167 | `resume-photo`                    | modifies `template-editing`, `resume-sharing`                                                                    | 🔨     |
 | 168 | `library-real-thumbnails`         | modifies `resume-library`                                                                                        | 🔨     |
 | 169 | `resume-watermark`                | modifies `pdf-export`, `billing-plans`, `template-editing`, `resume-sharing`                                     | ✅     |
+| 170 | `get-started-checklist`           | `get-started` (modifies `user-profile`)                                                                          | ✍️     |
 
+- `get-started-checklist`: a **Get started card** in the expanded sidebar's empty space, above
+  Referral: build your career profile, create your first resume, track your first application,
+  test a skill, with **"N of 4 done"** and a meter. Each tick is **decided on the server from the
+  record that proves it** (`GET /me/get-started`), never from the monthly allowance or active
+  counts, so it cannot untick on its own. It **closes for good** when all four are done or when
+  the candidate closes it (`get_started_closed_at` on the profile), after which the shell makes no
+  request. **Zero LLM spend; no new PII.**
 - `resume-watermark`: **a resume nobody paid for downloads with "Resume Graph" tiled over every
   page** in the brand azure; it is clean when the plan grants `template_export` or the resume was
   **tailored on a paid allowance or a purchased credit** (the run records `funded_by`). The free
