@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { IconWand } from '@tabler/icons-react';
+import { IconSparkles } from '@tabler/icons-react';
 import { cn } from '@/lib/utils';
 import { m } from '../i18n/index.js';
 
@@ -31,8 +31,8 @@ export function TailorButton({ className }: { className?: string }) {
         className,
       )}
     >
-      <IconWand aria-hidden="true" />
-      <span className="max-sm:sr-only">{m.nav_tailor()}</span>
+      <IconSparkles aria-hidden="true" />
+      <span className="max-sm:sr-only">{m.nav_tailor_action()}</span>
     </Link>
   );
 }

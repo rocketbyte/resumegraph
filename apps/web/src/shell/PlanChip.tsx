@@ -105,7 +105,7 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   });
 
   return (
-    <div className="flex items-center gap-1 rounded-(--radius-lg) bg-(--color-surface) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
+    <div className="flex items-center gap-1 rounded-(--radius-md) bg-(--color-surface) p-1 shadow-[0_1px_2px_oklch(0.3_0.02_256/0.06)] transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:shadow-none">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={

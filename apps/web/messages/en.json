@@ -2404,5 +2404,6 @@
   "gs_close": "Close Get started",
   "gs_close_failed": "Couldn’t close Get started. Try again.",
   "gs_all_set": "You’re all set",
-  "gs_all_set_body": "Every step is done. Good luck with the search!"
+  "gs_all_set_body": "Every step is done. Good luck with the search!",
+  "nav_tailor_action": "Tailor a resume"
 }

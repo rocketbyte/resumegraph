@@ -7,8 +7,8 @@ import {
   IconGift,
   IconLayoutKanban,
   IconMail,
+  IconSparkles,
   IconUser,
-  IconWand,
   type Icon as TablerIcon,
 } from '@tabler/icons-react';
 import {
@@ -277,7 +277,7 @@ export function Sidebar({
     // and Tailor to a job at the top, the destinations in two labelled groups,
     // the Get started checklist while it is open, then Referral,
     // and the plan (on its own white card) and the person together on one
-    // soft card at the foot.
+    // soft card at the foot, the same width and corners as the checklist.
     <SidebarRoot
       variant="floating"
       collapsible="icon"
@@ -314,15 +314,15 @@ export function Sidebar({
         <SidebarMenu className="pb-5">
           <SidebarMenuItem>
             <SidebarMenuButton
-              tooltip={m.nav_tailor()}
+              tooltip={m.nav_tailor_action()}
               className={TAILOR}
               render={<Link to="/resumes/new" onClick={() => navigate()} />}
             >
               <span className={TAILOR_TILE}>
-                <IconWand aria-hidden="true" />
+                <IconSparkles aria-hidden="true" />
               </span>
               <span data-nav-label="" className={RAIL_FADE}>
-                {m.nav_tailor()}
+                {m.nav_tailor_action()}
               </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -361,7 +361,7 @@ export function Sidebar({
           <SidebarMenu className="pb-2">{row(referral())}</SidebarMenu>
         </div>
 
-        <SidebarFooter className="-mx-1 gap-0.5 rounded-(--radius-xl) border border-(--color-border) bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent">
+        <SidebarFooter className="mx-0.5 gap-0.5 rounded-(--radius-lg) bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:-mx-1 group-data-[collapsible=icon]:bg-transparent">
           <PlanChip usage={usage} collapsed={collapsed} />
           <AccountMenu
             name={profileDisplayName(profile, m.account_fallback_name())}

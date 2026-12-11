@@ -39,16 +39,16 @@ export const QUICK_ACTION =
 /* The new-document tile, at the head of the grid. */
 export const NEW_CARD = cn(
   DOC_CARD,
-  'group/new border-dashed border-(--color-accent-line) bg-transparent bg-[linear-gradient(180deg,var(--color-accent-tint)_0%,var(--color-surface)_62%)] hover:border-(--color-accent)',
+  'group/new bg-(--color-surface) hover:border-(--color-accent)',
 );
 export const NEW_BUTTON =
   'flex flex-1 cursor-pointer flex-col gap-(--space-3) bg-transparent p-0 text-left text-inherit focus-visible:rounded-(--radius-md) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--color-focus-ring) disabled:cursor-progress';
 export const NEW_PAGE = cn(
   DOC_PREVIEW,
-  'grid w-full place-items-center self-stretch border-dashed border-(--color-accent-line) bg-(--color-surface) group-hover/new:border-(--color-accent)',
+  'grid w-full place-items-center self-stretch border-dashed border-(--color-accent-line) bg-(--color-surface) transition-colors duration-(--dur-fast) group-hover/new:border-(--color-accent) group-hover/new:bg-(--color-brand-weak)',
 );
 export const NEW_MARK =
-  'inline-flex size-[52px] items-center justify-center rounded-[999px] border border-(--color-accent-line) bg-(--color-accent-tint) text-(--color-accent) transition-[background,scale] duration-(--dur-fast) ease-(--ease-out) group-hover/new:scale-106 group-hover/new:bg-(--color-accent-surface) motion-reduce:transition-none motion-reduce:group-hover/new:scale-100';
+  'inline-flex size-[52px] items-center justify-center rounded-full bg-(--color-brand-weak) text-(--color-brand) transition-[background-color,color,scale] duration-(--dur-fast) ease-(--ease-out) group-hover/new:scale-105 group-hover/new:bg-(--color-brand) group-hover/new:text-(--color-on-brand) motion-reduce:transition-none motion-reduce:group-hover/new:scale-100';
 export const NEW_LABEL = 'font-semibold';
 export const NEW_LEDE =
   'text-[0.8125rem] leading-[1.45] text-(--color-text-subtle)';

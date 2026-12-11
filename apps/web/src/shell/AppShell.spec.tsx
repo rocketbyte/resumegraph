@@ -190,7 +190,7 @@ describe('AppShell', () => {
        transition. */
     expect(
       screen
-        .getByRole('link', { name: 'Tailor to a job' })
+        .getByRole('link', { name: 'Tailor a resume' })
         .getAttribute('href'),
     ).toBe('/resumes/new');
     expect(
