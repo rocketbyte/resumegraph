@@ -70,10 +70,12 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   if (!usage) {
     return (
       <div
-        className="flex h-10 items-center gap-2 rounded-md px-2.5 text-sm text-muted-foreground"
+        className="flex h-10 items-center gap-3 rounded-(--radius-md) px-1.5 text-sm text-muted-foreground"
         aria-hidden="true"
       >
-        <UsageRing pct={0} />
+        <span className="grid size-8 shrink-0 place-items-center">
+          <UsageRing pct={0} />
+        </span>
         <span className={RAIL_FADE}>{m.plan_label()}</span>
       </div>
     );
@@ -85,8 +87,6 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   const low = usage.remaining <= 1;
   /* A spent allowance with bought resumes behind it is not "out". */
   const spendable = out && usage.credits > 0;
-  /* Upgrade is the filled primary only when it is the way forward; otherwise an accent tint. */
-  const urgent = low && !spendable;
   const tone: Tone = spendable
     ? undefined
     : out
@@ -105,18 +105,20 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   });
 
   return (
-    <div className="flex items-center gap-1 rounded-(--radius-lg) bg-(--color-surface) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:bg-transparent">
+    <div className="flex items-center gap-1 rounded-(--radius-md) bg-(--color-surface) p-1 shadow-[0_1px_2px_oklch(0.3_0.02_256/0.06)] transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:shadow-none">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
             <button
               type="button"
               aria-label={m.plan_summary_label({ plan: name, sentence })}
-              className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-1 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-(--radius-md) px-0.5 text-left outline-none transition-colors duration-(--dur-fast) hover:bg-(--color-surface-2) group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:px-1.5 focus-visible:ring-2 focus-visible:ring-(--color-focus-ring)"
             />
           }
         >
-          <UsageRing pct={pct} tone={tone} />
+          <span className="grid size-8 shrink-0 place-items-center">
+            <UsageRing pct={pct} tone={tone} />
+          </span>
           <span className={cn('grid min-w-0 leading-tight', RAIL_FADE)}>
             <strong className="truncate text-sm font-medium">{name}</strong>
             <span
@@ -199,11 +201,14 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
       {/* Straight to the plans, on a page of its own: always one click away. */}
       <Button
         size="sm"
-        variant={urgent ? 'default' : 'ghost'}
+        variant="ghost"
         className={cn(
           'shrink-0',
-          !urgent &&
-            'bg-(--color-accent-weak) text-(--color-accent-ink) hover:bg-(--color-accent-fixed) hover:text-(--color-accent-ink)',
+          /*
+           * A quiet blue tint, never solid: Tailor to a job is the rail's one
+           * solid button. A low allowance already shows in the ring's colour.
+           */
+          'bg-[color-mix(in_oklab,var(--color-brand)_14%,transparent)] text-(--color-accent-ink) shadow-none hover:bg-[color-mix(in_oklab,var(--color-brand)_24%,transparent)] hover:text-(--color-accent-ink)',
           RAIL_FADE,
         )}
         render={<Link to="/upgrade" />}

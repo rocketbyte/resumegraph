@@ -14,6 +14,7 @@ import type {
   ApplicationClient,
   BillingClient,
   CoverLetterClient,
+  GetStartedClient,
   ResumeClient,
 } from '../api';
 
@@ -150,6 +151,7 @@ function renderShell(
     initialDestination?: string;
     billingClient?: BillingClient;
     reauthenticate?: (password?: string) => Promise<void>;
+    getStartedClient?: GetStartedClient;
   } = {},
 ) {
   return render(
@@ -165,19 +167,32 @@ function renderShell(
         initialDestination={opts.initialDestination}
         reauthenticate={opts.reauthenticate ?? vi.fn(async () => undefined)}
         signInMethod={() => 'google'}
+        getStartedClient={opts.getStartedClient ?? closedGetStarted}
       />
     </MemoryRouter>,
   );
 }
+
+/* The checklist, already closed: the default, so other tests see no card. */
+const closedGetStarted: GetStartedClient = {
+  get: async () => ({ closed: true }),
+  close: async () => profile,
+};
 
 describe('AppShell', () => {
   it('renders the primary navigation', async () => {
     renderShell();
     expect(await screen.findByRole('link', { name: 'Resumes' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Career profile' })).toBeTruthy();
-    /* The action floats in the corner of the workspace, not in the list. */
-    /* It shows once the redirect from "/" lands, which React Router commits
-       as a transition. */
+    /* The main action heads the rail; a phone also floats it in the corner
+       (shown by width, so both are in this DOM). The floating one shows once
+       the redirect from "/" lands, which React Router commits as a
+       transition. */
+    expect(
+      screen
+        .getByRole('link', { name: 'Tailor a resume' })
+        .getAttribute('href'),
+    ).toBe('/resumes/new');
     expect(
       await screen.findByRole('link', { name: 'Tailor a resume to a job' }),
     ).toBeTruthy();
@@ -376,5 +391,85 @@ describe('the purchase flow is chromeless', () => {
   it('gives checkout a way out, since the rail is gone', async () => {
     renderShell({ path: '/checkout?plan=pro&term=monthly' });
     expect(await screen.findByRole('button', { name: /back/i })).toBeTruthy();
+  });
+});
+
+/*
+ * Get started (#170): the server decides each step; the card shows the next
+ * one and its link, and closes for good.
+ */
+describe('Get started', () => {
+  const openView = {
+    closed: false as const,
+    steps: [
+      { id: 'profile' as const, done: true },
+      { id: 'resume' as const, done: false },
+      { id: 'application' as const, done: false },
+      { id: 'assessment' as const, done: false },
+    ],
+  };
+
+  it('shows the progress and leads to the next step', async () => {
+    renderShell({
+      path: '/resumes',
+      getStartedClient: {
+        get: async () => openView,
+        close: async () => profile,
+      },
+    });
+    const card = await screen.findByRole('region', { name: 'Get started' });
+    expect(within(card).getByText('1 of 4 done')).toBeTruthy();
+    expect(
+      within(card)
+        .getByRole('link', { name: /Create your first resume/ })
+        .getAttribute('href'),
+    ).toBe('/resumes/new');
+    // A done step is said in words and is not a link.
+    expect(within(card).getByText(/Build your career profile/)).toBeTruthy();
+    expect(
+      within(card).queryByRole('link', { name: /career profile/ }),
+    ).toBeNull();
+  });
+
+  it('closes for good when the owner closes it', async () => {
+    const close = vi.fn(async () => profile);
+    renderShell({
+      path: '/resumes',
+      getStartedClient: { get: async () => openView, close },
+    });
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Close Get started' }),
+    );
+    expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull();
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('says so once when the last step is done', async () => {
+    renderShell({
+      path: '/resumes',
+      getStartedClient: {
+        get: async () => ({ closed: true, completed: true }),
+        close: async () => profile,
+      },
+    });
+    const card = await screen.findByRole('region', { name: 'You’re all set' });
+    expect(within(card).queryByRole('link')).toBeNull();
+  });
+
+  it('asks nothing once the profile records it as closed', async () => {
+    const get = vi.fn(async () => openView);
+    renderShell({
+      path: '/resumes',
+      client: stubAccount({
+        getMe: async () => ({
+          ...profile,
+          get_started_closed_at: '2026-12-01T00:00:00.000Z',
+        }),
+      }),
+      getStartedClient: { get, close: async () => profile },
+    });
+    await screen.findByRole('link', { name: 'Resumes' });
+    expect(get).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'Get started' })).toBeNull();
   });
 });

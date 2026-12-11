@@ -18,7 +18,10 @@ export type AnalyticsEvent =
   // Insights (#128): the view and its period, never a figure.
   | 'insights-30d'
   | 'insights-90d'
-  | 'insights-all';
+  | 'insights-all'
+  // Get started (#170): finished, or closed with steps open. Never which steps.
+  | 'get-started-completed'
+  | 'get-started-closed';
 
 interface Umami {
   track: (event: string) => void;

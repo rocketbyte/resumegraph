@@ -72,12 +72,12 @@ export function AccountMenu({
           <SidebarMenuButton
             size="lg"
             aria-label={m.account_menu()}
-            className="px-[5px] data-popup-open:bg-sidebar-accent group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-[5px]! group-data-[collapsible=icon]:py-2! [&>span:last-child]:text-clip"
+            className="gap-3 rounded-(--radius-md) px-1.5 hover:bg-(--color-surface-3) data-popup-open:bg-(--color-surface-3) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-12! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0! [&>span:last-child]:text-clip"
           />
         }
       >
         <Avatar className="size-8 rounded-lg">
-          <AvatarFallback className="rounded-lg bg-(image:--gradient-ai) font-semibold text-white">
+          <AvatarFallback className="rounded-lg bg-(--color-brand) font-semibold text-(--color-on-brand)">
             {initials(who)}
           </AvatarFallback>
         </Avatar>
@@ -97,7 +97,7 @@ export function AccountMenu({
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex items-center gap-2 py-1.5 font-normal">
             <Avatar className="size-8 rounded-lg">
-              <AvatarFallback className="rounded-lg bg-(image:--gradient-ai) font-semibold text-white">
+              <AvatarFallback className="rounded-lg bg-(--color-brand) font-semibold text-(--color-on-brand)">
                 {initials(who)}
               </AvatarFallback>
             </Avatar>
