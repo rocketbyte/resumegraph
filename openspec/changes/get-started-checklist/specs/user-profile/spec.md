@@ -4,16 +4,11 @@
 
 ### Requirement: User profile schema and store
 
-`libs/core` SHALL define a `UserProfile` schema (`uid`, optional `email`, **optional `first_name`
-and `last_name`**, **optional `locale`**, optional `weekly_application_goal`, **optional
-`get_started_closed_at`**, `created_at`) with the email **and the names** marked as personal data,
-and a `ProfileStore` port to get and upsert a profile keyed by `uid`. The TypeScript types SHALL
-be inferred from the schema. The names SHALL remain optional — no flow may require a user to have
-supplied one — and SHALL be length-capped. The `locale` SHALL be one of the supported locale
-codes; it is a preference, not personal data, and SHALL remain optional.
-`get_started_closed_at` SHALL be an ISO timestamp recording when the account's Get started
-checklist closed (`get-started`); it is server-owned, holds nothing personal, and SHALL remain
-optional, absent meaning the checklist has not closed.
+`libs/core` SHALL define a `UserProfile` schema (`uid`, optional `email`, `first_name`,
+`last_name`, `locale`, `weekly_application_goal` and `get_started_closed_at`, and `created_at`),
+the email and names marked as personal data, and a `ProfileStore` port to get and upsert a
+profile keyed by `uid`. Types SHALL be inferred from the schema. Names SHALL stay optional and
+length-capped; `locale` SHALL be a supported code; `get_started_closed_at` SHALL be server-owned.
 
 #### Scenario: Profile validates
 
@@ -42,8 +37,9 @@ optional, absent meaning the checklist has not closed.
 
 #### Scenario: A profile records when its checklist closed
 
-- **WHEN** a profile carrying a `get_started_closed_at` timestamp is parsed
-- **THEN** parsing succeeds, and a profile without it is valid too
+- **WHEN** a profile carrying a `get_started_closed_at` ISO timestamp is parsed
+- **THEN** parsing succeeds, and a profile without it is valid too (absent means the Get started
+  checklist has not closed; the field holds nothing personal)
 
 #### Scenario: The closing time is not client-writable
 

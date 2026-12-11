@@ -20,17 +20,29 @@
 
 ### Requirement: Each step is decided from the record that proves it
 
-`GET /me/get-started` SHALL decide each step on the server, on every read, from the owner's
-records, and SHALL store nothing for it:
+`GET /me/get-started` SHALL decide each step on the server, on every read, from the owner's own
+records, and SHALL store nothing for it. A step is done when the owner has, respectively, a
+career profile, any resume, any application, or any assessment result.
 
-- `profile` is done when the owner has a career profile;
-- `resume` is done when the owner has any resume, tailored or blank;
-- `application` is done when the owner has any application, archived or not;
-- `assessment` is done when the owner has any assessment result.
+#### Scenario: A blank resume counts
 
-A step SHALL NOT be decided from the monthly allowance, the count of active applications, or
-anything else that can return to zero while the record exists. The response SHALL carry only
-the step ids and booleans, never a record's content or a count.
+- **WHEN** an owner's only resume was started blank
+- **THEN** the `resume` step is done
+
+#### Scenario: A step reflects what exists now
+
+- **WHEN** an owner deletes their only resume
+- **THEN** the next read reports the `resume` step as not done
+
+#### Scenario: A failed read shows no guesses
+
+- **WHEN** any store read fails
+- **THEN** the request fails and is reported, and no step is reported as done or not done
+
+### Requirement: A step never rests on a counter that resets
+
+No step SHALL be decided from the monthly allowance, the count of active applications, or any
+other value that can return to zero while the record behind the step still exists.
 
 #### Scenario: A resume made on a paid plan stays ticked next month
 
@@ -43,27 +55,21 @@ the step ids and booleans, never a record's content or a count.
 - **WHEN** an owner's only application is archived
 - **THEN** the `application` step is done
 
-#### Scenario: A step reflects what exists now
+### Requirement: The view says nothing about the records
 
-- **WHEN** an owner deletes their only resume
-- **THEN** the next read reports the `resume` step as not done
+The response SHALL carry only `closed` and, per step, its `id` and `done`: never a record's
+content, title or count.
 
-#### Scenario: The response says nothing about the records
+#### Scenario: Only ids and booleans
 
-- **WHEN** the view is returned
+- **WHEN** the view is returned for an owner with records
 - **THEN** it holds `closed` and, per step, `id` and `done`, and nothing else
-
-#### Scenario: A failed read shows no guesses
-
-- **WHEN** any store read fails
-- **THEN** the request fails and is reported, and no step is reported as done or not done
 
 ### Requirement: The checklist closes for good
 
 The account SHALL record when its checklist closed, in the profile's `get_started_closed_at`.
 It SHALL close when the owner closes it (`POST /me/get-started/close`) or when a read finds every
-step done. Once closed, `GET /me/get-started` SHALL answer `closed: true` without reading the
-other stores, and the checklist SHALL NOT reopen. Closing again SHALL keep the first time.
+step done. Once closed it SHALL NOT reopen, and closing again SHALL keep the first time.
 
 #### Scenario: Finishing closes it
 
@@ -85,40 +91,58 @@ other stores, and the checklist SHALL NOT reopen. Closing again SHALL keep the f
 - **WHEN** the close route is called on an already closed checklist
 - **THEN** `get_started_closed_at` is unchanged
 
+### Requirement: A closed checklist costs nothing
+
+Once the checklist is closed, `GET /me/get-started` SHALL answer `closed: true` without reading
+any store but the profile, and the shell SHALL NOT request it when the profile it already holds
+records the checklist as closed.
+
+#### Scenario: The route reads only the profile
+
+- **WHEN** the route is called for a closed checklist
+- **THEN** it answers `closed: true` and reads no career profile, resume, application or
+  assessment record
+
+#### Scenario: The shell makes no request
+
+- **WHEN** the shell loads for an account whose profile records the checklist as closed
+- **THEN** no request is made for it and no card is shown
+
 ### Requirement: The checklist is a card in the expanded sidebar
 
 While the checklist is open, the expanded sidebar SHALL show it as a card between the last
-navigation group and Referral: a "Get started" heading, how many of the four steps are done as
-text and as a progress meter, the four steps in order, and a control to close it. An open step
-SHALL link to where it is done, and the first open step SHALL be marked as next. A done step
-SHALL be marked done in words for assistive technology, not by an icon alone, and SHALL NOT be a
-link. The collapsed icon rail SHALL NOT show the card.
-
-The shell SHALL NOT request the checklist when the profile already records it as closed.
+navigation group and Referral, with a "Get started" heading, how many of the four steps are done
+as text and as a progress meter, the steps in order, and a control that closes it. The collapsed
+icon rail SHALL NOT show the card.
 
 #### Scenario: A new account sees where to start
 
 - **WHEN** an account with no records opens the app with the sidebar expanded
-- **THEN** the card shows 0 of 4 done and the career profile step marked next, linking to the
-  career profile
-
-#### Scenario: Progress shows
-
-- **WHEN** an account has a career profile and a resume
-- **THEN** the card shows 2 of 4 done, those two steps marked done and not links, and the
-  application step marked next
+- **THEN** the card shows 0 of 4 done and lists the four steps
 
 #### Scenario: Closing hides it at once
 
 - **WHEN** the owner presses the card's close control
 - **THEN** the card disappears and does not return on the next load
 
-#### Scenario: A closed checklist costs no request
-
-- **WHEN** the shell loads for an account whose profile records the checklist as closed
-- **THEN** no request is made for it and no card is shown
-
 #### Scenario: The icon rail stays clean
 
 - **WHEN** the sidebar is collapsed to its icon rail
 - **THEN** the card is not shown
+
+### Requirement: Each step shows whether it is done and where to do it
+
+An open step SHALL link to where it is done, and the first open step SHALL be marked as next. A
+done step SHALL NOT be a link, and SHALL be marked done in words for assistive technology, not by
+an icon alone.
+
+#### Scenario: The first open step leads
+
+- **WHEN** an account with no records sees the card
+- **THEN** the career profile step is marked next and links to the career profile
+
+#### Scenario: Progress shows
+
+- **WHEN** an account has a career profile and a resume
+- **THEN** the card shows 2 of 4 done, those two steps marked done and not links, and the
+  application step marked next
