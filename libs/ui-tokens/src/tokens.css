@@ -332,6 +332,19 @@
      the accent: set in the accent it competed with the mark beside it, and two
      blues at different lightnesses read as a mistake rather than a pair. */
   --color-brand-ink: oklch(0.33 0.06 256);
+  /*
+   * The brand's marks in the navigation rail (the current row's tint, bar and
+   * icon, its counts, Upgrade): the product's one blue, the same as every
+   * primary button, so the rail and the page never show two blues.
+   */
+  --color-brand: var(--color-accent);
+  --color-brand-hover: var(--color-accent-hover);
+  --color-on-brand: var(--color-on-accent);
+  --color-brand-weak: color-mix(
+    in oklab,
+    var(--color-brand) 9%,
+    var(--color-surface)
+  );
 
   /* "This went up" / "this was grounded" — the score's movement, the finished
      pill, the tick beside a change. 6.44:1 light, 9.79:1 dark. */
@@ -539,6 +552,11 @@
   --color-accent-ink: oklch(0.86 0.08 256);
   --color-accent-ink-soft: oklch(0.75 0.04 256);
   --color-brand-ink: oklch(0.9 0.05 256);
+  --color-brand-weak: color-mix(
+    in oklab,
+    var(--color-brand) 16%,
+    var(--color-surface)
+  );
 
   /* Lifted for a dark ground: 7:1+ on `--color-surface`. */
   --color-spark: oklch(0.75 0.14 292);

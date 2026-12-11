@@ -71,9 +71,40 @@ const isTailoring = (p: string): boolean =>
 const GLOBAL_RESUME_PATH = '/global-resume';
 const REFERRAL_PATH = '/referral';
 
-/* One destination's row, shared by the groups and Referral. */
+/*
+ * One destination's row, shared by the groups and Referral: a 40px target
+ * with 8px corners, its icon set in a small tile and its label in the body
+ * ink at 14px, medium weight.
+ *
+ * At rest a row is a plain grey icon and a dark label; under the pointer it
+ * takes a light wash and the icon darkens. Where you are, the icon's tile fills
+ * with the product's blue and the icon turns white, the row keeps a light tint
+ * of the same blue and its label goes to semibold. One mark, readable at a
+ * glance and on the folded rail, where the tile is all that shows. Colour is
+ * the only motion.
+ *
+ * On the icon rail the padding does not change, so the tiles stay put as the
+ * rail folds and sit on the brand mark's centre line.
+ */
 const ROW =
-  'h-auto gap-3 rounded-(--radius-lg) px-3 py-[7px] text-sm font-medium text-(--color-text-muted) hover:bg-(--color-hover-tint) hover:text-(--color-text) active:bg-(--color-selected) data-active:bg-(--color-selected) data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-selected) data-active:[&_svg]:text-(--color-accent) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-3! group-data-[collapsible=icon]:py-2! [&_svg]:size-5 data-active:[&_svg]:stroke-[2.25] [&_svg]:transition-transform [&_svg]:duration-(--dur-base) [&_svg]:ease-(--ease-spring) motion-safe:hover:[&_svg]:-translate-y-px motion-safe:hover:[&_svg]:-rotate-6 [&>[data-nav-label]]:text-clip';
+  'h-10 gap-3 rounded-(--radius-md) px-1.5 text-sm font-medium tracking-[-0.01em] text-(--color-text) transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-surface-2) active:bg-(--color-surface-3) data-active:bg-(--color-brand-weak) data-active:font-semibold data-active:text-(--color-accent-ink) data-active:hover:bg-(--color-brand-weak) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0! [&>[data-nav-label]]:flex-1 [&>[data-nav-label]]:text-clip';
+
+/*
+ * The icon's tile: invisible at rest, so the rows are plain icons and labels;
+ * the current page's fills with the product's blue and its icon turns white.
+ */
+const TILE =
+  'grid size-8 shrink-0 place-items-center rounded-(--radius-md) text-(--color-text-subtle) transition-[background-color,color,box-shadow] duration-(--dur-fast) ease-(--ease-out) group-hover/menu-button:text-(--color-text) group-data-active/menu-button:bg-(--color-brand) group-data-active/menu-button:text-(--color-on-brand) group-data-active/menu-button:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--color-brand)_55%,transparent)] [&_svg]:size-5 [&_svg]:stroke-[1.75] group-data-active/menu-button:[&_svg]:size-[18px] group-data-active/menu-button:[&_svg]:stroke-2';
+
+/*
+ * A row's count (#127), drawn for the eye; the link's name already says it.
+ * A pill at the row's end when the rail is open, a dot on the icon when it
+ * is folded. Both in the brand's colour.
+ */
+const COUNT =
+  'ms-auto min-w-5 rounded-(--radius-full) bg-(--color-brand) px-1.5 text-center text-[0.6875rem]/5 font-semibold text-(--color-on-brand) tabular-nums';
+const COUNT_DOT =
+  'pointer-events-none absolute -top-1 -right-1 size-2.5 rounded-full bg-(--color-brand) ring-2 ring-(--color-surface) opacity-0 transition-opacity duration-150 group-data-[collapsible=icon]:opacity-100';
 
 export const displayName = (email: string | undefined): string =>
   profileDisplayName({ email });
@@ -85,18 +116,21 @@ interface NavGroup {
 }
 
 /*
- * Three labelled groups (#159), Documents first, where the app opens: what
- * you make (resumes and cover letters), the search you send it out for
- * (applications and the calendar), then what all of it is drawn from (the
- * profile, and the tests of its skills). Every row is a link and every group
- * is always open: six destinations need no disclosure, and a heading that
- * only toggles would read as a page that does not open.
+ * Two labelled groups, ordered by use. Workspace is the daily loop, top to
+ * bottom in the order the work happens: write the resume, add its letter,
+ * send it and track it, then the interviews and follow-ups it brings. Your
+ * career holds the foundations visited less often: the profile every resume
+ * is drawn from, then the tests of its skills. Referral stands apart at the
+ * foot (#159). Two to four rows a group: a heading over two rows was more
+ * structure than six destinations need. Every row is a link and every group
+ * is always open: a heading that only toggles would read as a page that does
+ * not open.
  */
 function groups(attention = 0): NavGroup[] {
   return [
     {
-      id: 'documents',
-      label: m.nav_documents(),
+      id: 'workspace',
+      label: m.nav_group_workspace(),
       items: [
         {
           to: '/resumes',
@@ -111,12 +145,6 @@ function groups(attention = 0): NavGroup[] {
           icon: IconMail,
           owns: (p) => p.startsWith('/cover-letters'),
         },
-      ],
-    },
-    {
-      id: 'job-search',
-      label: m.nav_group_job_search(),
-      items: [
         {
           to: '/applications',
           label: m.nav_applications(),
@@ -161,12 +189,12 @@ const referral = (): NavItem => ({
 });
 
 /*
- * A group's heading: sentence case and quiet, so it names the group without
- * competing with the rows. On the icon rail it keeps its height, invisible,
+ * A group's heading: small spaced capitals in the subtle grey, a label for
+ * the rows below rather than one more line to read. On the icon rail it keeps its height, invisible,
  * so the groups stay apart and the icons do not jump as the rail folds.
  */
 const GROUP_LABEL =
-  'mb-1 h-6 px-3 text-xs font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:mt-0';
+  'mb-1 h-5 px-3 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--color-text-subtle) uppercase group-data-[collapsible=icon]:mt-0';
 
 /** Primary navigation: an icon rail when collapsed, a sheet on a phone. */
 export function Sidebar({
@@ -210,32 +238,41 @@ export function Sidebar({
           />
         }
       >
-        <item.icon />
+        <span className={TILE} aria-hidden="true">
+          <item.icon />
+          {item.count ? <span className={COUNT_DOT} /> : null}
+        </span>
         <span data-nav-label="" className={RAIL_FADE}>
           {item.label}
         </span>
+        {item.count ? (
+          <span className={cn(COUNT, RAIL_FADE)} aria-hidden="true">
+            {item.count > 99 ? '99+' : item.count}
+          </span>
+        ) : null}
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
 
   return (
     // The rail as the product has always drawn it: a surface card inset from
-    // the page by the app frame, the brand at the top, the one action as a
-    // pill, the destinations in three labelled groups, then Referral, and the
-    // plan and the person as one card at the foot.
+    // the page by the app frame and lifted off it by a soft shadow, the brand
+    // at the top, the destinations in three labelled groups, then Referral,
+    // and the plan and the person under a hairline at the foot.
     <SidebarRoot
       variant="floating"
       collapsible="icon"
       id="shell-sidebar"
-      className="p-(--app-frame)"
+      className="p-(--app-frame) [&>[data-slot=sidebar-inner]]:shadow-[var(--shadow-sm),var(--shadow-md)]"
     >
       <nav
         aria-label={m.nav_primary()}
-        className="flex h-full flex-col gap-1.5 overflow-hidden px-3.5 pt-[22px] pb-[18px]"
+        className="flex h-full flex-col gap-1.5 overflow-hidden bg-(--color-surface) px-3.5 pt-[22px] pb-[18px] md:rounded-(--radius-2xl)"
       >
-        {/* The toggle sits with the brand, as the header's trailing control;
-            collapsed, it stacks under the mark so the icon rail keeps it. */}
-        <SidebarHeader className="flex-row items-center gap-1 p-0 pb-7 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-start group-data-[collapsible=icon]:gap-3">
+        {/* The toggle sits with the brand, as the header's trailing control,
+            with no fill until the pointer reaches it; collapsed, it stacks
+            under the mark so the icon rail keeps it. */}
+        <SidebarHeader className="flex-row items-center gap-1 p-0 pb-6 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-start group-data-[collapsible=icon]:gap-3">
           <div className="flex min-w-0 items-center gap-[11px] px-[3px]">
             <span className="flex size-[38px] shrink-0 items-center justify-center">
               <BrandMark />
@@ -249,10 +286,10 @@ export function Sidebar({
               Resume Graph
             </span>
           </div>
-          <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:text-(--color-text) md:inline-flex group-data-[collapsible=icon]:ml-[6px]" />
+          <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) aria-expanded:bg-transparent aria-expanded:hover:bg-(--color-surface-2) md:inline-flex group-data-[collapsible=icon]:ml-[6px]" />
         </SidebarHeader>
 
-        <SidebarContent className="gap-4 pt-1">
+        <SidebarContent className="gap-5 pt-1">
           {groups(attention).map((group) => {
             const headingId = `${idBase}-${group.id}`;
             return (
@@ -263,7 +300,7 @@ export function Sidebar({
                 >
                   {group.label}
                 </SidebarGroupLabel>
-                <SidebarMenu aria-labelledby={headingId} className="gap-0.5">
+                <SidebarMenu aria-labelledby={headingId} className="gap-1">
                   {group.items.map(row)}
                 </SidebarMenu>
               </SidebarGroup>
@@ -273,9 +310,9 @@ export function Sidebar({
 
         {/* Referral (#159): apart from the work, just above the plan and the
             person it belongs with. */}
-        <SidebarMenu className="mt-auto pb-1.5">{row(referral())}</SidebarMenu>
+        <SidebarMenu className="mt-auto pb-2">{row(referral())}</SidebarMenu>
 
-        <SidebarFooter className="-mx-1 gap-0.5 rounded-(--radius-xl) border bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:bg-transparent">
+        <SidebarFooter className="gap-1 border-t border-(--color-border) p-0 pt-3">
           <PlanChip usage={usage} collapsed={collapsed} />
           <AccountMenu
             name={profileDisplayName(profile, m.account_fallback_name())}

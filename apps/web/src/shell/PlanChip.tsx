@@ -105,7 +105,7 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   });
 
   return (
-    <div className="flex items-center gap-1 rounded-(--radius-lg) bg-(--color-surface) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:bg-transparent">
+    <div className="flex items-center gap-1">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
@@ -202,8 +202,14 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
         variant={urgent ? 'default' : 'ghost'}
         className={cn(
           'shrink-0',
-          !urgent &&
-            'bg-(--color-accent-weak) text-(--color-accent-ink) hover:bg-(--color-accent-fixed) hover:text-(--color-accent-ink)',
+          /*
+           * The rail's one call to action, in the brand's colour: a quiet
+           * azure tint while there is allowance left, the solid azure once it
+           * runs low, so urgency still shows as weight.
+           */
+          urgent
+            ? 'bg-(--color-brand) text-(--color-on-brand) shadow-none hover:bg-(--color-brand-hover) hover:text-(--color-on-brand)'
+            : 'bg-[color-mix(in_oklab,var(--color-brand)_22%,transparent)] text-(--color-accent-ink) shadow-none hover:bg-[color-mix(in_oklab,var(--color-brand)_32%,transparent)] hover:text-(--color-accent-ink)',
           RAIL_FADE,
         )}
         render={<Link to="/upgrade" />}

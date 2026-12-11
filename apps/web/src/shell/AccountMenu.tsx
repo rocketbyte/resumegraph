@@ -77,7 +77,7 @@ export function AccountMenu({
         }
       >
         <Avatar className="size-8 rounded-lg">
-          <AvatarFallback className="rounded-lg bg-(image:--gradient-ai) font-semibold text-white">
+          <AvatarFallback className="rounded-lg bg-(--color-brand) font-semibold text-(--color-on-brand)">
             {initials(who)}
           </AvatarFallback>
         </Avatar>
@@ -97,7 +97,7 @@ export function AccountMenu({
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex items-center gap-2 py-1.5 font-normal">
             <Avatar className="size-8 rounded-lg">
-              <AvatarFallback className="rounded-lg bg-(image:--gradient-ai) font-semibold text-white">
+              <AvatarFallback className="rounded-lg bg-(--color-brand) font-semibold text-(--color-on-brand)">
                 {initials(who)}
               </AvatarFallback>
             </Avatar>
