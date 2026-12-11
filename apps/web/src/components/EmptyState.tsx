@@ -51,7 +51,7 @@ export function EmptyState({
         {Icon && (
           <EmptyMedia
             variant="icon"
-            className="bg-(--color-selected) text-(--color-accent-ink)"
+            className="bg-(image:--gradient-ai) text-white shadow-[0_8px_20px_-10px_oklch(0.45_0.18_275/0.6)]"
           >
             <Icon aria-hidden stroke={1.75} />
           </EmptyMedia>
