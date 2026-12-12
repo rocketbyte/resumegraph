@@ -757,7 +757,6 @@ export function renderPricingLede(
 
 /** Three beats, as plain type under a hairline — no card, no chip, no icon. */
 export function renderProblem(copy: SiteCopy = EN): string {
-  const steps = copy.heroDemo.steps;
   const pair = copy.heroDemo.rewrite.pairs[0];
   return copy.problem
     .map((item) => {
@@ -771,7 +770,13 @@ export function renderProblem(copy: SiteCopy = EN): string {
               pair.after.replace(/<\/?mark>/g, ''),
             )}</span></p>`
           : '';
-      const fix = item.fix.map((i) => esc(steps[i] ?? '')).join(' + ');
+      const l = copy.problemLabels;
+      const words = item.words
+        ? `<div class="beat__eg beat__words"><div><small>${esc(l.yours)}</small><b class="beat__tag">${esc(item.words[0])}</b></div><div aria-hidden="true" class="beat__arrow">→</div><div><small>${esc(l.posting)}</small><b class="beat__tag beat__tag--match">${esc(item.words[1])}</b></div></div>`
+        : '';
+      const parse = item.parse
+        ? `<div class="beat__eg beat__parse"><small>${esc(l.jumbled)}</small><code>${esc(item.parse.jumbled)}</code><small>${esc(l.clean)}</small><span>${esc(item.parse.clean)}</span></div>`
+        : '';
       /* The article that goes deeper: the home page's links into the blog. */
       const guide = item.read
         ? `<a class="beat__more" href="${esc(articlePath(item.read, copy.lang))}">${esc(
@@ -781,8 +786,7 @@ export function renderProblem(copy: SiteCopy = EN): string {
       return `<article class="beat">
           <h3>${esc(item.title)}</h3>
           <p>${esc(item.body)}</p>
-          ${example}
-          <p class="beat__fix">${esc(copy.problemFix)}: <span>${fix}</span></p>
+          ${words}${example}${parse}
           ${guide}
         </article>`;
     })

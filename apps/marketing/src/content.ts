@@ -140,7 +140,7 @@ export const STORY = {
       alt: 'A tailored accounting resume beside its match score and key improvements',
       points: [
         'A match report for each posting',
-        'Nothing invented, ever',
+        'Only from what’s true',
         'ATS-safe templates',
       ],
     },
@@ -272,20 +272,22 @@ export const PROBLEM = [
   {
     title: 'Each job uses its own words',
     body: 'You wrote “month-end reporting.” The job post says “month-end close.” It’s the same experience, but a quick search may not find you.',
-    fix: [1],
+    words: ['month-end reporting', 'month-end close'] as const,
     read: 'keywords' as const,
   },
   {
     title: 'Your best work stays hidden',
     body: 'The results you got and the work you led often never reach the page. One general resume can’t bring them out for every job.',
-    fix: [2, 3],
     example: true,
     read: 'impact' as const,
   },
   {
     title: 'Some layouts are hard for software to read',
     body: 'Tables, icons and text boxes can get jumbled when hiring software reads your file. Your details may not come through.',
-    fix: [4],
+    parse: {
+      jumbled: 'Senior Accountant 2021 Harbor Pine Present CPAs Boston',
+      clean: 'Senior Accountant · Harbor & Pine CPAs · 2021–Present',
+    },
     read: 'ats-format' as const,
   },
 ];

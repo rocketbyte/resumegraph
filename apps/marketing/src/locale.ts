@@ -157,19 +157,26 @@ export interface SiteCopy {
   features: (languages: number) => string[];
   faqEntries: (freeLimit: number) => FaqEntry[];
   /*
-   * `fix` names the hero demo's steps (indexes into `heroDemo.steps`) that
-   * answer each problem, so the band points back at what the visitor just
-   * watched in the same words. `example` shows the demo's first rewrite.
+   * `example` shows the demo's first rewrite.
    */
+  /* Captions for the problem cards' small proofs. */
+  problemLabels: {
+    yours: string;
+    posting: string;
+    jumbled: string;
+    clean: string;
+  };
   problem: readonly {
     title: string;
     body: string;
-    fix: readonly number[];
     example?: boolean;
+    /* The same experience in the resume's words and the posting's. */
+    words?: readonly [string, string];
+    /* One job line as hiring software may read a table, and as one column. */
+    parse?: { jumbled: string; clean: string };
     /* The blog article that explains this problem in depth. */
     read?: ArticleKey;
   }[];
-  problemFix: string;
   /* The comparison table: three columns, one fact per cell. */
   comparison: {
     caption: string;
@@ -531,8 +538,13 @@ const EN_COPY: SiteCopy = {
   description: DESCRIPTION,
   features: FEATURES,
   faqEntries,
+  problemLabels: {
+    yours: 'You wrote',
+    posting: 'The posting says',
+    jumbled: 'A table, as software may read it',
+    clean: 'One column',
+  },
   problem: PROBLEM,
-  problemFix: 'In the demo',
   comparison: COMPARISON,
   careerProfile: CAREER_PROFILE,
   menu: MENU,

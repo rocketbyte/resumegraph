@@ -136,28 +136,35 @@ export const ES: SiteCopy = {
     'Seguimiento de postulaciones gratis, con calendario de entrevistas y recordatorios',
     'Exportación a PDF',
   ],
+  problemLabels: {
+    yours: 'Escribiste',
+    posting: 'La oferta dice',
+    jumbled: 'Una tabla, como puede leerla el software',
+    clean: 'Una columna',
+  },
   problem: [
     {
       title: 'Cada oferta usa sus propias palabras',
       body: 'Escribiste “reportes de fin de mes”. La oferta dice “cierre mensual”. Es la misma experiencia, pero una búsqueda rápida puede no encontrarte.',
-      fix: [1],
+      words: ['reportes de fin de mes', 'cierre mensual'],
       read: 'keywords',
     },
     {
       title: 'Tu mejor trabajo queda escondido',
       body: 'Los resultados que lograste y lo que estuvo a tu cargo muchas veces no llegan a la página. Un currículum general no puede mostrarlos para cada puesto.',
-      fix: [2, 3],
       example: true,
       read: 'impact',
     },
     {
       title: 'Algunos diseños son difíciles de leer para el software',
       body: 'Las tablas, los iconos y los cuadros de texto pueden desordenarse cuando un sistema de selección lee tu archivo. Tus datos pueden no llegar completos.',
-      fix: [4],
+      parse: {
+        jumbled: 'Contador sénior 2021 Harbor Pine Actual CPAs Boston',
+        clean: 'Contador sénior · Harbor & Pine CPAs · 2021–Actual',
+      },
       read: 'ats-format',
     },
   ],
-  problemFix: 'En la demo',
   comparison: {
     caption: 'Cómo se compara',
     cols: ['Resume Graph', 'Un chatbot', 'A mano'],
@@ -399,7 +406,7 @@ export const ES: SiteCopy = {
         alt: 'Un currículum de contabilidad adaptado, junto a su coincidencia y sus mejoras',
         points: [
           'Un informe por cada oferta',
-          'Nunca inventa nada',
+          'Solo con lo que es cierto',
           'Plantillas legibles por ATS',
         ],
       },

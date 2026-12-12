@@ -2316,13 +2316,6 @@ svg:not(:where(.tp *)) {
   font-weight: var(--weight-semibold);
 }
 
-/* The demo step that answers each problem, in the rail's own words. */
-.beat__fix {
-  margin-top: var(--space-1);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  color: var(--m-muted);
-}
 .beat__more {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -2406,13 +2399,6 @@ a.proof__panel:hover {
 .proof__req[data-coverage='none'] .proof__tag {
   background: var(--m-gap-soft);
   color: var(--m-gap);
-}
-.beat__fix span {
-  padding: 0.1rem 0.5rem;
-  border-radius: var(--radius-full);
-  background: var(--m-brand-tint);
-  color: var(--m-brand-ink);
-  font-weight: var(--weight-semibold);
 }
 /* The demo's before and after, as the proof of the second problem. */
 .beat__eg {
@@ -5964,172 +5950,259 @@ a.proof__panel:hover {
   }
 }
 
-/* The chapters: every card its own colour, and the next one covers it. */
-.story__card {
-  --card: var(--m-indigo);
-  --m-ink: #fff;
-  --m-muted: var(--m-on-bold-muted);
-  background:
-    radial-gradient(
-      circle at 100% 0,
-      rgb(255 255 255 / 0.09) 0 20rem,
-      transparent 20.1rem
-    ),
-    var(--card);
-  color: var(--m-ink);
+/*
+ * The plain layer: the whole page speaks the hero's language. White ground,
+ * an occasional cool-grey band for rhythm, black headings, grey prose, hairline
+ * edges and pill buttons. Colour is kept for what acts (the blue button and
+ * links) and for each feature's own hue, in small icon tiles. No gradients,
+ * no decorative circles, no coloured card tops.
+ */
+.btn {
+  border-radius: 999px;
 }
-.story__card--2 {
-  --card: var(--m-forest);
-}
-.story__card--3 {
-  --card: var(--m-teal);
-}
-.story__card--4 {
-  --card: var(--m-brand);
-}
-.story__card--5 {
-  --card: var(--m-violet);
-}
-.story__card--6 {
-  --card: var(--m-coral);
-}
-.story__card .section__eyebrow {
-  color: var(--m-ink);
-}
-.story__points li::before {
-  color: var(--m-ink);
-}
-.story__card .window {
-  border: 0;
-  box-shadow: 0 34px 70px -28px rgb(8 10 50 / 0.7);
-}
-.story__card .window__note {
-  color: var(--m-muted);
-}
-
-/* Heavier headings, and a colour bar on each card. */
 .section h2:not(:where(.tp *)),
 .closing h2 {
-  font-weight: 800;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+/* No passing light anywhere: the button is the only colour it needs. */
+.btn--ai::after,
+.plan--featured .btn::after {
+  content: none;
+}
+
+/* The chapters: plain sections, text and screen alternating sides. */
+.story__card {
+  background: var(--m-page);
+  color: var(--m-ink);
+}
+.story__card .section__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: oklch(0.45 0.13 var(--h, 256));
+}
+.story__card .section__eyebrow::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: oklch(0.6 0.14 var(--h, 256));
+  box-shadow: 0 0 0 0.3rem oklch(0.95 0.035 var(--h, 256));
+}
+.story__card--2 {
+  --h: 65;
+}
+.story__card--3 {
+  --h: 222;
+}
+.story__card--5 {
+  --h: 18;
+}
+.story__card--6 {
+  --h: 295;
+}
+.story__card--1 {
+  --h: 160;
+}
+.story__points li::before {
+  color: oklch(0.5 0.14 var(--h, 256));
+}
+.story__card .window {
+  border: 1px solid var(--m-line);
+  box-shadow:
+    0 2px 6px rgb(15 23 42 / 0.04),
+    0 30px 70px -36px rgb(15 23 42 / 0.4);
+}
+@media (min-width: 62rem) {
+  .story__card {
+    min-height: 0;
+    padding-block: clamp(3.5rem, 8vh, 5.5rem);
+    padding-inline: max(2rem, calc((100vw - 76rem) / 2));
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .story__card:nth-child(even) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  }
+  .story__card:nth-child(even) .story__copy {
+    order: 2;
+  }
+}
+/* Still: no rise or fade as the screens scroll in. */
+.story__shot {
+  animation: none;
+}
+.story {
+  padding-top: 0;
+}
+@media (min-width: 62rem) and (min-height: 42rem) {
+  .story__card {
+    position: static;
+    min-height: 0;
+    padding-top: clamp(3.5rem, 8vh, 5.5rem);
+    animation: none;
+  }
+}
+
+/* The three problems: compact plain cards, the guide link at the foot. */
+.beats {
+  margin-bottom: 0;
 }
 .beat {
-  border-top: 5px solid var(--m-indigo);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: clamp(1.25rem, 2.5vw, 1.75rem);
+  border: 1px solid var(--m-line);
+  box-shadow: none;
 }
-.beat:nth-child(2) {
-  border-top-color: var(--m-forest);
+.beat > p {
+  margin: 0;
 }
-.beat:nth-child(3) {
-  border-top-color: var(--m-violet);
+.beat .beat__eg {
+  gap: 0.25rem;
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+/* The guide links stay for readers who want depth, but quietly. */
+.beat__more {
+  margin-top: auto;
+  padding-top: var(--space-1);
+  color: var(--m-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.beat__more:hover {
+  color: var(--m-brand);
+}
+.beat .beat__eg small {
+  color: var(--m-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* Two labelled rows: the resume's words, then the posting's. */
+.beat__words {
+  display: grid;
+  gap: 0.6rem;
+}
+.beat__words .beat__arrow {
+  display: none;
+}
+.beat__words > div:not(.beat__arrow) {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.beat__tag {
+  justify-self: start;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--m-line);
+  color: var(--m-ink);
+  font-weight: 600;
+}
+.beat__tag--match {
+  background: var(--m-match-soft);
+  box-shadow: none;
+  color: var(--m-match);
+}
+.beat__arrow {
+  padding-bottom: 0.2rem;
+  color: var(--m-muted);
+}
+.beat__parse code {
+  color: var(--m-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}
+.beat__parse span {
+  color: var(--m-ink);
+  font-weight: 600;
+}
+.beat__parse small + code,
+.beat__parse small + span {
+  margin-top: -0.1rem;
+}
+.beats__bridge {
+  max-width: 44rem;
+  margin: var(--space-6) auto 0;
+  color: var(--m-ink);
+  font-size: 1.1rem;
+  line-height: 1.6;
+  text-align: center;
+}
+.beats__bridge a {
+  margin-inline-start: 0.35rem;
+  color: var(--m-brand);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.beats__bridge a:hover {
+  text-decoration: underline;
 }
 .beat h3 {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 /* A band that runs the width of the window, from inside the page's column. */
 .section--bold,
 .section--wash,
-.clg-hero,
 .clg-cta {
   box-shadow: 0 0 0 100vmax var(--band);
   clip-path: inset(0 -100vmax);
   background: var(--band);
 }
 .section--bold {
-  --band: var(--m-indigo-deep);
+  --band: var(--m-band-mist);
 }
-.section--bold > .section__head {
-  --m-ink: #fff;
-  --m-muted: var(--m-on-bold-muted);
-  --m-brand: var(--m-periwinkle);
-}
-.section--bold > .section__head h2 {
-  color: #fff;
-}
-/* The comparison keeps its dark-on-light table, as a card on the band. */
+/* The comparison: a plain hairline table on a white card. */
 .section--bold .cmp {
   border-radius: 1.25rem;
   background: var(--m-page);
-  box-shadow: 0 0 0 1rem var(--m-page);
+  box-shadow:
+    0 0 0 1rem var(--m-page),
+    0 0 0 calc(1rem + 1px) var(--m-line);
 }
 .section--bold .cmp caption {
   padding-bottom: 2rem;
-  color: #fff;
-  font-weight: 800;
+  color: var(--m-ink);
+  font-weight: 750;
 }
 .section--wash {
-  --band: #eceeff;
+  --band: var(--m-page);
 }
 
-/* The plan to choose stands out in full colour. */
+/* The plan to choose: a blue edge and its flag, not a coloured slab. */
+.plan {
+  box-shadow: 0 1px 2px rgb(16 20 24 / 0.04);
+}
 .plan--featured {
-  --m-ink: #fff;
-  --m-muted: var(--m-on-bold-muted);
-  --m-brand: #fff;
-  --m-brand-hover: #e6e8ff;
-  --m-on-brand: var(--m-indigo);
-  --m-match: #a6f0c6;
-  --m-panel: rgb(255 255 255 / 0.14);
-  --m-line: rgb(255 255 255 / 0.25);
-  border-color: transparent;
-  /* The hero panel's blue deepening to indigo, its teal and violet glows, and
-     the same faint grid, so the plan to choose looks like the product. */
-  background:
-    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px) 0 0 / 2rem
-      2rem,
-    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px) 0 0 /
-      2rem 2rem,
-    radial-gradient(
-      ellipse 70% 35% at 0% 100%,
-      oklch(0.6 0.1 200 / 0.35),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 70% 40% at 100% 0%,
-      oklch(0.55 0.14 295 / 0.4),
-      transparent 70%
-    ),
-    linear-gradient(
-      160deg,
-      oklch(0.46 0.13 256) 0%,
-      oklch(0.37 0.11 264) 55%,
-      oklch(0.31 0.09 278) 100%
-    );
-  color: var(--m-ink);
+  border: 2px solid var(--m-brand);
   box-shadow:
-    0 2px 4px rgb(16 20 24 / 0.08),
-    0 30px 60px -28px oklch(0.37 0.11 264 / 0.75);
+    0 2px 6px rgb(16 20 24 / 0.05),
+    0 24px 50px -30px oklch(0.48 0.13 256 / 0.45);
 }
-.plan--featured:hover {
-  box-shadow:
-    0 2px 4px rgb(16 20 24 / 0.08),
-    0 38px 70px -28px oklch(0.37 0.11 264 / 0.85);
-}
-.plan--featured .plan__flag {
-  box-shadow: 0 6px 16px -6px oklch(0.31 0.09 278 / 0.6);
+.plan--oneoff {
+  background: var(--m-page);
+  border: 1px solid var(--m-line);
 }
 
-.closing,
+/* The close: white, the hero's button and the hero's quiet small print. */
+.closing {
+  border-image: none;
+  border-top: 1px solid var(--m-line);
+  background: var(--m-page);
+}
 .site-foot {
   --m-muted: var(--m-on-bold-muted);
   --m-line: rgb(255 255 255 / 0.2);
   --m-ink: #fff;
-}
-.closing {
-  --m-brand: #fff;
-  --m-brand-hover: #e6e8ff;
-  --m-on-brand: var(--m-indigo);
-  position: relative;
-  border-image: linear-gradient(
-      100deg,
-      var(--m-indigo) calc(50% - 50vw),
-      var(--m-violet) calc(50% + 50vw)
-    )
-    fill 0 / 0 / 0 100vmax;
-}
-.closing h2 {
-  color: #fff;
-}
-.site-foot {
   margin-top: 0;
   background: var(--m-indigo-deep);
   color: var(--m-muted);
@@ -6139,48 +6212,25 @@ a.proof__panel:hover {
   --m-muted: var(--m-indigo-deep);
 }
 
-/* The product pages open in the same colour, and close into the footer with no
-   white strip between the two dark bands. */
+/* The product pages open plain too, and close on a soft grey band. */
 .clg {
   padding-top: 0;
 }
-.clg:has(> .clg-cta:last-child) {
-  padding-bottom: 0;
-}
 .clg-hero {
-  --band: var(--m-indigo);
   width: 100%;
   max-width: none;
   padding-block: clamp(3rem, 7vw, 5rem);
-  --m-ink: #fff;
-  --m-muted: var(--m-on-bold-muted);
-  --m-brand: var(--m-periwinkle);
-  --m-brand-ink: var(--m-periwinkle);
-  color: var(--m-ink);
 }
 .clg-hero > * {
   max-width: 46rem;
 }
 .clg-hero h1 {
-  color: #fff;
-  font-weight: 800;
-}
-.clg-hero .clg-hero__lede {
-  color: var(--m-muted);
-}
-.clg-hero .clg-toc a {
-  background: var(--m-page);
-  color: var(--m-indigo);
+  font-weight: 750;
+  letter-spacing: -0.02em;
 }
 .clg-cta {
-  --band: var(--m-indigo);
+  --band: var(--m-band-mist);
   border-radius: 0;
-  --m-ink: #fff;
-  --m-muted: var(--m-on-bold-muted);
-  --m-brand: #fff;
-  --m-brand-hover: #e6e8ff;
-  --m-on-brand: var(--m-indigo);
-  color: var(--m-ink);
 }
 
 /* The menus: a full-width sheet under the masthead, over a dimmed page. */
