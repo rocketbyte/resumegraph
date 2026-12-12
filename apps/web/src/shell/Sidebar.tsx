@@ -101,7 +101,7 @@ const ROW =
  * height and icon column as the rows, so it folds to the same square.
  */
 const TAILOR =
-  'h-10 gap-3 rounded-(--radius-lg) bg-(--color-brand) px-1.5 text-sm font-semibold tracking-[-0.01em] text-(--color-on-brand) shadow-[0_1px_2px_color-mix(in_oklab,var(--color-brand)_40%,transparent)] transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-brand-hover) hover:text-(--color-on-brand) active:bg-(--color-brand-hover) active:text-(--color-on-brand) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) focus-visible:ring-offset-2 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0!';
+  'h-10 gap-3 rounded-(--radius-lg) bg-(--color-brand) px-1.5 text-sm font-semibold tracking-[-0.01em] text-(--color-on-brand) transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-brand-hover) hover:text-(--color-on-brand) active:bg-(--color-brand-hover) active:text-(--color-on-brand) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) focus-visible:ring-offset-2 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0!';
 const TAILOR_TILE =
   'grid size-8 shrink-0 place-items-center [&_svg]:size-5 [&_svg]:stroke-2';
 
@@ -205,12 +205,12 @@ const referral = (): NavItem => ({
 });
 
 /*
- * A group's heading: small spaced capitals in the subtle grey, a label for
+ * A group's heading: small, in sentence case and the subtle grey, a label for
  * the rows below rather than one more line to read. On the icon rail it keeps its height, invisible,
  * so the groups stay apart and the icons do not jump as the rail folds.
  */
 const GROUP_LABEL =
-  'mb-1 h-5 px-3 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--color-text-subtle) uppercase group-data-[collapsible=icon]:mt-0';
+  'mb-1 h-5 px-3 text-xs font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:mt-0';
 
 /** Primary navigation: an icon rail when collapsed, a sheet on a phone. */
 export function Sidebar({

@@ -16,8 +16,8 @@ export const showsTailorButton = (pathname: string): boolean =>
 /**
  * The one action the product exists for, at the end of the phone's top bar
  * (#138), where the rail is a drawer. A wide screen has it at the head of the
- * rail instead (#170), so there is one way in, not two. The brand's solid
- * blue, as the rail's button is.
+ * rail instead (#170), so there is one way in, not two. Outlined, so a
+ * screen's own primary action stays the one solid button in view.
  */
 export function TailorButton({ className }: { className?: string }) {
   return (
@@ -26,7 +26,7 @@ export function TailorButton({ className }: { className?: string }) {
       aria-label={m.nav_tailor_label()}
       title={m.nav_tailor_label()}
       className={cn(
-        'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-(--radius-full) bg-(--color-brand) px-3.5 text-sm font-semibold text-(--color-on-brand) no-underline transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-brand-hover) hover:text-(--color-on-brand) active:bg-(--color-brand-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus-ring) print:hidden [&_svg]:size-4',
+        'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-(--radius-full) border border-(--color-border) bg-(--color-surface) px-3.5 text-sm font-semibold text-(--color-accent-ink) no-underline transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-brand-weak) hover:text-(--color-accent-ink) active:bg-(--color-brand-weak) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus-ring) print:hidden [&_svg]:size-4',
         'md:hidden [body:has([data-tailors])_&]:hidden',
         className,
       )}
