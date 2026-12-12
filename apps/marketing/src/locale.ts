@@ -488,9 +488,13 @@ export interface SiteCopy {
      * next person cannot put a number back here by hand.
      */
     heroTrust: string;
-    /** Under the hero's call to action; `heroProofFigure` is set in bold. */
-    heroProof: string;
-    heroProofFigure: string;
+    /*
+     * Under the hero's call to action: the free allowance, from the catalog.
+     * Not a user count (see the copy discipline in `content.ts`). The phrase
+     * `heroProofFigure` returns is set in bold.
+     */
+    heroProof: (resumes: number) => string;
+    heroProofFigure: (resumes: number) => string;
   };
   affiliate: {
     /* Written as functions of the terms, so repricing a rate or changing a
@@ -607,9 +611,12 @@ const EN_COPY: SiteCopy = {
     months: (n) => `${n} months`,
     langSwitchLabel: 'Ver en español',
     heroTrust:
-      'No credit card · About 10 minutes · Built from your own experience · Your data never trains AI',
-    heroProof: 'Join 17K+ job seekers',
-    heroProofFigure: '17K+',
+      'About 10 minutes · Built from your own experience · Your data never trains AI · Delete it any time',
+    heroProof: (n) =>
+      n === 1
+        ? 'Your first resume is free, no card needed'
+        : `Your first ${n} resumes are free, no card needed`,
+    heroProofFigure: (n) => (n === 1 ? 'first resume' : `first ${n} resumes`),
   },
   affiliate: {
     rateTitle: (purchase) =>

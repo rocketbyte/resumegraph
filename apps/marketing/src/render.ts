@@ -457,17 +457,24 @@ export function renderHeroTrust(copy: SiteCopy = EN): string {
     .join('');
 }
 
-const PEOPLE =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20" /><circle cx="10" cy="8" r="3.5" /><path d="M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15.5 4.6a3.5 3.5 0 0 1 0 6.8" /></svg>';
+const GIFT =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4.5" rx="1" /><path d="M5 12.5V20h14v-7.5M12 8v12M12 8S10.5 4 8.25 4a2 2 0 0 0 0 4M12 8s1.5-4 3.75-4a2 2 0 0 1 0 4" /></svg>';
 
-/** The hero's social proof, under its call to action. */
-export function renderHeroProof(copy: SiteCopy = EN): string {
-  const { heroProof, heroProofFigure } = copy.ui;
-  const line = esc(heroProof).replace(
-    esc(heroProofFigure),
-    `<strong>${esc(heroProofFigure)}</strong>`,
+/**
+ * The line under the hero's call to action: the free allowance, rendered from
+ * the catalog so a change to `PLANS.free.limit` cannot leave it stale.
+ */
+export function renderHeroProof(
+  catalog: Pick<PricingCatalog, 'PLANS'>,
+  copy: SiteCopy = EN,
+): string {
+  const { limit } = catalog.PLANS.free;
+  const figure = esc(copy.ui.heroProofFigure(limit));
+  const line = esc(copy.ui.heroProof(limit)).replace(
+    figure,
+    `<strong>${figure}</strong>`,
   );
-  return `<p class="hero__proof">${PEOPLE}<span>${line}</span></p>`;
+  return `<p class="hero__proof">${GIFT}<span>${line}</span></p>`;
 }
 
 /**

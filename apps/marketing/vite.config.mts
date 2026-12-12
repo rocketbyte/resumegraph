@@ -544,7 +544,7 @@ async function renderPage(html: string, path: string): Promise<string> {
     .replace('<!--PRICING-->', renderPricing(catalog, APP_URL, copy))
     .replace('<!--FAQ-->', renderFaq(catalog, copy))
     .replace('<!--HERO_TRUST-->', renderHeroTrust(copy))
-    .replace('<!--HERO_PROOF-->', renderHeroProof(copy))
+    .replace('<!--HERO_PROOF-->', renderHeroProof(catalog, copy))
     .replace('<!--PROBLEM-->', renderProblem(copy))
     .replace('<!--FIT-->', renderFit(copy))
     .replace('<!--PROOF-->', renderProof(kb, copy))

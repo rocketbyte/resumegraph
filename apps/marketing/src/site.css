@@ -564,6 +564,10 @@ svg:not(:where(.tp *)) {
 .btn--loud:active {
   transform: scale(0.97);
 }
+/* The hero is flat: its button keeps the colour and drops the passing light. */
+.hero--product .btn--ai::after {
+  content: none;
+}
 @media (hover: hover) {
   .btn--lg:hover,
   .btn--sm.btn--loud:hover {
@@ -4997,6 +5001,8 @@ a.proof__panel:hover {
 }
 .hero-band:has(.hero--product) {
   align-items: stretch;
+  /* Flat: one surface, the stage is the only colour on it. */
+  background: var(--m-page);
 }
 .hero--product {
   position: relative;
@@ -5013,21 +5019,14 @@ a.proof__panel:hover {
   gap: var(--space-5);
 }
 .hero--product h1 {
-  font-size: clamp(2.5rem, 4.6vw, 4rem);
+  font-size: clamp(2.5rem, 4vw, 3.85rem);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.025em;
 }
-/* The payoff in the brand's blue, warming towards violet across the line. */
+/* The payoff in the brand's blue, the same as the button under it. */
 .hero--product h1 em {
-  background: linear-gradient(
-    90deg,
-    oklch(0.48 0.13 256),
-    oklch(0.5 0.14 285) 90%
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  color: oklch(0.48 0.13 256);
 }
 /* A quiet label over the headline: what the product does, before the promise. */
 .hero--product .hero__eyebrow {
@@ -5116,9 +5115,9 @@ a.proof__panel:hover {
   transform: translateX(3px);
 }
 .hero--product .actions {
-  /* One action left: centred across the column, as wide as the tabs below. */
+  /* One action, on the column's left edge with everything above it. */
   justify-self: stretch;
-  justify-content: center;
+  justify-content: flex-start;
   max-width: 40rem;
   gap: var(--space-4);
   margin-block: var(--space-5) var(--space-3);
@@ -5132,7 +5131,7 @@ a.proof__panel:hover {
   display: flex;
   flex-basis: 100%;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: var(--space-2);
   margin: calc(-1 * var(--space-2)) 0 0;
   font-size: var(--text-sm);
@@ -5306,12 +5305,8 @@ a.proof__panel:hover {
 #hero-tab-reminders:checked ~ .tabs .tabs__tab--reminders svg,
 #hero-tab-letter:checked ~ .tabs .tabs__tab--letter svg,
 #hero-tab-assessments:checked ~ .tabs .tabs__tab--assessments svg {
-  background: linear-gradient(
-    145deg,
-    oklch(0.62 0.13 var(--h)),
-    oklch(0.5 0.13 var(--h))
-  );
-  box-shadow: 0 6px 14px -6px oklch(0.5 0.13 var(--h) / 0.6);
+  background: oklch(0.52 0.13 var(--h));
+  box-shadow: none;
   color: #fff;
 }
 #hero-tab-resume:focus-visible ~ .tabs .tabs__tab--resume,
@@ -5324,65 +5319,19 @@ a.proof__panel:hover {
   outline-offset: -2px;
 }
 /*
- * The product's stage: a slanted edge rather than a rounded corner, a diagonal
- * indigo-to-violet wash, a soft glow where the light comes from, and a fine
- * line grid that fades out towards the screenshot.
+ * The product's stage: a contained card in one flat colour, rounded rather than
+ * slanted, so it never cuts the floating masthead or runs off a wide screen. A
+ * hairline ring keeps its edge crisp; the product on it is the only detail.
  */
 .hero-panel {
   position: relative;
   order: 2;
   overflow: hidden;
-  padding: 3.5rem 1.25rem 1.75rem;
-  clip-path: polygon(0 2rem, 100% 0, 100% 100%, 0 100%);
-  /* The brand's blue deepening to indigo, with a teal and a violet glow. */
-  background:
-    radial-gradient(
-      ellipse 55% 40% at 0% 100%,
-      oklch(0.6 0.1 200 / 0.38),
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 50% 45% at 100% 85%,
-      oklch(0.55 0.14 295 / 0.45),
-      transparent 70%
-    ),
-    linear-gradient(
-      155deg,
-      oklch(0.46 0.13 256) 0%,
-      oklch(0.37 0.11 264) 55%,
-      oklch(0.31 0.09 278) 100%
-    );
-}
-.hero-panel::before {
-  content: '';
-  position: absolute;
-  top: -8rem;
-  right: -6rem;
-  width: 26rem;
-  height: 26rem;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(185 196 255 / 0.45),
-    transparent
-  );
-  pointer-events: none;
-}
-.hero-panel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px) 0 0 / 2.5rem
-      2.5rem,
-    linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px) 0 0 /
-      2.5rem 2.5rem;
-  mask-image: radial-gradient(
-    ellipse 70% 60% at 85% 10%,
-    #000,
-    transparent 75%
-  );
-  pointer-events: none;
+  margin: 0 clamp(0.75rem, 3vw, 1.5rem) var(--space-6);
+  padding: 2.5rem 1.25rem 1.75rem;
+  border-radius: 1.5rem;
+  background: oklch(0.34 0.1 262);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 .hero-panel__slide {
   position: relative;
@@ -5433,8 +5382,15 @@ a.proof__panel:hover {
   background: var(--m-match);
 }
 .hero-panel .window__note {
-  margin: var(--space-2) 0 0;
+  width: fit-content;
+  margin: var(--space-3) 0 0 auto;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
   color: var(--m-on-bold-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 /*
@@ -5648,7 +5604,6 @@ a.proof__panel:hover {
 }
 .hero-panel__slide--resume .window__note {
   margin-top: var(--space-4);
-  text-align: right;
 }
 @keyframes hero-cv-in {
   from {
@@ -5679,7 +5634,8 @@ a.proof__panel:hover {
   .hero-cv__card--job {
     top: auto;
     bottom: 0;
-    max-width: 13.5rem;
+    /* Clear of the score card in the other corner. */
+    max-width: min(13.5rem, calc(100% - 9.75rem));
   }
   .hero-cv__card--score {
     top: auto;
@@ -5731,46 +5687,51 @@ a.proof__panel:hover {
   }
 }
 @media (min-width: 62rem) {
+  /* One container for both columns, so the copy and the stage share edges
+     on every screen width. */
   .hero--product {
-    grid-template-columns: minmax(0, min(42rem, 50%)) minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    column-gap: clamp(2.5rem, 5vw, 5rem);
-    padding: 1.5rem 0 0 max(2.5rem, calc((100vw - 84rem) / 2));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-self: center;
+    align-content: center;
+    column-gap: clamp(2.5rem, 4.5vw, 4.5rem);
+    max-width: 92rem;
+    margin-inline: auto;
+    padding: 1rem clamp(1.5rem, 3vw, 2.5rem) clamp(1rem, 3svh, 2rem);
   }
-  /* Under the pitch, as on a phone: the words first, then the tabs beside the
-     screenshot they change. */
-  .hero--product .tabs {
-    grid-column: 1;
-    grid-row: 2;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    align-self: start;
-    /* As wide as the two buttons above it, so the column has one right edge. */
-    width: 100%;
-    max-width: 40rem;
-    /* A little air under the pitch, less of it on a short screen. */
-    margin: clamp(0rem, 14svh - 5.5rem, 3.5rem) 0 var(--space-6);
-  }
+  /* The pitch alone in its column, centred against the stage. */
   .hero--product .hero__copy {
     grid-column: 1;
-    grid-row: 1;
-    align-self: start;
+    grid-row: 1 / span 2;
+    align-self: center;
     gap: var(--space-4);
-    padding: clamp(1.25rem, 10svh - 3rem, 3rem) 0 var(--space-6);
+    padding: 0;
   }
   .hero-panel {
     grid-column: 2;
     grid-row: 1 / span 2;
     display: grid;
     align-content: center;
-    /* Up to the top of the screen, behind the floating masthead. */
-    margin-top: -6rem;
-    /* The slant reaches back into the gap beside the tabs at its foot, so the
-       top edge stays put and the content does not move. */
-    --slant: clamp(2rem, 9vw - 3rem, 6rem);
-    margin-left: calc(-1 * var(--slant));
-    min-height: min(100svh, 52rem);
-    padding: 9rem 2.5rem 2.5rem calc(4rem + var(--slant));
-    clip-path: polygon(calc(3rem + var(--slant)) 0, 100% 0, 100% 100%, 0 100%);
+    margin: 0;
+    min-height: min(calc(100svh - 6.5rem), 46rem);
+    /* Room at the foot for the dock of tabs that sits on the stage. */
+    padding: 2.5rem clamp(1.75rem, 3vw, 2.75rem) 7rem;
+    border-radius: 1.75rem;
+  }
+  /* The tabs dock on the stage, on the screens they change. */
+  .hero--product .tabs {
+    z-index: 2;
+    grid-column: 2;
+    grid-row: 2;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-self: end;
+    justify-self: center;
+    width: calc(100% - 3rem);
+    max-width: 40rem;
+    margin: 0 0 1.5rem;
+    border-color: transparent;
+    background: #fff;
+    box-shadow: 0 8px 24px -12px rgb(8 10 50 / 0.5);
   }
   .hero-panel__chip {
     right: -1rem;
