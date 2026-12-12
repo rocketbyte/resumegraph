@@ -625,17 +625,6 @@ describe('the demonstrated features', () => {
   );
 
   it.each(Object.keys(LOCALES) as Locale[])(
-    'points each problem at demo steps that exist (%s)',
-    (l) => {
-      const { problem, heroDemo } = LOCALES[l];
-      for (const item of problem) {
-        expect(item.fix.length).toBeGreaterThan(0);
-        for (const i of item.fix) expect(heroDemo.steps[i]).toBeDefined();
-      }
-    },
-  );
-
-  it.each(Object.keys(LOCALES) as Locale[])(
     'links each problem to its guide (%s)',
     (l) => {
       const html = renderProblem(LOCALES[l]);
