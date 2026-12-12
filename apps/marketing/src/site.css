@@ -3256,6 +3256,37 @@ a.proof__panel:hover {
 .faq__item[open] {
   background: var(--m-panel);
 }
+/* The first eight questions show; the rest open with "More questions", and
+   stay in the page (and its FAQ data) either way. */
+.faq__more-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.faq__more-input:not(:checked) ~ .faq__item:nth-of-type(n + 9) {
+  display: none;
+}
+.faq__more {
+  justify-self: start;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  color: var(--m-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.faq__more:hover {
+  background: var(--m-panel);
+}
+.faq__more-input:focus-visible + .faq__item,
+.faq__more-input:focus-visible ~ .faq__more {
+  outline: 2px solid var(--m-brand);
+  outline-offset: 2px;
+}
+.faq__more-input:checked ~ .faq__more {
+  display: none;
+}
 .faq__item summary {
   display: flex;
   align-items: center;
@@ -5990,20 +6021,15 @@ a.proof__panel:hover {
   background: oklch(0.6 0.14 var(--h, 256));
   box-shadow: 0 0 0 0.3rem oklch(0.95 0.035 var(--h, 256));
 }
-.story__card--2 {
-  --h: 65;
-}
-.story__card--3 {
-  --h: 222;
-}
-.story__card--5 {
-  --h: 18;
-}
-.story__card--6 {
-  --h: 295;
-}
+/* The four chapters in the hero tabs' order and colours. */
 .story__card--1 {
   --h: 160;
+}
+.story__card--3 {
+  --h: 18;
+}
+.story__card--4 {
+  --h: 295;
 }
 .story__points li::before {
   color: oklch(0.5 0.14 var(--h, 256));
@@ -6219,7 +6245,11 @@ a.proof__panel:hover {
 .clg-hero {
   width: 100%;
   max-width: none;
-  padding-block: clamp(3rem, 7vw, 5rem);
+  padding-block: clamp(3rem, 7vw, 5rem) clamp(1rem, 2vw, 1.5rem);
+}
+/* The product screen follows the opening directly, not after a blank band. */
+.clg-hero + .clg-shot {
+  margin-top: 0;
 }
 .clg-hero > * {
   max-width: 46rem;

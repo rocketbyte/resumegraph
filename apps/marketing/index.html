@@ -523,7 +523,9 @@
             >
           </header>
           <div class="faq">
+            <input class="faq__more-input" type="checkbox" id="faq-more" />
             <!--FAQ-->
+            <label class="faq__more" for="faq-more">More questions</label>
           </div>
         </section>
 
@@ -538,10 +540,12 @@
             <a
               class="btn btn--primary btn--lg btn--loud btn--ai"
               href="%APP_URL%/try/tailor?from=closing"
-              >Tailor my resume to a job</a
-            >
+              >Tailor my resume to a job
+              <svg class="btn__arrow" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 10h11M11 5.5 15.5 10 11 14.5" /></svg
+            ></a>
             <p class="closing__meta">
-              No account · no card · nothing to cancel
+              First resumes free, no card needed · Your data never trains AI
             </p>
           </div>
         </section>
