@@ -106,11 +106,11 @@ const TAILOR_TILE =
   'grid size-8 shrink-0 place-items-center [&_svg]:size-5 [&_svg]:stroke-2';
 
 /*
- * The icon's tile: invisible at rest, so the rows are plain icons and labels;
- * the current page's fills with the product's blue and its icon turns white.
+ * The icon's slot. Where you are, the row's light blue tint and the icon and
+ * label in the brand's ink are the one mark — no second, filled tile.
  */
 const TILE =
-  'grid size-8 shrink-0 place-items-center rounded-(--radius-md) text-(--color-text-subtle) transition-[background-color,color,box-shadow] duration-(--dur-fast) ease-(--ease-out) group-hover/menu-button:text-(--color-text) group-data-active/menu-button:bg-(--color-brand) group-data-active/menu-button:text-(--color-on-brand) group-data-active/menu-button:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--color-brand)_55%,transparent)] [&_svg]:size-5 [&_svg]:stroke-[1.75] group-data-active/menu-button:[&_svg]:size-[18px] group-data-active/menu-button:[&_svg]:stroke-2';
+  'grid size-8 shrink-0 place-items-center rounded-(--radius-md) text-(--color-text-subtle) transition-colors duration-(--dur-fast) ease-(--ease-out) group-hover/menu-button:text-(--color-text) group-data-active/menu-button:text-(--color-accent-ink) [&_svg]:size-5 [&_svg]:stroke-[1.75] group-data-active/menu-button:[&_svg]:stroke-2';
 
 /*
  * A row's count (#127), drawn for the eye; the link's name already says it.
@@ -282,11 +282,11 @@ export function Sidebar({
       variant="floating"
       collapsible="icon"
       id="shell-sidebar"
-      className="p-(--app-frame) [&>[data-slot=sidebar-inner]]:shadow-[var(--shadow-sm),var(--shadow-md)]"
+      className="border-e border-(--color-border) p-0 [&>[data-slot=sidebar-inner]]:rounded-none [&>[data-slot=sidebar-inner]]:ring-0 [&>[data-slot=sidebar-inner]]:shadow-none"
     >
       <nav
         aria-label={m.nav_primary()}
-        className="flex h-full flex-col gap-1.5 overflow-hidden bg-(--color-surface) px-3.5 pt-[22px] pb-[18px] md:rounded-(--radius-2xl)"
+        className="flex h-full flex-col gap-1.5 overflow-hidden bg-(--color-surface) px-3.5 pt-[22px] pb-[18px]"
       >
         {/* The toggle sits with the brand, as the header's trailing control,
             with no fill until the pointer reaches it; collapsed, it stacks
@@ -305,7 +305,9 @@ export function Sidebar({
               Resume Graph
             </span>
           </div>
-          <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) aria-expanded:bg-transparent aria-expanded:hover:bg-(--color-surface-2) md:inline-flex group-data-[collapsible=icon]:ml-[6px]" />
+          {!collapsed && (
+            <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) aria-expanded:bg-transparent aria-expanded:hover:bg-(--color-surface-2) md:inline-flex" />
+          )}
         </SidebarHeader>
 
         {/* The one action the product exists for, heading the rail on a wide
@@ -358,10 +360,16 @@ export function Sidebar({
               onNavigate={navigate}
             />
           )}
-          <SidebarMenu className="pb-2">{row(referral())}</SidebarMenu>
         </div>
 
-        <SidebarFooter className="mx-0.5 gap-0.5 rounded-(--radius-lg) bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:-mx-1 group-data-[collapsible=icon]:bg-transparent">
+        {/* The foot, under one hairline: Referral, the plan and the person;
+            folded, the control that opens the rail again sits here too, where
+            the hand already is. */}
+        <SidebarFooter className="gap-1 border-t border-(--color-border) p-0 pt-3">
+          <SidebarMenu>{row(referral())}</SidebarMenu>
+          {collapsed && (
+            <ShellToggle className="hidden size-10 text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) md:inline-flex" />
+          )}
           <PlanChip usage={usage} collapsed={collapsed} />
           <AccountMenu
             name={profileDisplayName(profile, m.account_fallback_name())}

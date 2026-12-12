@@ -20,8 +20,8 @@ export function ShellToggle({ className }: { className?: string }) {
   if (isMobile) {
     return (
       <Button
-        variant="outline"
-        size="icon-sm"
+        variant="ghost"
+        size="icon"
         className={className}
         aria-label={
           openMobile ? m.shell_close_navigation() : m.shell_open_navigation()

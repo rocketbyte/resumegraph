@@ -67,19 +67,8 @@ function UsageRing({ pct, tone }: { pct: number; tone?: Tone }) {
 export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
   const [open, setOpen] = useState(false);
 
-  if (!usage) {
-    return (
-      <div
-        className="flex h-10 items-center gap-3 rounded-(--radius-md) px-1.5 text-sm text-muted-foreground"
-        aria-hidden="true"
-      >
-        <span className="grid size-8 shrink-0 place-items-center">
-          <UsageRing pct={0} />
-        </span>
-        <span className={RAIL_FADE}>{m.plan_label()}</span>
-      </div>
-    );
-  }
+  /* Nothing until the plan is known: an empty ring read as broken. */
+  if (!usage) return null;
 
   const used = Math.max(0, usage.limit - usage.remaining);
   const pct = usage.limit > 0 ? Math.min(100, (used / usage.limit) * 100) : 0;

@@ -14,10 +14,10 @@ export const showsTailorButton = (pathname: string): boolean =>
   pathname !== '/' && !/^\/resumes\/.+/.test(pathname);
 
 /**
- * The one action the product exists for, floating in the corner of every
- * workspace on a phone (#138), where the rail is a drawer. A wide screen has
- * it at the head of the rail instead (#170), so there is one way in, not two.
- * Below `sm` the icon alone, where the label would cover the content.
+ * The one action the product exists for, at the end of the phone's top bar
+ * (#138), where the rail is a drawer. A wide screen has it at the head of the
+ * rail instead (#170), so there is one way in, not two. The brand's solid
+ * blue, as the rail's button is.
  */
 export function TailorButton({ className }: { className?: string }) {
   return (
@@ -26,13 +26,13 @@ export function TailorButton({ className }: { className?: string }) {
       aria-label={m.nav_tailor_label()}
       title={m.nav_tailor_label()}
       className={cn(
-        'fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex size-14 items-center justify-center gap-2 rounded-full bg-(image:--gradient-ai) text-sm font-semibold text-white no-underline shadow-[0_12px_28px_-10px_oklch(0.45_0.18_275/0.6)] transition-[filter,transform] duration-(--dur-base) ease-(--ease-spring) hover:-translate-y-0.5 active:scale-95 hover:text-white hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus-ring) motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:right-6 sm:bottom-6 sm:h-12 sm:w-auto sm:px-5 print:hidden [&_svg]:size-5',
+        'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-(--radius-full) bg-(--color-brand) px-3.5 text-sm font-semibold text-(--color-on-brand) no-underline transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-brand-hover) hover:text-(--color-on-brand) active:bg-(--color-brand-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus-ring) print:hidden [&_svg]:size-4',
         'md:hidden [body:has([data-tailors])_&]:hidden',
         className,
       )}
     >
       <IconSparkles aria-hidden="true" />
-      <span className="max-sm:sr-only">{m.nav_tailor_action()}</span>
+      <span>{m.nav_tailor_action()}</span>
     </Link>
   );
 }
