@@ -304,7 +304,7 @@ svg:not(:where(.tp *)) {
   .masthead__inner {
     gap: var(--space-3);
   }
-  .brand__name {
+  .masthead .brand__name {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -4891,7 +4891,7 @@ a.proof__panel:hover {
  * A phone can't read a whole desktop screen, so it gets the part that tells
  * the story, at a readable size: the window crops, and each chapter says where.
  */
-@media (max-width: 61.99rem) {
+@media (max-width: 39.99rem) {
   .window {
     aspect-ratio: 1 / 1;
   }
@@ -4901,14 +4901,16 @@ a.proof__panel:hover {
     margin-inline-start: var(--crop);
   }
   .window--board {
-    --crop: -86%;
+    --crop: -19%;
   }
   .window--reminders {
     --crop: -112%;
   }
-  .window--resume,
+  .window--resume {
+    --crop: -20%;
+  }
   .window--letter {
-    --crop: -26%;
+    --crop: -58%;
   }
   .window--calendar,
   .window--assessments {
@@ -5134,10 +5136,6 @@ a.proof__panel:hover {
   gap: var(--space-4);
   margin-block: var(--space-5) var(--space-3);
 }
-/* The two hero actions are one pair, so they share the loud button's shape. */
-.hero--product .actions .btn {
-  border-radius: 12px;
-}
 /* Social proof: its own line under the button, centred with it. */
 .hero__proof {
   display: flex;
@@ -5232,7 +5230,7 @@ a.proof__panel:hover {
  */
 .tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-content: start;
   align-self: start;
   gap: 0.2rem;
@@ -6473,5 +6471,63 @@ a.proof__panel:hover {
   }
   .brand__name {
     font-size: 1rem;
+  }
+}
+
+/*
+ * Phones and tablets. The proof line already says what the facts list said, so
+ * the hero ends on the button; the problem cards stack until three fit side by
+ * side; and the product follows the hero without a blank band.
+ */
+.hero--product .hero__facts {
+  display: none;
+}
+@media (max-width: 61.99rem) {
+  .beats {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+  .hero-panel {
+    margin-bottom: var(--space-4);
+  }
+}
+@media (min-width: 62rem) {
+  .beats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Two lines of proof on a phone: the icon sits with the first, not between. */
+.hero__proof {
+  align-items: flex-start;
+}
+.hero__proof svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+/* A phone keeps the hero's action on one line, in Spanish too. */
+@media (max-width: 39.99rem) {
+  .hero--product .actions .btn,
+  .closing .btn {
+    padding-inline: 1.1rem;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 22.5rem) {
+  .beats__bridge a,
+  .hero--product .actions .btn,
+  .closing .btn {
+    white-space: normal;
+    text-align: center;
+  }
+}
+/* The smallest phones have room for one floating card: the score. */
+@media (max-width: 22.5rem) {
+  .hero-cv__card--job {
+    display: none;
+  }
+  .tabs__tab {
+    font-size: 0.62rem;
   }
 }
