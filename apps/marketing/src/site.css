@@ -6531,3 +6531,124 @@ a.proof__panel:hover {
     font-size: 0.62rem;
   }
 }
+/*
+ * Phones and tablets: the hero is one centred column, as on desktop. The steps
+ * stay a left-aligned list, centred as a block, so their numbers line up.
+ */
+@media (max-width: 61.99rem) {
+  .hero--product .hero__copy {
+    justify-items: center;
+    text-align: center;
+  }
+  .hero--product .lede {
+    margin-inline: auto;
+  }
+  .hero__steps {
+    justify-content: center;
+  }
+  .hero--product .actions {
+    justify-content: center;
+    margin-inline: auto;
+  }
+  .hero__proof {
+    justify-content: center;
+    text-align: center;
+  }
+  .hero__proof svg {
+    display: none;
+  }
+}
+
+/*
+ * The bar on phones and tablets: the brand on the left; on the right the
+ * language, the action, and the menu last, at the edge where a thumb and every
+ * other app expect it. The menu button is a plain icon, not a tinted disc.
+ */
+@media (max-width: 61.99rem) {
+  .masthead__inner {
+    gap: var(--space-2);
+  }
+  .masthead__inner > .lang {
+    order: 1;
+    flex: none;
+  }
+  .masthead__inner > .btn {
+    order: 2;
+    flex: none;
+    padding-inline: 1rem;
+  }
+  .masthead__inner > .menu__toggle {
+    order: 3;
+    margin-inline-end: -0.5rem;
+    background: none;
+    color: var(--m-ink);
+  }
+  .masthead__inner > .menu__toggle:hover {
+    background: var(--m-panel);
+  }
+}
+/* A phone: the language shows as its globe alone; its name stays for readers. */
+@media (max-width: 30rem) {
+  .masthead__inner > .lang {
+    width: 2.5rem;
+    padding: 0;
+    font-size: 0;
+    gap: 0;
+  }
+  .masthead__inner > .lang .lang__globe {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+/*
+ * Pricing on a phone: the recommended plan first, tighter cards, and a long
+ * list shows its first four lines with a toggle for the rest.
+ */
+.plan__more-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.plan__more {
+  display: none;
+}
+@media (max-width: 39.99rem) {
+  .plans {
+    gap: var(--space-6);
+  }
+  .plan--featured {
+    order: -1;
+  }
+  .plan {
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-4);
+  }
+  .plan__panel,
+  .plan__panel--flat {
+    min-height: 0;
+  }
+  .plan__more-input:not(:checked) ~ .plan__includes li:nth-child(n + 5) {
+    display: none;
+  }
+  .plan__more {
+    display: block;
+    align-self: start;
+    color: var(--m-brand);
+    font-size: var(--text-sm);
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .plan__more::after {
+    content: ' \2192';
+  }
+  .plan__more-input:checked ~ .plan__more {
+    display: none;
+  }
+  .plan__more-input:focus-visible ~ .plan__more {
+    outline: 2px solid var(--m-brand);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

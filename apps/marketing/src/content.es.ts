@@ -944,6 +944,7 @@ export const ES: SiteCopy = {
     recommended: 'Recomendado',
     noSubscription: 'Sin suscripción',
     everythingIn: (plan) => `Todo lo de ${plan}, más`,
+    allFeatures: (n) => `Ver las ${n} funciones`,
     startOn: (plan) => `Empezar con ${plan}`,
     creditsBilled: (min) =>
       `Compra los que necesites, desde ${min}. Pagas una sola vez.`,

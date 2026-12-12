@@ -470,6 +470,8 @@ export interface SiteCopy {
     recommended: string;
     noSubscription: string;
     everythingIn: (plan: string) => string;
+    /** Opens a long plan list on a phone, which shows its first four lines. */
+    allFeatures: (n: number) => string;
     startOn: (plan: string) => string;
     creditsBilled: (min: number) => string;
     /** The cheaper unit prices for buying more, already listed. */
@@ -612,6 +614,7 @@ const EN_COPY: SiteCopy = {
     recommended: 'Recommended',
     noSubscription: 'No subscription',
     everythingIn: (plan) => `Everything in ${plan}, plus`,
+    allFeatures: (n) => `See all ${n} features`,
     startOn: (plan) => `Start on ${plan}`,
     creditsBilled: (min) =>
       `Buy as many as you need, from ${min} up. You pay once.`,

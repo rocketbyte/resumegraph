@@ -126,6 +126,27 @@ function emphasiseFigure(item: string): string {
   return `<span>${inner}</span>`;
 }
 
+/**
+ * A long plan list on a phone: the first four lines show, and a toggle opens
+ * the rest. CSS only (a checkbox and its label), so the page keeps its one
+ * script; every line stays in the markup for readers and search.
+ */
+const SHORT_LIST = 4;
+function longList(
+  id: string,
+  count: number,
+  copy: SiteCopy,
+  part: 'start' | 'end',
+): string {
+  if (count <= SHORT_LIST + 1) return '';
+  const key = `plan-more-${id}`;
+  return part === 'start'
+    ? `<input class="plan__more-input" type="checkbox" id="${esc(key)}" />
+          `
+    : `<label class="plan__more" for="${esc(key)}">${esc(copy.ui.allFeatures(count))}</label>
+          `;
+}
+
 /** A catalog sentence in the page's language; the catalog's own if none. */
 function planLine(copy: SiteCopy, line: string): string {
   return copy.planText?.line(line) ?? line;
@@ -262,10 +283,10 @@ function planCard(
               <span class="plan__cadence">${esc(plan.cadence === 'month' ? copy.ui.perMonth : `/ ${plan.cadence}`)}</span>
             </p>
           </div>
-          <ul class="plan__includes">
+          ${longList(id, lines.length, copy, 'start')}<ul class="plan__includes">
             ${rollup}${includes(lines)}
           </ul>
-          <a class="${btn}" href="${esc(planUrl(appUrl, id))}"
+          ${longList(id, lines.length, copy, 'end')}<a class="${btn}" href="${esc(planUrl(appUrl, id))}"
             >${esc(copy.ui.startOn(plan.name))}</a
           >
         </article>`;
@@ -317,10 +338,10 @@ function planCard(
             ${tabs}
           </fieldset>
           ${panels}
-          <ul class="plan__includes">
+          ${longList(id, lines.length, copy, 'start')}<ul class="plan__includes">
             ${rollup}${includes(lines)}
           </ul>
-          ${ctas}
+          ${longList(id, lines.length, copy, 'end')}${ctas}
         </article>`;
 }
 
