@@ -978,11 +978,11 @@ export const ES: SiteCopy = {
     months: (n) => `${n} meses`,
     langSwitchLabel: 'View in English',
     heroTrust:
-      'Unos 10 minutos · Hecho con tu propia experiencia · Tus datos no entrenan ninguna IA · Bórralos cuando quieras',
+      'Unos 10 minutos · Hecho con tu propia experiencia · Bórralos cuando quieras',
     heroProof: (n) =>
       n === 1
-        ? 'Tu primer currículum es gratis, sin tarjeta'
-        : `Tus primeros ${n} currículums son gratis, sin tarjeta`,
+        ? 'Tu primer currículum es gratis, sin tarjeta · Tus datos no entrenan ninguna IA'
+        : `Tus primeros ${n} currículums son gratis, sin tarjeta · Tus datos no entrenan ninguna IA`,
     heroProofFigure: (n) =>
       n === 1 ? 'primer currículum' : `primeros ${n} currículums`,
   },

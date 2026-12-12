@@ -611,11 +611,11 @@ const EN_COPY: SiteCopy = {
     months: (n) => `${n} months`,
     langSwitchLabel: 'Ver en español',
     heroTrust:
-      'About 10 minutes · Built from your own experience · Your data never trains AI · Delete it any time',
+      'About 10 minutes · Built from your own experience · Delete it any time',
     heroProof: (n) =>
       n === 1
-        ? 'Your first resume is free, no card needed'
-        : `Your first ${n} resumes are free, no card needed`,
+        ? 'Your first resume is free, no card needed · Your data never trains AI'
+        : `Your first ${n} resumes are free, no card needed · Your data never trains AI`,
     heroProofFigure: (n) => (n === 1 ? 'first resume' : `first ${n} resumes`),
   },
   affiliate: {

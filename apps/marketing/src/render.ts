@@ -679,7 +679,7 @@ function heroResumeSlide(copy: SiteCopy, title: string): string {
       <figcaption>${esc(title)}</figcaption>
       <div class="hero-cv" role="img" aria-label="${esc(r.label)}">
         <div class="hero-cv__sheet">
-          <p class="hero-cv__template">${esc(r.template)}</p>
+          <p class="hero-cv__template">${esc(r.template)} · ${esc(copy.story.sample)}</p>
           <div class="tp tp--contemporary">
 ${renderTemplatePaper('contemporary', r.resume, copy.lang)}
           </div>
@@ -708,7 +708,6 @@ ${renderTemplatePaper('contemporary', r.resume, copy.lang)}
           <ul>${changes}</ul>
         </div>
       </div>
-      <p class="window__note">${esc(copy.story.sample)}</p>
     </figure>`;
 }
 

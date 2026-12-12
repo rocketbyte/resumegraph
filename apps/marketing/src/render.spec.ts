@@ -721,7 +721,7 @@ describe('the page ships only the fonts it sets', () => {
     const families = new Set(
       [...fontCss.matchAll(/font-family: '([^']+)'/g)].map((m) => m[1]),
     );
-    expect([...families]).toEqual(['Nunito']);
+    expect([...families]).toEqual(['Figtree']);
     for (const family of families) expect(css).toContain(`'${family}'`);
   });
 
@@ -1423,7 +1423,7 @@ describe('production hardening', () => {
 
   it.each(ALL)('%s preloads the faces that paint first', (name) => {
     const html = pageHtml(name);
-    expect(html).toContain('/fonts/nunito-latin.woff2');
+    expect(html).toContain('/fonts/figtree-latin.woff2');
     expect(html).toContain('rel="preload"');
     /* Preloading a font without `crossorigin` fetches it TWICE — the preload and
        the CSS request are treated as different resources. */
