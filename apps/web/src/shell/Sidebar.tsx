@@ -110,7 +110,7 @@ const TAILOR_TILE =
  * label in the brand's ink are the one mark — no second, filled tile.
  */
 const TILE =
-  'grid size-8 shrink-0 place-items-center rounded-(--radius-md) text-(--color-text-subtle) transition-colors duration-(--dur-fast) ease-(--ease-out) group-hover/menu-button:text-(--color-text) group-data-active/menu-button:text-(--color-accent-ink) [&_svg]:size-5 [&_svg]:stroke-[1.75] group-data-active/menu-button:[&_svg]:stroke-2';
+  'grid size-8 shrink-0 place-items-center rounded-(--radius-md) text-(--color-text-subtle) transition-[background-color,color,box-shadow] duration-(--dur-fast) ease-(--ease-out) group-hover/menu-button:text-(--color-text) group-data-active/menu-button:bg-(--color-brand) group-data-active/menu-button:text-(--color-on-brand) group-data-active/menu-button:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--color-brand)_55%,transparent)] [&_svg]:size-5 [&_svg]:stroke-[1.75] group-data-active/menu-button:[&_svg]:size-[18px] group-data-active/menu-button:[&_svg]:stroke-2';
 
 /*
  * A row's count (#127), drawn for the eye; the link's name already says it.
@@ -210,7 +210,7 @@ const referral = (): NavItem => ({
  * so the groups stay apart and the icons do not jump as the rail folds.
  */
 const GROUP_LABEL =
-  'mb-1 h-5 px-3 text-xs font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:hidden';
+  'mb-1 h-5 px-3 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--color-text-subtle) uppercase group-data-[collapsible=icon]:hidden';
 
 /** Primary navigation: an icon rail when collapsed, a sheet on a phone. */
 export function Sidebar({
@@ -365,7 +365,7 @@ export function Sidebar({
         {/* The foot, under one hairline: Referral, the plan and the person;
             folded, the control that opens the rail again sits here too, where
             the hand already is. */}
-        <SidebarFooter className="gap-1 border-t border-(--color-border) p-0 pt-3">
+        <SidebarFooter className="gap-1 p-0 pt-1">
           <SidebarMenu>{row(referral())}</SidebarMenu>
           {/* The plan and the person, in their own card as before. */}
           <div className="mx-0.5 flex flex-col gap-0.5 rounded-(--radius-lg) bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:-mx-1 group-data-[collapsible=icon]:bg-transparent">

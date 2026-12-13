@@ -305,8 +305,8 @@
   --color-accent-track: oklch(0.92 0.02 256);
   --gradient-accent-soft: linear-gradient(
     165deg,
-    oklch(0.972 0.018 256),
-    oklch(0.958 0.028 262)
+    oklch(0.968 0.02 256),
+    oklch(0.968 0.02 256)
   );
   /*
    * Text ON a tinted surface. Not `--color-accent`: the surface is already
@@ -548,8 +548,8 @@
   --color-accent-track: oklch(0.36 0.05 256);
   --gradient-accent-soft: linear-gradient(
     165deg,
-    oklch(0.28 0.05 256),
-    oklch(0.25 0.07 262)
+    oklch(0.27 0.05 256),
+    oklch(0.27 0.05 256)
   );
   --color-accent-ink: oklch(0.86 0.08 256);
   --color-accent-ink-soft: oklch(0.75 0.04 256);

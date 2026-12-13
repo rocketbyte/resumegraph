@@ -17,9 +17,11 @@ import {
   writeCollapsed,
 } from './sidebarState.js';
 
-/** The rail's width from the token library (`--sidebar-w`), plus the frame it is inset by. */
+/** The rail's width from the token library (`--sidebar-w`). */
 const RAIL_SIZE = {
-  '--sidebar-width': 'calc(var(--sidebar-w) + 2 * var(--app-frame))',
+  /* The full-height panel has no frame around it: the token's width and a
+     little room, so the longest labels and the account's email breathe. */
+  '--sidebar-width': 'calc(var(--sidebar-w) + 0.5rem)',
   /* Sized so each icon, left where it sits in the open rail, lands on the
      narrow rail's centre (measured: 36px of 71px): nothing moves as it
      collapses, and the folded column is centred. */
