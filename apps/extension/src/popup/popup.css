@@ -32,13 +32,16 @@
 
 :root {
   color-scheme: light;
-  --popup-card-shadow:
-    0 1px 2px rgb(15 23 42 / 0.04), 0 6px 18px -10px rgb(15 23 42 / 0.12);
 }
+/*
+ * Flush: the page is white to Chrome's own popup frame (which no extension
+ * can round or recolour), so that frame reads as the popup's edge — no card
+ * inside it. Sections are set apart by space and two hairlines.
+ */
 body {
   margin: 0;
   width: 360px;
-  background: var(--color-bg);
+  background: var(--color-surface);
   color: var(--color-text);
   font:
     400 14px/1.5 'Figtree',
@@ -47,8 +50,8 @@ body {
 }
 .popup {
   display: grid;
-  gap: 12px;
-  padding: 14px 14px 12px;
+  gap: 14px;
+  padding: 0 16px 12px;
   animation: popup-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 @keyframes popup-in {
@@ -63,7 +66,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 2px 0;
+  padding-top: 14px;
 }
 .popup__brand {
   display: block;
@@ -76,54 +79,43 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* This page | My resumes: a soft segmented control. */
+/* This page | My resumes: a tab bar, edge to edge, its line the header's
+   divider — distinct from the segmented switches inside a form. */
 .popup__tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--color-surface-2);
+  margin: -4px -16px 0;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-border);
 }
 .popup__tab {
-  padding: 7px 8px;
+  margin-bottom: -1px;
+  padding: 9px 8px 10px;
   border: 0;
-  border-radius: 9px;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   transition:
-    background 200ms ease,
     color 200ms ease,
-    box-shadow 200ms ease;
+    border-color 200ms ease;
 }
 .popup__tab:hover {
   color: var(--color-text);
 }
 .popup__tab[aria-selected='true'] {
-  background: var(--color-surface);
   color: var(--color-accent);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
+  border-bottom-color: var(--color-accent);
 }
 
-/* Each screen is one soft white card. */
+/* Each screen sits straight on the page. */
 .popup__panel,
 .popup__form {
   display: grid;
   gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-xl, 14px);
-  background: var(--color-surface);
-  box-shadow: var(--popup-card-shadow);
-}
-.popup__panel .popup__form {
-  padding: 0;
-  border: 0;
-  box-shadow: none;
 }
 .popup h1 {
   margin: 0;
@@ -135,11 +127,13 @@ body {
 .popup__muted {
   margin: 0;
   color: var(--color-text-muted);
+  text-wrap: pretty;
 }
 .popup__hint {
   margin: 0;
   font-size: 12.5px;
   color: var(--color-text-subtle);
+  text-wrap: pretty;
 }
 .popup__error {
   margin: 0;
@@ -438,7 +432,9 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 4px;
+  margin: 2px -16px 0;
+  padding: 10px 16px 0;
+  border-top: 1px solid var(--color-border);
   font-size: 12px;
   color: var(--color-text-subtle);
 }
@@ -496,4 +492,12 @@ body {
   font-size: 11px;
   font-weight: 700;
   vertical-align: 1px;
+}
+
+/* A resume just written in the background shows its whole job. */
+.popup__list > li[data-fresh] .popup__item strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
 }

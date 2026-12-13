@@ -9,10 +9,10 @@
     "message": "Fill this application, or save this job, from Resume Graph (Alt+Shift+R)"
   },
   "connectTitle": {
-    "message": "Track this job in one click"
+    "message": "Tailor, fill and track every job in one click"
   },
   "connectText": {
-    "message": "Connect your Resume Graph account once, then save any job posting to your tracker from here."
+    "message": "Connect your Resume Graph account once. Then tailor your resume to any posting, fill applications with your details, and save jobs to your tracker, right from here."
   },
   "connectButton": {
     "message": "Connect my account"

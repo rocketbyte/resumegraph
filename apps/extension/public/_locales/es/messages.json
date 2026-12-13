@@ -9,10 +9,10 @@
     "message": "Rellenar esta solicitud o guardar esta oferta con Resume Graph (Alt+Shift+R)"
   },
   "connectTitle": {
-    "message": "Guarda esta oferta con un clic"
+    "message": "Adapta, rellena y sigue cada oferta con un clic"
   },
   "connectText": {
-    "message": "Conecta tu cuenta de Resume Graph una vez y guarda desde aquí cualquier oferta en tu seguimiento."
+    "message": "Conecta tu cuenta de Resume Graph una vez. Después, adapta tu currículum a cualquier oferta, rellena solicitudes con tus datos y guarda ofertas en tu seguimiento, desde aquí."
   },
   "connectButton": {
     "message": "Conectar mi cuenta"
