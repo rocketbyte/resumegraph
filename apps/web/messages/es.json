@@ -624,8 +624,8 @@
   "lib_load_failed": "No pudimos cargar tus currículums. Vuelve a intentarlo.",
   "lib_loading": "Cargando tus currículums",
   "lib_matching": "Documentos que coinciden con «{query}».",
-  "lib_title": "Mis documentos",
-  "lib_title_archived": "Documentos archivados",
+  "lib_title": "Currículums",
+  "lib_title_archived": "Currículums archivados",
   "menu_after_interview": "después de la entrevista",
   "menu_archive": "Archivar",
   "menu_archive_failed": "No pudimos archivarlo. Vuelve a intentarlo.",
@@ -1596,8 +1596,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} documento",
-        "countPlural=other": "{count} documentos"
+        "countPlural=one": "{count} currículum",
+        "countPlural=other": "{count} currículums"
       }
     }
   ],
@@ -2401,6 +2401,8 @@
   "gs_step_assessment": "Pon a prueba una habilidad",
   "gs_next": "Siguiente",
   "gs_done": "Hecho:",
+  "gs_show_less": "Ver menos",
+  "gs_show_all": "Ver todos los pasos",
   "gs_close": "Cerrar Primeros pasos",
   "gs_close_failed": "No se pudo cerrar Primeros pasos. Inténtalo de nuevo.",
   "gs_all_set": "¡Todo listo!",

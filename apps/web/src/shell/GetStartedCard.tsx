@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { track } from '../analytics.js';
 import {
   IconCheck,
+  IconChevronDown,
   IconCircle,
   IconCircleCheckFilled,
   IconX,
@@ -18,7 +19,7 @@ import { m } from '../i18n/index.js';
 
 /* The card's ground: a light tint of the brand's blue, hidden on the icon rail. */
 const CARD =
-  'mx-0.5 mb-3 rounded-(--radius-lg) bg-(--color-brand-weak) p-3 group-data-[collapsible=icon]:hidden motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300';
+  'mx-0.5 mb-3 rounded-(--radius-lg) border border-(--color-border) bg-(--color-surface) p-3 group-data-[collapsible=icon]:hidden motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300';
 
 /* Each step's words and where it is done. */
 const STEPS: Record<GetStartedStepId, { label: () => string; to: string }> = {
@@ -52,6 +53,10 @@ export function GetStartedCard({
 }: GetStartedCardProps) {
   const [view, setView] = useState<GetStartedView | null>(null);
   const [generation, setGeneration] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  /* Re-read on every screen change: a resume made in the editor ticks its
+     step when the person comes back, not only when the window refocuses. */
+  const { pathname } = useLocation();
   // Steps done at the last read: one that turns done since then is animated.
   const seen = useRef<Set<string> | null>(null);
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
@@ -86,7 +91,7 @@ export function GetStartedCard({
     return () => {
       alive = false;
     };
-  }, [client, ready, generation]);
+  }, [client, ready, generation, pathname]);
 
   useEffect(() => {
     if (!ready) return;
@@ -176,7 +181,7 @@ export function GetStartedCard({
         aria-valuenow={done}
         aria-valuemin={0}
         aria-valuemax={total}
-        className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-(--color-surface)"
+        className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-(--color-surface-2)"
       >
         <span
           className="block h-full rounded-full bg-(--color-brand) transition-[width] duration-500 ease-(--ease-out) motion-reduce:transition-none"
@@ -191,6 +196,7 @@ export function GetStartedCard({
             return (
               <li
                 key={step.id}
+                hidden={!expanded}
                 className="flex min-w-0 items-start gap-2 px-1.5 py-1.5 text-[0.8125rem] text-(--color-text-subtle)"
               >
                 <IconCircleCheckFilled
@@ -210,13 +216,13 @@ export function GetStartedCard({
           }
           const isNext = step.id === next;
           return (
-            <li key={step.id}>
+            <li key={step.id} hidden={!expanded && !isNext}>
               <Link
                 to={to}
                 onClick={onNavigate}
                 className={
                   isNext
-                    ? 'my-0.5 flex min-w-0 items-start gap-2 rounded-(--radius-md) bg-(--color-surface) px-2 py-2 text-[0.8125rem] font-semibold text-(--color-accent-ink) no-underline shadow-(--shadow-sm) transition-shadow duration-(--dur-fast) hover:shadow-(--shadow-md) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)'
+                    ? 'my-0.5 flex min-w-0 items-start gap-2 rounded-(--radius-md) bg-(--color-brand-weak) px-2 py-2 text-[0.8125rem] font-semibold text-(--color-accent-ink) no-underline transition-colors duration-(--dur-fast) hover:bg-[color-mix(in_oklab,var(--color-brand)_16%,transparent)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)'
                     : 'flex min-w-0 items-start gap-2 rounded-(--radius-sm) px-1.5 py-1.5 text-[0.8125rem] font-medium text-(--color-text) no-underline hover:bg-[color-mix(in_oklab,var(--color-brand)_8%,transparent)] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)'
                 }
               >
@@ -237,6 +243,18 @@ export function GetStartedCard({
           );
         })}
       </ol>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((open) => !open)}
+        className="mt-1 flex cursor-pointer items-center gap-1 rounded-(--radius-sm) px-1.5 py-1 text-xs font-medium text-(--color-text-muted) hover:text-(--color-text) focus-visible:outline-2 focus-visible:outline-(--color-focus-ring)"
+      >
+        {expanded ? m.gs_show_less() : m.gs_show_all()}
+        <IconChevronDown
+          className={expanded ? 'size-3.5 rotate-180' : 'size-3.5'}
+          aria-hidden="true"
+        />
+      </button>
     </section>
   );
 }

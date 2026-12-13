@@ -347,20 +347,19 @@ export function Sidebar({
               </SidebarGroup>
             );
           })}
+          {/* The Get started checklist (#170), at the foot of the scrolling
+              list: on a short screen it scrolls with the rows rather than
+              covering them. */}
+          <div className="mt-auto">
+            {getStartedClient && (
+              <GetStartedCard
+                client={getStartedClient}
+                profile={profile}
+                onNavigate={navigate}
+              />
+            )}
+          </div>
         </SidebarContent>
-
-        {/* The Get started checklist (#170) in the space the groups leave,
-            then Referral (#159): apart from the work, just above the plan and
-            the person it belongs with. */}
-        <div className="mt-auto flex flex-col">
-          {getStartedClient && (
-            <GetStartedCard
-              client={getStartedClient}
-              profile={profile}
-              onNavigate={navigate}
-            />
-          )}
-        </div>
 
         {/* The foot, under one hairline: Referral, the plan and the person;
             folded, the control that opens the rail again sits here too, where
@@ -370,14 +369,17 @@ export function Sidebar({
           {collapsed && (
             <ShellToggle className="hidden size-10 text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) md:inline-flex" />
           )}
-          <PlanChip usage={usage} collapsed={collapsed} />
-          <AccountMenu
-            name={profileDisplayName(profile, m.account_fallback_name())}
-            email={email ?? profile?.email}
-            signOut={signOut}
-            onNavigate={navigate}
-            collapsed={collapsed}
-          />
+          {/* The plan and the person, in their own card as before. */}
+          <div className="mx-0.5 flex flex-col gap-0.5 rounded-(--radius-lg) bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:-mx-1 group-data-[collapsible=icon]:bg-transparent">
+            <PlanChip usage={usage} collapsed={collapsed} />
+            <AccountMenu
+              name={profileDisplayName(profile, m.account_fallback_name())}
+              email={email ?? profile?.email}
+              signOut={signOut}
+              onNavigate={navigate}
+              collapsed={collapsed}
+            />
+          </div>
         </SidebarFooter>
       </nav>
     </SidebarRoot>
