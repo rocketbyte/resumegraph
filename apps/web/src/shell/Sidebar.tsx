@@ -210,7 +210,7 @@ const referral = (): NavItem => ({
  * so the groups stay apart and the icons do not jump as the rail folds.
  */
 const GROUP_LABEL =
-  'mb-1 h-5 px-3 text-xs font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:mt-0';
+  'mb-1 h-5 px-3 text-xs font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:hidden';
 
 /** Primary navigation: an icon rail when collapsed, a sheet on a phone. */
 export function Sidebar({
@@ -305,15 +305,13 @@ export function Sidebar({
               Resume Graph
             </span>
           </div>
-          {!collapsed && (
-            <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) aria-expanded:bg-transparent aria-expanded:hover:bg-(--color-surface-2) md:inline-flex" />
-          )}
+          <ShellToggle className="ml-auto hidden text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) aria-expanded:bg-transparent aria-expanded:hover:bg-(--color-surface-2) md:inline-flex group-data-[collapsible=icon]:ml-[6px]" />
         </SidebarHeader>
 
         {/* The one action the product exists for, heading the rail on a wide
             screen. A phone keeps the floating button, since its rail is a
             drawer. */}
-        <SidebarMenu className="pb-5">
+        <SidebarMenu className="pb-5 group-data-[collapsible=icon]:pb-3">
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip={m.nav_tailor_action()}
@@ -330,11 +328,14 @@ export function Sidebar({
           </SidebarMenuItem>
         </SidebarMenu>
 
-        <SidebarContent className="gap-5 pt-1">
+        <SidebarContent className="gap-5 pt-1 group-data-[collapsible=icon]:gap-2">
           {groups(attention).map((group) => {
             const headingId = `${idBase}-${group.id}`;
             return (
-              <SidebarGroup key={group.id} className="p-0">
+              <SidebarGroup
+                key={group.id}
+                className="p-0 group-data-[collapsible=icon]:not-first:border-t group-data-[collapsible=icon]:not-first:border-(--color-border) group-data-[collapsible=icon]:not-first:pt-2"
+              >
                 <SidebarGroupLabel
                   id={headingId}
                   className={cn(GROUP_LABEL, RAIL_FADE)}
@@ -366,9 +367,6 @@ export function Sidebar({
             the hand already is. */}
         <SidebarFooter className="gap-1 border-t border-(--color-border) p-0 pt-3">
           <SidebarMenu>{row(referral())}</SidebarMenu>
-          {collapsed && (
-            <ShellToggle className="hidden size-10 text-(--color-text-subtle) hover:bg-(--color-surface-2) hover:text-(--color-text) md:inline-flex" />
-          )}
           {/* The plan and the person, in their own card as before. */}
           <div className="mx-0.5 flex flex-col gap-0.5 rounded-(--radius-lg) bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:-mx-1 group-data-[collapsible=icon]:bg-transparent">
             <PlanChip usage={usage} collapsed={collapsed} />
