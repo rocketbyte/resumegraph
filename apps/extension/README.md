@@ -1,7 +1,8 @@
 # Resume Graph browser extension
 
 Saves the job posting in the current tab to the Resume Graph tracker in one click (#141, OpenSpec
-change `browser-extension`). Chrome, Edge and Brave (Manifest V3).
+change `browser-extension`), and fills that tab's application form with the candidate's details and
+resume (#171, `extension-autofill`). Chrome, Edge and Brave (Manifest V3).
 
 ## How it works
 
@@ -13,7 +14,32 @@ change `browser-extension`). Chrome, Edge and Brave (Manifest V3).
    validated first with `NewApplicationSchema` from `@resumegraph/core` — the schema the API uses.
    A posting already tracked (same link, ignoring fragments and tracking parameters) is offered as
    **Open in Resume Graph** instead.
-3. **Sign in once.** The popup opens the app's `/extension/connect?ext=<id>` page. Signed in there,
+3. **Fill the application (#171).** When the tab also holds an application form, `src/filler.ts`
+   first runs in **detect** mode (reads only). The popup then offers **Fill the form** with a resume
+   picker: the resume linked to this application first, else the newest. Filling puts the resume's
+   contact details (`src/applicant.ts`) into the fields it recognises, through the input's own value
+   setter and `input`/`change` events so React and Vue forms see them, and attaches the resume PDF
+   from `POST /runs/:id/export` through a `DataTransfer`. It never overwrites a value, never touches
+   selects, radios or checkboxes, skips references, salary, sponsorship and demographic questions,
+   and **never submits**. Not offered on LinkedIn. **I submitted it** then records the submission
+   (`PUT /applications/:id/submission`), creating the application first when it was not tracked.
+   Before filling, the popup shows **Your details, from Resume Graph** for the chosen resume (gaps
+   named, an edit link). Education fields, and the chosen **cover letter** (PDF to a letter upload,
+   else text to a letter box), are filled too. **Tailor a new resume to this job** saves the posting
+   and opens `/resumes/new?application=<id>`. Saving keeps the posted `baseSalary` and an optional
+   note. **Alt+Shift+R** opens the popup.
+4. **Right-click a selection (`src/menu.ts`).** "Tailor my resume to this job" saves the job with
+   the selection as its posting and calls `POST /runs/unattended` (one tailoring, from the career
+   record, analyzed and written in one request with no interview). The icon shows … while it
+   works and ✓ when the resume is in the library; the next popup opens on it, marked New. The
+   service worker is kept awake only while the request is out. With no career record or no
+   tailorings left it opens `/resumes/new?application=<id>`. "Save this job" only saves. The app
+   announces background resumes too (`apps/web/src/shell/BackgroundResumes.tsx`).
+5. **My resumes.** The popup's second tab lists the library: Download PDF (the export route) and
+   Open (the run's questions when it waits for answers).
+6. **Microdata.** `reader.ts` also reads `JobPosting` microdata (Get on Board), and splits
+   "Role at Company - Place | Site" titles when a page publishes neither.
+7. **Sign in once.** The popup opens the app's `/extension/connect?ext=<id>` page. Signed in there,
    the page asks `POST /auth/extension-token` for a Firebase custom token and hands it over with
    `chrome.runtime.sendMessage`. The service worker accepts it only from the app's origin; the popup
    exchanges it for a session with `firebase/auth/web-extension`, which persists and refreshes.

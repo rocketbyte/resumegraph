@@ -1,18 +1,18 @@
 {
   "extName": {
-    "message": "Resume Graph: seguimiento de postulaciones"
+    "message": "Resume Graph: currículum con IA y seguimiento de ofertas"
   },
   "extDescription": {
-    "message": "Guarda cualquier oferta en tu seguimiento de Resume Graph con un clic, con el puesto, la empresa y la descripción ya completados."
+    "message": "Guarda cualquier oferta en tu seguimiento de Resume Graph con un clic y rellena solicitudes con tus datos y tu currículum adaptado."
   },
   "actionTitle": {
-    "message": "Guardar esta oferta en Resume Graph"
+    "message": "Rellenar esta solicitud o guardar esta oferta con Resume Graph (Alt+Shift+R)"
   },
   "connectTitle": {
-    "message": "Guarda esta oferta con un clic"
+    "message": "Adapta, rellena y sigue cada oferta con un clic"
   },
   "connectText": {
-    "message": "Conecta tu cuenta de Resume Graph una vez y guarda desde aquí cualquier oferta en tu seguimiento."
+    "message": "Conecta tu cuenta de Resume Graph una vez. Después, adapta tu currículum a cualquier oferta, rellena solicitudes con tus datos y guarda ofertas en tu seguimiento, desde aquí."
   },
   "connectButton": {
     "message": "Conectar mi cuenta"
@@ -110,5 +110,237 @@
   },
   "signOut": {
     "message": "Cerrar sesión"
+  },
+  "applyTitle": {
+    "message": "Rellenar esta solicitud"
+  },
+  "applyText": {
+    "message": "Completa este formulario con tus datos de Resume Graph y adjunta tu currículum. Tú revisas cada respuesta y la envías en el sitio."
+  },
+  "fieldResume": {
+    "message": "Currículum"
+  },
+  "fillButton": {
+    "message": "Rellenar el formulario"
+  },
+  "filling": {
+    "message": "Rellenando…"
+  },
+  "saveInstead": {
+    "message": "Solo guardar la oferta"
+  },
+  "filledTitle": {
+    "message": "Revisa el formulario y envíalo"
+  },
+  "filledCount": {
+    "message": "Campos completados con tus datos: $COUNT$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "attached": {
+    "message": "Tu currículum está adjunto."
+  },
+  "attachYourself": {
+    "message": "Adjunta tu currículum en el sitio."
+  },
+  "requiredLeft": {
+    "message": "Preguntas obligatorias pendientes: $COUNT$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "nothingFilled": {
+    "message": "Ningún campo de contacto de este formulario coincidió con tus datos."
+  },
+  "submitHint": {
+    "message": "No se ha enviado nada. Revisa cada respuesta y pulsa Enviar en el sitio."
+  },
+  "markApplied": {
+    "message": "Ya la envié — marcar como postulada"
+  },
+  "marking": {
+    "message": "Guardando…"
+  },
+  "markedApplied": {
+    "message": "Marcada como postulada en tu seguimiento"
+  },
+  "noResumeTitle": {
+    "message": "Primero adapta un currículum"
+  },
+  "noResumeText": {
+    "message": "Al rellenar se adjunta uno de tus currículums. Adapta uno a esta oferta en Resume Graph y vuelve."
+  },
+  "tailorButton": {
+    "message": "Adaptar un currículum"
+  },
+  "untitledResume": {
+    "message": "Currículum del $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillFailed": {
+    "message": "No pudimos rellenar este formulario. Inténtalo de nuevo o rellénalo en el sitio."
+  },
+  "detailsFrom": {
+    "message": "Tus datos, desde Resume Graph"
+  },
+  "detailName": {
+    "message": "Nombre"
+  },
+  "detailEmail": {
+    "message": "Correo"
+  },
+  "detailPhone": {
+    "message": "Teléfono"
+  },
+  "detailLocation": {
+    "message": "Ubicación"
+  },
+  "detailLinks": {
+    "message": "Enlaces"
+  },
+  "detailEducation": {
+    "message": "Formación"
+  },
+  "website": {
+    "message": "sitio web"
+  },
+  "notInResume": {
+    "message": "No está en este currículum"
+  },
+  "loadingDetails": {
+    "message": "Cargando tus datos…"
+  },
+  "detailsUnavailable": {
+    "message": "No pudimos cargar tus datos. Se volverá a intentar al rellenar."
+  },
+  "editDetails": {
+    "message": "Editar estos datos en Resume Graph"
+  },
+  "fieldLetter": {
+    "message": "Carta de presentación"
+  },
+  "noLetter": {
+    "message": "Sin carta de presentación"
+  },
+  "letterFrom": {
+    "message": "Carta del $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "letterAdded": {
+    "message": "Tu carta de presentación está incluida."
+  },
+  "letterYourself": {
+    "message": "Añade tu carta de presentación en el sitio."
+  },
+  "matchShort": {
+    "message": "$SCORE$ % de coincidencia",
+    "placeholders": {
+      "score": {
+        "content": "$1"
+      }
+    }
+  },
+  "tailorForJob": {
+    "message": "Adaptar un currículum nuevo a esta oferta"
+  },
+  "salaryFound": {
+    "message": "Salario publicado: $RANGE$. Se guarda con la oferta.",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "perYear": {
+    "message": "año"
+  },
+  "perMonth": {
+    "message": "mes"
+  },
+  "perHour": {
+    "message": "hora"
+  },
+  "fieldNote": {
+    "message": "Nota (opcional)"
+  },
+  "tabPage": {
+    "message": "Esta página"
+  },
+  "tabResumes": {
+    "message": "Mis currículums"
+  },
+  "loadingResumes": {
+    "message": "Cargando tus currículums…"
+  },
+  "resumesFailed": {
+    "message": "No pudimos cargar tus currículums. Inténtalo de nuevo en un momento."
+  },
+  "resumesEmpty": {
+    "message": "Aún no tienes currículums. Adapta uno a una oferta y aparecerá aquí."
+  },
+  "statusAnswers": {
+    "message": "Esperando tus respuestas"
+  },
+  "statusWorking": {
+    "message": "En preparación"
+  },
+  "statusFailed": {
+    "message": "No se completó"
+  },
+  "download": {
+    "message": "PDF"
+  },
+  "downloading": {
+    "message": "Descargando…"
+  },
+  "downloadNamed": {
+    "message": "Descargar $NAME$ en PDF",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "downloadFailed": {
+    "message": "No pudimos descargarlo. Inténtalo de nuevo en un momento."
+  },
+  "open": {
+    "message": "Abrir"
+  },
+  "openNamed": {
+    "message": "Abrir $NAME$ en Resume Graph",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "openApp": {
+    "message": "Abrir Resume Graph"
+  },
+  "menuTailor": {
+    "message": "Adaptar mi currículum a esta oferta (usa 1 adaptación)"
+  },
+  "menuSave": {
+    "message": "Guardar esta oferta en mi seguimiento"
+  },
+  "readyTitle": {
+    "message": "Resume Graph: tu nuevo currículum está listo"
+  },
+  "newBadge": {
+    "message": "Nuevo"
   }
 }

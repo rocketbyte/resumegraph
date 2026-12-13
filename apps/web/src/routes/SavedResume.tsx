@@ -365,6 +365,7 @@ export function SavedResume({
             <MatchScoreCard
               before={run.match_score ?? null}
               after={run.match_score_after ?? null}
+              unattended={run.unattended === true}
             />
 
             {/*
@@ -548,7 +549,10 @@ export function SavedResume({
               </section>
             </SidePanelCard>
           ) : (
-            id && (
+            /* A background resume was written from the career record itself,
+               with no answers: there is nothing new to add back to it. */
+            id &&
+            !run.unattended && (
               <SidePanelCard>
                 <AddToProfileAction runId={id} client={recordClient} />
               </SidePanelCard>

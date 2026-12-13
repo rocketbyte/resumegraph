@@ -143,6 +143,7 @@ export function registerReadRoutes(
        */
       origin: run.job_text === undefined ? 'scratch' : 'tailored',
       ...(run.funded_by && { funded_by: run.funded_by }),
+      ...(run.unattended && { unattended: true as const }),
       /*
        * The name its owner gave it. Spread rather than assigned, so a document
        * that has not been named sends no key at all — absent is what every

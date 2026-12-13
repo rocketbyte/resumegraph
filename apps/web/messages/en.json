@@ -1084,6 +1084,7 @@
   "score_match": "{score}% match",
   "score_note_original": "Measured against the posting before tailoring.",
   "score_note_tailored": "Measured against this posting after your interview answers were added.",
+  "score_note_background": "Measured against this posting. Written in the background from your global resume, with no interview questions.",
   "score_original": "Original match score",
   "score_unchanged": "The same as your original resume",
   "score_delta": "+{delta} points",
@@ -2408,5 +2409,13 @@
   "gs_all_set": "You’re all set",
   "gs_all_set_body": "Every step is done. Good luck with the search!",
   "nav_tailor_action": "Tailor a resume",
-  "lib_empty_first_alt": "Start blank or from your resume"
+  "lib_empty_first_alt": "Start blank or from your resume",
+  "background_resume_this_job": "this job",
+  "background_resume_writing": "Writing your resume for {job}…",
+  "background_resume_writing_detail": "From your global resume. It takes about a minute, and you can keep working.",
+  "background_resume_ready": "Your resume for {job} is ready",
+  "background_resume_ready_detail": "It’s in your library, matched to the posting.",
+  "background_resume_failed": "We couldn’t finish your resume for {job}",
+  "background_resume_failed_detail": "Open it to try again. A retry doesn’t use another tailoring.",
+  "background_resume_open": "Open"
 }

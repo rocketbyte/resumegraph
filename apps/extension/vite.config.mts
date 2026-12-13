@@ -64,7 +64,16 @@ function manifest(env: Record<string, string>): Plugin {
               default_title: '__MSG_actionTitle__',
               default_icon: { 16: icons[16], 32: icons[32] },
             },
-            permissions: ['activeTab', 'scripting', 'storage'],
+            /*
+             * Opens the popup from the keyboard (#171). Pressing it is a user
+             * gesture on the tab, so it grants `activeTab` like a click does.
+             */
+            commands: {
+              _execute_action: {
+                suggested_key: { default: 'Alt+Shift+R' },
+              },
+            },
+            permissions: ['activeTab', 'contextMenus', 'scripting', 'storage'],
             host_permissions: [`${api}/*`],
             background: { service_worker: 'background.js', type: 'module' },
             externally_connectable: { matches: [`${app}/*`] },

@@ -3,6 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { createTrackerClient } from '../api.js';
 import { firebaseSession } from '../auth.js';
 import { API_BASE, APP_URL } from '../config.js';
+import {
+  autofill,
+  type AutofillReport,
+  type AutofillRequest,
+} from '../filler.js';
+import { t } from '../i18n.js';
+import { READY_RUN_KEY } from '../menu.js';
 import { readPosting, type RawPosting } from '../reader.js';
 import { Popup } from './Popup.js';
 import './popup.css';
@@ -23,6 +30,24 @@ async function readTab(): Promise<RawPosting | null> {
   }
 }
 
+/* The same tab, and only on the candidate's click: detect reads, fill writes (#171). */
+async function autofillTab(
+  request: AutofillRequest,
+): Promise<AutofillReport | null> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !/^https?:/.test(tab.url ?? '')) return null;
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: autofill,
+      args: [request],
+    });
+    return (result?.result as AutofillReport | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
     <Popup
@@ -33,7 +58,30 @@ createRoot(document.getElementById('root') as HTMLElement).render(
       signOut={() => firebaseSession.signOut()}
       client={createTrackerClient(API_BASE, () => firebaseSession.idToken())}
       readTab={readTab}
+      autofill={autofillTab}
       openTab={(url) => void chrome.tabs.create({ url })}
+      takeReady={async () => {
+        const got = await chrome.storage.session.get(READY_RUN_KEY);
+        const runId = got[READY_RUN_KEY];
+        if (typeof runId !== 'string') return null;
+        await chrome.storage.session.remove(READY_RUN_KEY);
+        /* Seen: the icon's check has done its job. */
+        void chrome.action.setBadgeText({ text: '' });
+        void chrome.action.setTitle({ title: t('actionTitle') });
+        return runId;
+      }}
+      download={(fileName, base64) => {
+        /* A link with `download`, from the popup's own page: no permission. */
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const url = URL.createObjectURL(
+          new Blob([bytes], { type: 'application/pdf' }),
+        );
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }}
       appUrl={APP_URL}
       extensionId={chrome.runtime.id}
     />

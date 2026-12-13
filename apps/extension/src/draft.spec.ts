@@ -34,15 +34,23 @@ describe('recognising a posting already tracked', () => {
 });
 
 describe('the draft a page starts', () => {
-  it('guesses the role from the page title when no posting is published', () => {
+  it('guesses the role and company from the page title when no posting is published', () => {
     const draft = draftFrom({
       url: 'https://careers.acme.com/jobs/7',
       pageTitle: 'Controller – Aster & Vale | Careers',
     });
     expect(draft).toMatchObject({
       title: 'Controller',
+      company: 'Aster & Vale',
       source: 'company_site',
       posting_url: 'https://careers.acme.com/jobs/7',
     });
+    expect(
+      draftFrom({
+        url: 'https://www.getonbrd.com/jobs/qa',
+        pageTitle:
+          'QA Automation Engineer at ARKHO - Remote (work from home) | Get on Board',
+      }),
+    ).toMatchObject({ title: 'QA Automation Engineer', company: 'ARKHO' });
   });
 });

@@ -2099,7 +2099,24 @@ search** (Applications · Calendar), above Workspace.
 | 168 | `library-real-thumbnails`         | modifies `resume-library`                                                                                        | 🔨     |
 | 169 | `resume-watermark`                | modifies `pdf-export`, `billing-plans`, `template-editing`, `resume-sharing`                                     | ✅     |
 | 170 | `get-started-checklist`           | `get-started` (modifies `user-profile`)                                                                          | 🔨     |
+| 171 | `extension-autofill`              | modifies `browser-extension`                                                                                     | 🔨     |
 
+- `extension-autofill`: on an employer's application form, the extension **shows the details it
+  will use, from the chosen resume** (gaps named, an edit link), then **fills the contact and
+  education fields** (name, email, phone, location, LinkedIn, GitHub, website, current title and
+  company, school, degree, field, graduation year), **attaches that resume as a PDF** — the one
+  linked to this application first, else the newest — and **adds the cover letter** (PDF or text).
+  It also offers **Tailor a new resume to this job**, saves the **posted salary** and a **note**
+  with a job, and opens on **Alt+Shift+R**. **Right-click a selection** to save it as a job or
+  **tailor to it in the background** (`POST /runs/unattended` from the career record, one
+  tailoring, no questions; icon ✓ when ready, an in-app notice while it is written);
+  a **My resumes** tab lists, downloads and opens resumes. Postings in **microdata** (Get on Board)
+  are read too. New permission: `contextMenus`. It **never submits**, never answers screening, salary,
+  eligibility or demographic questions, never overwrites a field, and is not offered on LinkedIn.
+  After the candidate submits on the site, **I submitted it** records the submission through
+  `PUT /applications/:id/submission` (creating the application first when untracked). Same
+  `activeTab` + `scripting` permissions; **no server change, zero LLM spend; PII held in the
+  popup's memory only.**
 - `get-started-checklist`: a **Get started card** in the expanded sidebar's empty space, above
   Referral: build your career profile, create your first resume, track your first application,
   test a skill, with **"N of 4 done"** and a meter. Each tick is **decided on the server from the

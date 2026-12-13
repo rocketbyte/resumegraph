@@ -102,6 +102,8 @@ export function createInMemoryRunStore(): RunStore {
            value rather than treating it as absent. */
         ...(input.job_text === undefined ? {} : { job_text: input.job_text }),
         ...(input.resume_source && { resume_source: input.resume_source }),
+        ...(input.unattended && { unattended: input.unattended }),
+        ...(input.job_label && { job_label: input.job_label }),
         ...(input.funded_by && { funded_by: input.funded_by }),
         status: 'analyzing',
         created_at: now,

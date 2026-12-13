@@ -67,4 +67,40 @@ describe('reading a job posting from the page', () => {
     expect(raw.title).toBeUndefined();
     expect(raw.pageTitle).toBe('Senior Accountant - Brightline | LinkedIn');
   });
+
+  it('reads the posted salary range, and drops one it cannot trust', () => {
+    const salaryOf = (baseSalary: unknown) =>
+      readPosting(
+        page(
+          jsonLd({
+            '@type': 'JobPosting',
+            title: 'Senior Accountant',
+            baseSalary,
+          }),
+        ),
+      ).salary;
+
+    expect(
+      salaryOf({
+        '@type': 'MonetaryAmount',
+        currency: 'usd',
+        value: {
+          '@type': 'QuantitativeValue',
+          minValue: '85,000',
+          maxValue: 105000,
+          unitText: 'YEAR',
+        },
+      }),
+    ).toEqual({ currency: 'USD', period: 'year', min: 85000, max: 105000 });
+    expect(
+      salaryOf({ currency: 'EUR', value: 42.5, unitText: 'HOUR' }),
+    ).toEqual({ currency: 'EUR', period: 'hour', min: 43, max: 43 });
+    /* A reversed range or an unknown period is not saved. */
+    expect(
+      salaryOf({ currency: 'USD', value: { minValue: 9, maxValue: 1 } }),
+    ).toBeUndefined();
+    expect(
+      salaryOf({ currency: 'USD', value: { value: 10, unitText: 'WEEK' } }),
+    ).toBeUndefined();
+  });
 });

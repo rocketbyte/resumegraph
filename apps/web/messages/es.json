@@ -1084,6 +1084,7 @@
   "score_match": "{score}% de coincidencia",
   "score_note_original": "Medida frente a la oferta antes de adaptar.",
   "score_note_tailored": "Medida con esta oferta después de agregar tus respuestas de la entrevista.",
+  "score_note_background": "Medida con esta oferta. Se escribió en segundo plano desde tu currículum global, sin preguntas de entrevista.",
   "score_original": "Coincidencia original",
   "score_unchanged": "Igual que tu currículum original",
   "score_delta": "+{delta} puntos",
@@ -2408,5 +2409,13 @@
   "gs_all_set": "¡Todo listo!",
   "gs_all_set_body": "Completaste todos los pasos. ¡Mucha suerte en tu búsqueda!",
   "nav_tailor_action": "Adaptar un currículum",
-  "lib_empty_first_alt": "Empezar en blanco o desde tu currículum"
+  "lib_empty_first_alt": "Empezar en blanco o desde tu currículum",
+  "background_resume_this_job": "esta oferta",
+  "background_resume_writing": "Preparando tu currículum para {job}…",
+  "background_resume_writing_detail": "A partir de tu currículum global. Tarda alrededor de un minuto y puedes seguir trabajando.",
+  "background_resume_ready": "Tu currículum para {job} está listo",
+  "background_resume_ready_detail": "Ya está en tu biblioteca, adaptado a la oferta.",
+  "background_resume_failed": "No pudimos terminar tu currículum para {job}",
+  "background_resume_failed_detail": "Ábrelo para intentarlo de nuevo. Reintentar no usa otra adaptación.",
+  "background_resume_open": "Abrir"
 }

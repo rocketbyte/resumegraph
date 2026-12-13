@@ -7,6 +7,8 @@ export interface MatchScoreCardProps {
   before: number | null;
   /** The TAILORED resume's match, derived from the finished run (#27). */
   after: number | null;
+  /** Written in the background, with no interview to speak of. */
+  unattended?: boolean;
 }
 
 /**
@@ -30,7 +32,11 @@ export interface MatchScoreCardProps {
  * It draws no panel of its own: it sits inside the saved resume's score panel,
  * and a panel within that panel cost the ring and its label their room.
  */
-export function MatchScoreCard({ before, after }: MatchScoreCardProps) {
+export function MatchScoreCard({
+  before,
+  after,
+  unattended = false,
+}: MatchScoreCardProps) {
   if (after == null && before == null) return null;
 
   const headline = after ?? (before as number);
@@ -78,7 +84,11 @@ export function MatchScoreCard({ before, after }: MatchScoreCardProps) {
       </div>
 
       <p className="text-xs/[1.6] text-(--color-text-muted)">
-        {tailored ? m.score_note_tailored() : m.score_note_original()}
+        {!tailored
+          ? m.score_note_original()
+          : unattended
+            ? m.score_note_background()
+            : m.score_note_tailored()}
       </p>
     </div>
   );

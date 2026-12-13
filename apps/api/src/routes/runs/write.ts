@@ -141,32 +141,30 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
     }
   }
 
+  /** What a write needs that the request decided: the answers, merged. */
+  interface Prepared {
+    groundingResume: ResumeObject | undefined;
+    writerAnswers: WriterAnswer[];
+    mergedAnswers: InterviewAnswer[];
+    mergedWriterAnswers: WriterAnswer[];
+  }
+
   /**
-   * The rewrite, streamed over SSE, from a run that has been analyzed.
+   * Everything before the writer runs: answers reconciled against the record,
+   * merged onto what the run holds, and the run marked `writing`.
    *
    * `requested` is what this request adds; everything the run already holds is
    * merged under it, so an empty list rewrites from the stored answers alone —
-   * which is what a retry is. `enrichAll` hands the career record every answer
-   * rather than only this request's: a retry's answers never reached it, and
-   * enrichment skips the ones it already has.
+   * which is what a retry is, and what a resume written in the background
+   * (no interview, #171) is.
    */
-  async function rewrite(
-    c: Context,
+  async function prepare(
     owner: string,
     run: RunRecord,
     jobSpec: JobSpec,
     gapReport: GapReport,
     requested: SubmitAnswersRequest['answers'],
-    enrichAll: boolean,
-  ): Promise<Response> {
-    /*
-     * Re-read rather than trusted from the client. An attribution names a role,
-     * and a role key the record does not hold must not survive the trip — a
-     * fabricated one would otherwise reach the writer as if the candidate had
-     * chosen it. `reconcileAttribution` drops what no longer resolves, so a
-     * record edited mid-interview degrades the answer to unplaced instead of
-     * silently pointing it at whatever now sits in that slot.
-     */
+  ): Promise<Prepared> {
     const groundingResume = await runGrounding(owner, run);
     const questions = deriveQuestions(gapReport, jobSpec, groundingResume);
     const questionById = new Map(questions.map((q) => [q.requirement_id, q]));
@@ -243,17 +241,141 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
       status: 'writing',
       answers: mergedAnswers,
     });
+    return {
+      groundingResume,
+      writerAnswers,
+      mergedAnswers,
+      mergedWriterAnswers,
+    };
+  }
 
+  /**
+   * The writer itself: the resume written and stored, and the record
+   * enriched. Answers the result and its match, or null when the writer
+   * produced none; throws on failure — the caller decides how its client hears
+   * of either. `enrichAll` hands the career record every answer rather than
+   * only this request's: a retry's answers never reached it, and enrichment
+   * skips the ones it already has.
+   */
+  async function produce(
+    owner: string,
+    run: RunRecord,
+    jobSpec: JobSpec,
+    gapReport: GapReport,
+    prepared: Prepared,
+    enrichAll: boolean,
+    onDelta: (text: string) => Promise<void>,
+  ): Promise<{ tailored: TailoredResume; score: number } | null> {
+    const {
+      groundingResume,
+      writerAnswers,
+      mergedAnswers,
+      mergedWriterAnswers,
+    } = prepared;
+    let tailored: TailoredResume | undefined;
+    let carriedPresentation: ResumePresentation | undefined;
+    for await (const ev of deps.pipeline.write({
+      resume_text: run.resume_text,
+      job_spec: jobSpec,
+      gap_report: gapReport,
+      /* Everything the run knows, not only what this request carried:
+             a follow-up about one gap must not cost the resume the answers
+             that produced it. */
+      answers: mergedWriterAnswers,
+      grounding: groundingResume,
+    })) {
+      if (ev.type === 'delta') {
+        await onDelta(ev.text);
+      } else {
+        tailored = ev.tailored;
+        logUsage({ run_id: run.run_id }, ev.usage.node, ev.usage);
+      }
+    }
+
+    if (tailored) {
+      /*
+       * A resume written FROM the career record keeps what the writer
+       * cannot express of it: the person's contact details and links, and
+       * the sections they wrote themselves. Deterministic, after the model,
+       * and composing nothing — see `carryFromRecord`. The sections arrive
+       * as the editor's own additions, so they are editable like any other,
+       * and are only seeded when the candidate has not designed this
+       * document yet.
+       */
+      if (run.resume_source === 'career_profile' && groundingResume) {
+        const carried = carryFromRecord(groundingResume, tailored);
+        tailored = carried.result;
+        if (!run.presentation && carried.edits.length > 0) {
+          carriedPresentation = presentationFromRecord(
+            carried.edits,
+            new Date(),
+          );
+        }
+      }
+      await deps.runStore.update(run.run_id, owner, {
+        status: 'done',
+        result: tailored,
+        ...(carriedPresentation && { presentation: carriedPresentation }),
+      });
+      await deps.resolveFailure(owner, run.run_id, 'run.write');
+
+      // The record hears what the interview learned. After the result is
+      // stored, so a failure here costs the candidate nothing.
+      await enrichRecord(
+        owner,
+        run.run_id,
+        tailored,
+        enrichAll ? mergedWriterAnswers : writerAnswers,
+        {
+          grounding: groundingResume,
+          label: run.job_spec?.title,
+        },
+      );
+      return {
+        tailored,
+        score: scoreAfterTailoring({
+          jobSpec,
+          gapReport,
+          answers: mergedAnswers,
+          stillMissing: tailored.still_missing,
+          tailoredText: resumeObjectToText(
+            asResumeObject(tailored.resume_object),
+          ),
+        }),
+      };
+    }
+    return null;
+  }
+
+  /** A failed write: reported, audited for retry, and the run marked failed. */
+  async function failWrite(owner: string, runId: string, err: unknown) {
+    await deps.reportFailure(err, {
+      process: 'run.write',
+      subjectId: runId,
+      ownerId: owner,
+      retry: 'server',
+    });
+    await markFailed(runId, owner);
+  }
+
+  /**
+   * The rewrite, streamed over SSE, from a run that has been analyzed — the
+   * app's interview path, watched as it is written.
+   */
+  async function rewrite(
+    c: Context,
+    owner: string,
+    run: RunRecord,
+    jobSpec: JobSpec,
+    gapReport: GapReport,
+    requested: SubmitAnswersRequest['answers'],
+    enrichAll: boolean,
+  ): Promise<Response> {
+    const prepared = await prepare(owner, run, jobSpec, gapReport, requested);
     return streamSSE(c, async (stream) => {
       /* Reported, audited for retry, and the run marked failed — then told. */
       const fail = async (err: unknown, code: string) => {
-        await deps.reportFailure(err, {
-          process: 'run.write',
-          subjectId: run.run_id,
-          ownerId: owner,
-          retry: 'server',
-        });
-        await markFailed(run.run_id, owner);
+        await failWrite(owner, run.run_id, err);
         await stream.writeSSE({
           event: 'error',
           data:
@@ -263,68 +385,19 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
         });
       };
       try {
-        let tailored: TailoredResume | undefined;
-        let carriedPresentation: ResumePresentation | undefined;
-        for await (const ev of deps.pipeline.write({
-          resume_text: run.resume_text,
-          job_spec: jobSpec,
-          gap_report: gapReport,
-          /* Everything the run knows, not only what this request carried:
-             a follow-up about one gap must not cost the resume the answers
-             that produced it. */
-          answers: mergedWriterAnswers,
-          grounding: groundingResume,
-        })) {
-          if (ev.type === 'delta') {
-            await stream.writeSSE({ event: 'delta', data: ev.text });
-          } else {
-            tailored = ev.tailored;
-            logUsage({ run_id: run.run_id }, ev.usage.node, ev.usage);
-          }
-        }
-
-        if (tailored) {
-          /*
-           * A resume written FROM the career record keeps what the writer
-           * cannot express of it: the person's contact details and links, and
-           * the sections they wrote themselves. Deterministic, after the model,
-           * and composing nothing — see `carryFromRecord`. The sections arrive
-           * as the editor's own additions, so they are editable like any other,
-           * and are only seeded when the candidate has not designed this
-           * document yet.
-           */
-          if (run.resume_source === 'career_profile' && groundingResume) {
-            const carried = carryFromRecord(groundingResume, tailored);
-            tailored = carried.result;
-            if (!run.presentation && carried.edits.length > 0) {
-              carriedPresentation = presentationFromRecord(
-                carried.edits,
-                new Date(),
-              );
-            }
-          }
-          await deps.runStore.update(run.run_id, owner, {
-            status: 'done',
-            result: tailored,
-            ...(carriedPresentation && { presentation: carriedPresentation }),
-          });
-          await deps.resolveFailure(owner, run.run_id, 'run.write');
-
-          // The record hears what the interview learned. After the result is
-          // stored, so a failure here costs the candidate nothing.
-          await enrichRecord(
-            owner,
-            run.run_id,
-            tailored,
-            enrichAll ? mergedWriterAnswers : writerAnswers,
-            {
-              grounding: groundingResume,
-              label: run.job_spec?.title,
-            },
-          );
+        const out = await produce(
+          owner,
+          run,
+          jobSpec,
+          gapReport,
+          prepared,
+          enrichAll,
+          (text) => stream.writeSSE({ event: 'delta', data: text }),
+        );
+        if (out) {
           await stream.writeSSE({
             event: 'result',
-            data: JSON.stringify(tailored),
+            data: JSON.stringify(out.tailored),
           });
           /*
            * The tailored resume's match, as its own event (#27).
@@ -339,22 +412,7 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
            * has already finished the run by the time it arrives — and
            * `parseSse` ignores unknown events anyway. Derived, so no LLM call.
            */
-          await stream.writeSSE({
-            event: 'score',
-            data: String(
-              /* The number a reload derives: every answer the run holds,
-                 and the words that reached the page. */
-              scoreAfterTailoring({
-                jobSpec,
-                gapReport,
-                answers: mergedAnswers,
-                stillMissing: tailored.still_missing,
-                tailoredText: resumeObjectToText(
-                  asResumeObject(tailored.resume_object),
-                ),
-              }),
-            ),
-          });
+          await stream.writeSSE({ event: 'score', data: String(out.score) });
         } else {
           // Left as `writing`, this run would never settle.
           await fail(new Error('the writer produced no result'), 'no_result');
@@ -365,5 +423,36 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
     });
   }
 
-  return { rewrite };
+  /**
+   * The same write, unwatched (#171): no interview and no stream — the resume
+   * is written from the career record alone, stored, and answered once. A
+   * failure is reported and marks the run failed, exactly as a streamed one
+   * does; the run's page offers the retry.
+   */
+  async function writeUnattended(
+    owner: string,
+    run: RunRecord,
+    jobSpec: JobSpec,
+    gapReport: GapReport,
+  ): Promise<{ tailored: TailoredResume; score: number } | { error: unknown }> {
+    const prepared = await prepare(owner, run, jobSpec, gapReport, []);
+    try {
+      const out = await produce(
+        owner,
+        run,
+        jobSpec,
+        gapReport,
+        prepared,
+        true,
+        async () => undefined,
+      );
+      if (out) return out;
+      throw new Error('the writer produced no result');
+    } catch (error) {
+      await failWrite(owner, run.run_id, error);
+      return { error };
+    }
+  }
+
+  return { rewrite, writeUnattended };
 }

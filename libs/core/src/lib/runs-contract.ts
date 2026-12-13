@@ -189,6 +189,25 @@ export const AnswerSchema = z.object({
 export type Answer = z.infer<typeof AnswerSchema>;
 
 /** `POST /runs/:id/answers` request. */
+/**
+ * `POST /runs/unattended` (#171): tailor a resume to an application's saved
+ * posting from the career record, analyzed and written in one request with no
+ * interview — the browser extension's one-click path. Only the application is
+ * named; the posting and the record are read server-side.
+ */
+export const UnattendedRunRequestSchema = z.object({
+  application_id: z.string().min(1).max(128),
+});
+export type UnattendedRunRequest = z.infer<typeof UnattendedRunRequestSchema>;
+
+/** Its answer: the run, written, or already being written for this job. */
+export const UnattendedRunResponseSchema = z.object({
+  run_id: z.string(),
+  status: z.enum(['analyzing', 'writing', 'done']),
+  match_score: z.number().optional(),
+});
+export type UnattendedRunResponse = z.infer<typeof UnattendedRunResponseSchema>;
+
 export const SubmitAnswersRequestSchema = z.object({
   answers: z.array(AnswerSchema),
 });
@@ -359,6 +378,12 @@ export const RunViewSchema = z.object({
    */
   funded_by: ReservationSourceSchema.optional(),
   /**
+   * Written in the background from the career record, with no interview
+   * (`POST /runs/unattended`). Absent for every other run, so a screen that
+   * speaks of "your interview answers" can say something true instead.
+   */
+  unattended: z.literal(true).optional(),
+  /**
    * The name the candidate gave this document, if they gave it one.
    *
    * OPTIONAL, and optional in the strong sense: absent does not mean "untitled
@@ -513,6 +538,13 @@ export const RunSummarySchema = z.object({
    * parsing, and a reader without it simply reads the resume once per tab.
    */
   updated_at: z.string().optional(),
+  /**
+   * Written in the background without an interview (#171): the app tells its
+   * owner when it settles. Absent on every other run.
+   */
+  unattended: z.literal(true).optional(),
+  /** The job a background resume is for ("Role at Company"); see the record. */
+  job_label: z.string().max(200).optional(),
 });
 export type RunSummary = z.infer<typeof RunSummarySchema>;
 

@@ -1,10 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { ApplicationSummary } from '@resumegraph/core';
+import type {
+  ApplicationSummary,
+  CoverLetterSummary,
+  RunSummary,
+} from '@resumegraph/core';
 import {
   InvalidFieldError,
   SignedOutError,
   type TrackerClient,
 } from '../api.js';
+import { applicantFrom, resumeFileName, type Applicant } from '../applicant.js';
+import type { AutofillReport, AutofillRequest } from '../filler.js';
 import {
   draftFrom,
   toNewApplication,
@@ -21,7 +27,16 @@ export interface PopupProps {
   client: TrackerClient;
   /** Reads the active tab, or null when the page cannot be read. */
   readTab(): Promise<RawPosting | null>;
+  /** Runs the form filler on the active tab (#171); null when it cannot run. */
+  autofill(request: AutofillRequest): Promise<AutofillReport | null>;
   openTab(url: string): void;
+  /** Saves a PDF to the candidate's downloads. */
+  download(fileName: string, base64: string): void;
+  /**
+   * A resume the right-click wrote in the background since the popup last
+   * opened, taken once (and the icon's check cleared), or null.
+   */
+  takeReady?(): Promise<string | null>;
   appUrl: string;
   extensionId: string;
 }
@@ -32,7 +47,47 @@ type View =
   | { kind: 'unreadable' }
   | { kind: 'tracked'; application: ApplicationSummary }
   | { kind: 'form'; draft: Draft; error?: string }
-  | { kind: 'saved'; id: string };
+  | { kind: 'saved'; id: string }
+  | {
+      kind: 'apply';
+      resumes: RunSummary[];
+      runId: string;
+      /** The page asks for a cover letter; the picker shows only then. */
+      asksLetter: boolean;
+      letters: CoverLetterSummary[];
+      /** The letter to add, or '' for none. */
+      letterId: string;
+      draft: Draft;
+      tracked?: ApplicationSummary;
+      /** Set once the job is saved from here (tailoring saves it first). */
+      applicationId?: string;
+      error?: string;
+    }
+  | {
+      kind: 'filled';
+      report: AutofillReport;
+      runId: string;
+      letterId: string;
+      draft: Draft;
+      /** The application to record against: tracked, or created on recording. */
+      applicationId?: string;
+      error?: string;
+    }
+  | { kind: 'noResume'; draft: Draft; tracked?: ApplicationSummary }
+  | { kind: 'marked'; id: string };
+
+/* LinkedIn's terms forbid automation on its site; the risk is the candidate's. */
+const onLinkedIn = (url: string) => {
+  try {
+    return /(^|\.)linkedin\.com$/i.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+};
+
+/* A form worth filling: two contact fields, or a resume upload. */
+const fillable = (form: AutofillReport | null) =>
+  Boolean(form && (form.fields.length >= 2 || form.upload));
 
 const FIELD_LABEL: Record<string, MessageKey> = {
   title: 'fieldRole',
@@ -51,6 +106,44 @@ export function Popup(props: PopupProps) {
   const [view, setView] = useState<View>({ kind: 'loading' });
   const [email, setEmail] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  /* The page this popup opened on, or the candidate's resumes. */
+  const [tab, setTab] = useState<'page' | 'resumes'>('page');
+  /* Just written in the background: the popup opens on it. */
+  const [fresh, setFresh] = useState<string | null>(null);
+  useEffect(() => {
+    void props.takeReady?.().then((runId) => {
+      if (!runId) return;
+      setFresh(runId);
+      setTab('resumes');
+    });
+    // Once per opening.
+  }, []);
+  /* Each resume's details, read once: shown before filling, used to fill. */
+  const [details, setDetails] = useState<Record<string, Applicant | 'error'>>(
+    {},
+  );
+  const shownRun = view.kind === 'apply' ? view.runId : null;
+  useEffect(() => {
+    if (!shownRun || details[shownRun]) return;
+    let alive = true;
+    client
+      .resume(shownRun)
+      .then((resume) => applicantFrom(resume))
+      .catch((error: unknown) => {
+        if (error instanceof SignedOutError) {
+          setView({ kind: 'connect', reason: 'signedOut' });
+        }
+        return 'error' as const;
+      })
+      .then(
+        (found) => alive && setDetails((d) => ({ ...d, [shownRun]: found })),
+      );
+    return () => {
+      alive = false;
+    };
+    // Read when the shown resume changes; the cache keeps earlier ones.
+  }, [shownRun]);
 
   useEffect(() => {
     let alive = true;
@@ -62,17 +155,76 @@ export function Popup(props: PopupProps) {
       const raw = await props.readTab();
       if (!alive) return;
       if (!raw) return setView({ kind: 'unreadable' });
+      let tracked: ApplicationSummary | undefined;
       try {
-        const tracked = trackedAs(raw.url, await client.applications());
-        if (!alive) return;
-        if (tracked) return setView({ kind: 'tracked', application: tracked });
+        tracked = trackedAs(raw.url, await client.applications());
       } catch (error) {
         if (error instanceof SignedOutError) {
           return alive && setView({ kind: 'connect', reason: 'signedOut' });
         }
         /* The list is a convenience; the form still opens without it. */
       }
-      if (alive) setView({ kind: 'form', draft: draftFrom(raw) });
+      if (!alive) return;
+      const draft = draftFrom(raw);
+
+      /* An application form on this tab: offer to fill it (#171). Detect only
+         reads; nothing on the page changes until the candidate presses Fill. */
+      const form = onLinkedIn(raw.url)
+        ? null
+        : await props.autofill({ mode: 'detect' });
+      if (form && fillable(form)) {
+        try {
+          const resumes = await client.resumes();
+          if (!alive) return;
+          if (resumes.length === 0) {
+            return setView({ kind: 'noResume', draft, tracked });
+          }
+          let runId = resumes[0].run_id;
+          const letters = form.letter
+            ? await client.coverLetters().catch(() => [])
+            : [];
+          let letterId = '';
+          if (tracked) {
+            /* The documents already linked to this application come first. */
+            const app = await client.application(tracked.id).catch(() => null);
+            const linked = [...(app?.documents ?? [])].reverse();
+            const resume = linked.find(
+              (d) =>
+                d.kind === 'resume' && resumes.some((r) => r.run_id === d.id),
+            );
+            if (resume) runId = resume.id;
+            letterId =
+              linked.find(
+                (d) =>
+                  d.kind === 'cover_letter' &&
+                  letters.some((l) => l.id === d.id),
+              )?.id ?? '';
+          }
+          /* Else the letter written from the chosen resume, if there is one. */
+          letterId ||= letters.find((l) => l.run_id === runId)?.id ?? '';
+          if (alive) {
+            setView({
+              kind: 'apply',
+              resumes,
+              runId,
+              asksLetter: form.letter,
+              letters,
+              letterId,
+              draft,
+              tracked,
+            });
+          }
+          return;
+        } catch (error) {
+          if (error instanceof SignedOutError) {
+            return alive && setView({ kind: 'connect', reason: 'signedOut' });
+          }
+          /* Without the resume list there is nothing to fill with; save instead. */
+        }
+      }
+      if (!alive) return;
+      if (tracked) return setView({ kind: 'tracked', application: tracked });
+      setView({ kind: 'form', draft });
     })();
     return () => {
       alive = false;
@@ -91,6 +243,11 @@ export function Popup(props: PopupProps) {
     setSaving(true);
     try {
       const created = await client.create(toNewApplication(view.draft));
+      const note = view.draft.note.trim();
+      if (note) {
+        /* The job is saved either way; a note that fails is the only loss. */
+        await client.addNote(created.id, note).catch(() => undefined);
+      }
       setView({ kind: 'saved', id: created.id });
     } catch (error) {
       if (error instanceof SignedOutError) {
@@ -110,6 +267,180 @@ export function Popup(props: PopupProps) {
     }
   }
 
+  async function fill() {
+    if (view.kind !== 'apply' || busy) return;
+    setBusy(true);
+    try {
+      const known = details[view.runId];
+      const applicant =
+        known && known !== 'error'
+          ? known
+          : applicantFrom(await client.resume(view.runId));
+      /* A limit or an outage on an export: fill the rest without that file. */
+      const tolerate = (error: unknown) => {
+        if (error instanceof SignedOutError) throw error;
+        return undefined;
+      };
+      const [pdf, letterText, letterPdf] = await Promise.all([
+        client.resumePdf(view.runId).catch(tolerate),
+        view.letterId
+          ? client.coverLetterText(view.letterId).catch(tolerate)
+          : undefined,
+        view.letterId
+          ? client.coverLetterPdf(view.letterId).catch(tolerate)
+          : undefined,
+      ]);
+      const name = resumeFileName(applicant);
+      const report = await props.autofill({
+        mode: 'fill',
+        values: applicant,
+        ...(pdf && { file: { name, base64: pdf } }),
+        ...(view.letterId && {
+          letter: {
+            ...(letterPdf && {
+              file: {
+                name: name.replace(/Resume\.pdf$/, 'Cover Letter.pdf'),
+                base64: letterPdf,
+              },
+            }),
+            ...(letterText && { text: letterText }),
+          },
+        }),
+      });
+      if (!report) return setView({ ...view, error: t('fillFailed') });
+      setView({
+        kind: 'filled',
+        report,
+        runId: view.runId,
+        letterId: view.letterId,
+        draft: view.draft,
+        applicationId: view.applicationId ?? view.tracked?.id,
+      });
+    } catch (error) {
+      if (error instanceof SignedOutError) {
+        setView({ kind: 'connect', reason: 'signedOut' });
+      } else {
+        setView({ ...view, error: t('fillFailed') });
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function markApplied() {
+    if (view.kind !== 'filled' || busy) return;
+    setBusy(true);
+    let applicationId = view.applicationId;
+    try {
+      if (!applicationId) {
+        /* Created as saved; recording the submission moves it to applied, so
+           the stage history and its date are the server's own. */
+        const created = await client.create(
+          toNewApplication({ ...view.draft, stage: 'saved' }),
+        );
+        applicationId = created.id;
+      }
+      await client.recordSubmission(
+        applicationId,
+        view.runId,
+        view.letterId || undefined,
+      );
+      setView({ kind: 'marked', id: applicationId });
+    } catch (error) {
+      if (error instanceof SignedOutError) {
+        setView({ kind: 'connect', reason: 'signedOut' });
+      } else {
+        const field =
+          error instanceof InvalidFieldError
+            ? t(FIELD_LABEL[error.field] ?? 'fieldRole')
+            : null;
+        /* Keep a created application, so trying again never makes a second. */
+        setView({
+          ...view,
+          applicationId,
+          error: field ? t('invalidField', field) : t('failed'),
+        });
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* Tailoring needs the job in the tracker: it reads the posting from there. */
+  async function tailorForJob() {
+    if ((view.kind !== 'apply' && view.kind !== 'noResume') || busy) return;
+    setBusy(true);
+    try {
+      let id =
+        (view.kind === 'apply' ? view.applicationId : undefined) ??
+        view.tracked?.id;
+      if (!id) {
+        id = (
+          await client.create(
+            toNewApplication({ ...view.draft, stage: 'saved' }),
+          )
+        ).id;
+        if (view.kind === 'apply') setView({ ...view, applicationId: id });
+      }
+      props.openTab(
+        `${appUrl}/resumes/new?application=${encodeURIComponent(id)}`,
+      );
+    } catch (error) {
+      if (error instanceof SignedOutError) {
+        setView({ kind: 'connect', reason: 'signedOut' });
+      } else if (view.kind === 'apply') {
+        setView({ ...view, error: t('failed') });
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const saveInstead = () => {
+    if (view.kind !== 'apply' && view.kind !== 'noResume') return;
+    setView(
+      view.tracked
+        ? { kind: 'tracked', application: view.tracked }
+        : { kind: 'form', draft: view.draft },
+    );
+  };
+
+  const dateOf = (iso: string) => new Date(iso).toLocaleDateString();
+  const resumeLabel = (r: RunSummary) => {
+    const label =
+      r.name ??
+      r.job_label ??
+      r.target_role ??
+      t('untitledResume', dateOf(r.created_at));
+    const score = r.match_score_after ?? r.match_score;
+    return score === undefined
+      ? label
+      : `${label} · ${t('matchShort', String(Math.round(score)))}`;
+  };
+  const letterLabel = (l: CoverLetterSummary) =>
+    l.target_role ?? t('letterFrom', dateOf(l.created_at));
+
+  const salaryText = (salary: NonNullable<Draft['salary']>) => {
+    const money = (n: number) =>
+      new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency: salary.currency,
+        maximumFractionDigits: 0,
+      }).format(n);
+    const range =
+      salary.min !== undefined && salary.max !== undefined
+        ? salary.min === salary.max
+          ? money(salary.min)
+          : `${money(salary.min)}–${money(salary.max)}`
+        : money((salary.min ?? salary.max) as number);
+    const per = {
+      year: t('perYear'),
+      month: t('perMonth'),
+      hour: t('perHour'),
+    }[salary.period];
+    return `${range} / ${per}`;
+  };
+
   const edit = (patch: Partial<Draft>) =>
     view.kind === 'form' &&
     setView({ kind: 'form', draft: { ...view.draft, ...patch } });
@@ -122,144 +453,366 @@ export function Popup(props: PopupProps) {
   return (
     <main className="popup">
       <header className="popup__head">
-        <span className="popup__brand" aria-hidden="true">
-          RG
-        </span>
+        <img className="popup__brand" src="/logo.svg" alt="" />
         <span className="popup__name">Resume Graph</span>
       </header>
 
-      {view.kind === 'loading' && (
-        <p className="popup__muted" role="status">
-          {t('reading')}
-        </p>
+      {email && view.kind !== 'connect' && (
+        <div className="popup__tabs" role="tablist">
+          {(['page', 'resumes'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              className="popup__tab"
+              onClick={() => setTab(id)}
+            >
+              {id === 'page' ? t('tabPage') : t('tabResumes')}
+            </button>
+          ))}
+        </div>
       )}
 
-      {view.kind === 'connect' && (
-        <section className="popup__panel">
-          <h1>{t('connectTitle')}</h1>
-          <p className="popup__muted">
-            {view.reason === 'signedOut' ? t('signedOut') : t('connectText')}
-          </p>
-          <button type="button" className="btn btn--primary" onClick={connect}>
-            {t('connectButton')}
-          </button>
-          <p className="popup__hint">{t('connectHint')}</p>
-        </section>
-      )}
-
-      {view.kind === 'unreadable' && (
-        <p className="popup__muted" role="alert">
-          {t('unreadable')}
-        </p>
-      )}
-
-      {view.kind === 'tracked' && (
-        <section className="popup__panel">
-          <h1>{t('alreadyTracked')}</h1>
-          <p className="popup__muted">
-            <strong>{view.application.title}</strong> ·{' '}
-            {view.application.company}
-          </p>
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => openApplication(view.application.id)}
-          >
-            {t('openApplication')}
-          </button>
-        </section>
-      )}
-
-      {view.kind === 'saved' && (
-        <section className="popup__panel" role="status">
-          <h1>{t('saved')}</h1>
-          <button
-            type="button"
-            className="btn btn--primary"
-            onClick={() => openApplication(view.id)}
-          >
-            {t('openApplication')}
-          </button>
-        </section>
-      )}
-
-      {view.kind === 'form' && (
-        <form className="popup__form" onSubmit={save} noValidate>
-          <h1>{t('formTitle')}</h1>
-          <label>
-            <span>{t('fieldRole')}</span>
-            <input
-              value={view.draft.title}
-              onChange={(e) => edit({ title: e.target.value })}
-              required
-              maxLength={200}
-            />
-          </label>
-          <label>
-            <span>{t('fieldCompany')}</span>
-            <input
-              value={view.draft.company}
-              onChange={(e) => edit({ company: e.target.value })}
-              required
-              maxLength={200}
-            />
-          </label>
-          <div className="popup__row">
-            <label>
-              <span>{t('fieldLocation')}</span>
-              <input
-                value={view.draft.location}
-                onChange={(e) => edit({ location: e.target.value })}
-                maxLength={200}
-              />
-            </label>
-            <label>
-              <span>{t('fieldWorkMode')}</span>
-              <select
-                value={view.draft.work_mode}
-                onChange={(e) =>
-                  edit({ work_mode: e.target.value as Draft['work_mode'] })
-                }
-              >
-                <option value="">{t('workModeAny')}</option>
-                <option value="remote">{t('workModeRemote')}</option>
-                <option value="hybrid">{t('workModeHybrid')}</option>
-                <option value="onsite">{t('workModeOnsite')}</option>
-              </select>
-            </label>
-          </div>
-          <fieldset>
-            <legend>{t('fieldStage')}</legend>
-            <div className="popup__segmented">
-              {(['applied', 'saved'] as const).map((stage) => (
-                <label
-                  key={stage}
-                  data-on={view.draft.stage === stage || undefined}
-                >
-                  <input
-                    type="radio"
-                    name="stage"
-                    value={stage}
-                    checked={view.draft.stage === stage}
-                    onChange={() => edit({ stage })}
-                  />
-                  {stage === 'applied' ? t('stageApplied') : t('stageSaved')}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <p className="popup__hint">
-            {view.draft.posting_text ? t('postingFound') : t('postingMissing')}
-          </p>
-          {view.error && (
-            <p className="popup__error" role="alert">
-              {view.error}
+      {tab === 'resumes' && email && view.kind !== 'connect' ? (
+        <Library
+          client={client}
+          appUrl={appUrl}
+          openTab={props.openTab}
+          download={props.download}
+          label={resumeLabel}
+          fresh={fresh}
+          onSignedOut={() => setView({ kind: 'connect', reason: 'signedOut' })}
+        />
+      ) : (
+        <>
+          {view.kind === 'loading' && (
+            <p className="popup__muted" role="status">
+              {t('reading')}
             </p>
           )}
-          <button type="submit" className="btn btn--primary" disabled={saving}>
-            {saving ? t('saving') : t('save')}
-          </button>
-        </form>
+
+          {view.kind === 'connect' && (
+            <section className="popup__panel">
+              <h1>{t('connectTitle')}</h1>
+              <p className="popup__muted">
+                {view.reason === 'signedOut'
+                  ? t('signedOut')
+                  : t('connectText')}
+              </p>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={connect}
+              >
+                {t('connectButton')}
+              </button>
+              <p className="popup__hint">{t('connectHint')}</p>
+            </section>
+          )}
+
+          {view.kind === 'unreadable' && (
+            <p className="popup__muted" role="alert">
+              {t('unreadable')}
+            </p>
+          )}
+
+          {view.kind === 'tracked' && (
+            <section className="popup__panel">
+              <h1>{t('alreadyTracked')}</h1>
+              <p className="popup__muted">
+                <strong>{view.application.title}</strong> ·{' '}
+                {view.application.company}
+              </p>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => openApplication(view.application.id)}
+              >
+                {t('openApplication')}
+              </button>
+            </section>
+          )}
+
+          {view.kind === 'apply' && (
+            <section className="popup__panel">
+              <h1>{t('applyTitle')}</h1>
+              <p className="popup__muted">{t('applyText')}</p>
+              <label>
+                <span>{t('fieldResume')}</span>
+                <select
+                  value={view.runId}
+                  onChange={(e) => {
+                    const runId = e.target.value;
+                    setView({
+                      ...view,
+                      runId,
+                      /* The letter follows the resume it was written from. */
+                      letterId:
+                        view.letters.find((l) => l.run_id === runId)?.id ??
+                        view.letterId,
+                      error: undefined,
+                    });
+                  }}
+                >
+                  {view.resumes.map((r) => (
+                    <option key={r.run_id} value={r.run_id}>
+                      {resumeLabel(r)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <Details
+                applicant={details[view.runId]}
+                onEdit={() =>
+                  props.openTab(
+                    `${appUrl}/resumes/${encodeURIComponent(view.runId)}/editor`,
+                  )
+                }
+              />
+
+              {view.asksLetter && view.letters.length > 0 && (
+                <label>
+                  <span>{t('fieldLetter')}</span>
+                  <select
+                    value={view.letterId}
+                    onChange={(e) =>
+                      setView({ ...view, letterId: e.target.value })
+                    }
+                  >
+                    <option value="">{t('noLetter')}</option>
+                    {view.letters.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {letterLabel(l)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {view.error && (
+                <p className="popup__error" role="alert">
+                  {view.error}
+                </p>
+              )}
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => void fill()}
+                disabled={busy}
+              >
+                {busy ? t('filling') : t('fillButton')}
+              </button>
+              <div className="popup__links">
+                <button
+                  type="button"
+                  className="popup__link"
+                  onClick={() => void tailorForJob()}
+                  disabled={busy}
+                >
+                  {t('tailorForJob')}
+                </button>
+                <button
+                  type="button"
+                  className="popup__link"
+                  onClick={saveInstead}
+                >
+                  {t('saveInstead')}
+                </button>
+              </div>
+            </section>
+          )}
+
+          {view.kind === 'filled' && (
+            <section className="popup__panel">
+              <h1>{t('filledTitle')}</h1>
+              <ul className="popup__report" role="status">
+                <li>
+                  {view.report.fields.length > 0
+                    ? t('filledCount', String(view.report.fields.length))
+                    : t('nothingFilled')}
+                </li>
+                <li>
+                  {view.report.upload ? t('attached') : t('attachYourself')}
+                </li>
+                {view.letterId && (
+                  <li>
+                    {view.report.letter
+                      ? t('letterAdded')
+                      : t('letterYourself')}
+                  </li>
+                )}
+                {view.report.requiredLeft > 0 && (
+                  <li>{t('requiredLeft', String(view.report.requiredLeft))}</li>
+                )}
+              </ul>
+              <p className="popup__hint">{t('submitHint')}</p>
+              {view.error && (
+                <p className="popup__error" role="alert">
+                  {view.error}
+                </p>
+              )}
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => void markApplied()}
+                disabled={busy}
+              >
+                {busy ? t('marking') : t('markApplied')}
+              </button>
+            </section>
+          )}
+
+          {view.kind === 'noResume' && (
+            <section className="popup__panel">
+              <h1>{t('noResumeTitle')}</h1>
+              <p className="popup__muted">{t('noResumeText')}</p>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => void tailorForJob()}
+                disabled={busy}
+              >
+                {t('tailorButton')}
+              </button>
+              <button
+                type="button"
+                className="popup__link"
+                onClick={saveInstead}
+              >
+                {t('saveInstead')}
+              </button>
+            </section>
+          )}
+
+          {view.kind === 'marked' && (
+            <section className="popup__panel" role="status">
+              <h1>{t('markedApplied')}</h1>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => openApplication(view.id)}
+              >
+                {t('openApplication')}
+              </button>
+            </section>
+          )}
+
+          {view.kind === 'saved' && (
+            <section className="popup__panel" role="status">
+              <h1>{t('saved')}</h1>
+              <button
+                type="button"
+                className="btn btn--primary"
+                onClick={() => openApplication(view.id)}
+              >
+                {t('openApplication')}
+              </button>
+            </section>
+          )}
+
+          {view.kind === 'form' && (
+            <form className="popup__form" onSubmit={save} noValidate>
+              <h1>{t('formTitle')}</h1>
+              <label>
+                <span>{t('fieldRole')}</span>
+                <input
+                  value={view.draft.title}
+                  onChange={(e) => edit({ title: e.target.value })}
+                  required
+                  maxLength={200}
+                />
+              </label>
+              <label>
+                <span>{t('fieldCompany')}</span>
+                <input
+                  value={view.draft.company}
+                  onChange={(e) => edit({ company: e.target.value })}
+                  required
+                  maxLength={200}
+                />
+              </label>
+              <div className="popup__row">
+                <label>
+                  <span>{t('fieldLocation')}</span>
+                  <input
+                    value={view.draft.location}
+                    onChange={(e) => edit({ location: e.target.value })}
+                    maxLength={200}
+                  />
+                </label>
+                <label>
+                  <span>{t('fieldWorkMode')}</span>
+                  <select
+                    value={view.draft.work_mode}
+                    onChange={(e) =>
+                      edit({ work_mode: e.target.value as Draft['work_mode'] })
+                    }
+                  >
+                    <option value="">{t('workModeAny')}</option>
+                    <option value="remote">{t('workModeRemote')}</option>
+                    <option value="hybrid">{t('workModeHybrid')}</option>
+                    <option value="onsite">{t('workModeOnsite')}</option>
+                  </select>
+                </label>
+              </div>
+              <fieldset>
+                <legend>{t('fieldStage')}</legend>
+                <div className="popup__segmented">
+                  {(['applied', 'saved'] as const).map((stage) => (
+                    <label
+                      key={stage}
+                      data-on={view.draft.stage === stage || undefined}
+                    >
+                      <input
+                        type="radio"
+                        name="stage"
+                        value={stage}
+                        checked={view.draft.stage === stage}
+                        onChange={() => edit({ stage })}
+                      />
+                      {stage === 'applied'
+                        ? t('stageApplied')
+                        : t('stageSaved')}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {view.draft.salary && (
+                <p className="popup__hint">
+                  {t('salaryFound', salaryText(view.draft.salary))}
+                </p>
+              )}
+              <label>
+                <span>{t('fieldNote')}</span>
+                <textarea
+                  value={view.draft.note}
+                  onChange={(e) => edit({ note: e.target.value })}
+                  rows={2}
+                  maxLength={2000}
+                />
+              </label>
+              <p className="popup__hint">
+                {view.draft.posting_text
+                  ? t('postingFound')
+                  : t('postingMissing')}
+              </p>
+              {view.error && (
+                <p className="popup__error" role="alert">
+                  {view.error}
+                </p>
+              )}
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={saving}
+              >
+                {saving ? t('saving') : t('save')}
+              </button>
+            </form>
+          )}
+        </>
       )}
 
       {email && view.kind !== 'connect' && (
@@ -277,5 +830,240 @@ export function Popup(props: PopupProps) {
         </footer>
       )}
     </main>
+  );
+}
+
+const DETAIL_ROWS: {
+  key: MessageKey;
+  value: (a: Applicant) => string | undefined;
+}[] = [
+  { key: 'detailName', value: (a) => a.fullName },
+  { key: 'detailEmail', value: (a) => a.email },
+  { key: 'detailPhone', value: (a) => a.phone },
+  { key: 'detailLocation', value: (a) => a.location },
+  {
+    key: 'detailLinks',
+    value: (a) =>
+      [
+        a.linkedin && 'LinkedIn',
+        a.github && 'GitHub',
+        a.website && t('website'),
+      ]
+        .filter(Boolean)
+        .join(', ') || undefined,
+  },
+  {
+    key: 'detailEducation',
+    value: (a) => [a.degree, a.school].filter(Boolean).join(', ') || undefined,
+  },
+];
+
+/**
+ * What the form will receive, before anything is filled (#171): the candidate
+ * sees that the details are their own, from Resume Graph, and where to change
+ * them. A missing detail is said, not hidden, so a gap is fixed at its source.
+ */
+function Details(props: {
+  applicant: Applicant | 'error' | undefined;
+  onEdit(): void;
+}) {
+  const { applicant } = props;
+  return (
+    <section className="popup__details" aria-label={t('detailsFrom')}>
+      <p className="popup__details-head">{t('detailsFrom')}</p>
+      {applicant === undefined && (
+        <p className="popup__muted" role="status">
+          {t('loadingDetails')}
+        </p>
+      )}
+      {applicant === 'error' && (
+        <p className="popup__muted">{t('detailsUnavailable')}</p>
+      )}
+      {applicant && applicant !== 'error' && (
+        <dl>
+          {DETAIL_ROWS.map(({ key, value }) => {
+            const shown = value(applicant);
+            return (
+              <div key={key}>
+                <dt>{t(key)}</dt>
+                <dd data-missing={shown ? undefined : true}>
+                  {shown ?? t('notInResume')}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      )}
+      <button type="button" className="popup__link" onClick={props.onEdit}>
+        {t('editDetails')}
+      </button>
+    </section>
+  );
+}
+
+/**
+ * The candidate's resumes (#171): every one in the library, newest first, to
+ * download as the PDF the app would give them or to open in the app. One still
+ * waiting for answers opens on its questions.
+ */
+function Library(props: {
+  client: TrackerClient;
+  appUrl: string;
+  openTab(url: string): void;
+  download(fileName: string, base64: string): void;
+  label(r: RunSummary): string;
+  /** Written in the background since the popup last opened. */
+  fresh?: string | null;
+  onSignedOut(): void;
+}) {
+  const { client, appUrl } = props;
+  const [items, setItems] = useState<RunSummary[] | null | 'error'>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  /* Read on opening, and again every few seconds only while one of them is
+     still being written, so a background resume appears when it is ready. */
+  useEffect(() => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = () =>
+      client
+        .library()
+        .then((list) => {
+          if (!alive) return;
+          setItems(list);
+          if (
+            list.some((r) => r.status === 'analyzing' || r.status === 'writing')
+          ) {
+            timer = setTimeout(look, 5_000);
+          }
+        })
+        .catch((error: unknown) => {
+          if (error instanceof SignedOutError) props.onSignedOut();
+          else if (alive) setItems('error');
+        });
+    void look();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+    // Once per opening of the tab.
+  }, []);
+
+  async function download(r: RunSummary) {
+    if (pending) return;
+    setPending(r.run_id);
+    setFailed(null);
+    try {
+      const pdf = await client.resumePdf(r.run_id);
+      const name = props
+        .label(r)
+        .replace(/[\\/:*?"<>|·]+/g, ' ')
+        .trim();
+      props.download(`${name || 'Resume'}.pdf`, pdf);
+    } catch (error) {
+      if (error instanceof SignedOutError) props.onSignedOut();
+      else setFailed(r.run_id);
+    } finally {
+      setPending(null);
+    }
+  }
+
+  const open = (r: RunSummary) =>
+    props.openTab(
+      `${appUrl}/resumes/${encodeURIComponent(r.run_id)}${
+        r.status === 'awaiting_answers' ? '/interview' : ''
+      }`,
+    );
+
+  const status = (r: RunSummary): string | null =>
+    r.status === 'done'
+      ? null
+      : r.status === 'awaiting_answers'
+        ? t('statusAnswers')
+        : r.status === 'failed'
+          ? t('statusFailed')
+          : t('statusWorking');
+
+  return (
+    <section className="popup__panel" aria-label={t('tabResumes')}>
+      {items === null && (
+        <p className="popup__muted" role="status">
+          {t('loadingResumes')}
+        </p>
+      )}
+      {items === 'error' && (
+        <p className="popup__error" role="alert">
+          {t('resumesFailed')}
+        </p>
+      )}
+      {Array.isArray(items) && items.length === 0 && (
+        <p className="popup__muted">{t('resumesEmpty')}</p>
+      )}
+      {Array.isArray(items) && items.length > 0 && (
+        <ul className="popup__list">
+          {items.map((r) => (
+            <li
+              key={r.run_id}
+              data-fresh={r.run_id === props.fresh || undefined}
+            >
+              <div className="popup__item">
+                <strong>
+                  {r.run_id === props.fresh && (
+                    <span className="popup__new">{t('newBadge')}</span>
+                  )}
+                  {props.label(r)}
+                </strong>
+                <span className="popup__muted">
+                  {status(r) ?? new Date(r.created_at).toLocaleDateString()}
+                </span>
+                {failed === r.run_id && (
+                  <span className="popup__error" role="alert">
+                    {t('downloadFailed')}
+                  </span>
+                )}
+              </div>
+              <div className="popup__actions">
+                {r.status === 'done' && (
+                  <button
+                    type="button"
+                    className="popup__link"
+                    onClick={() => void download(r)}
+                    disabled={pending !== null}
+                    aria-label={t('downloadNamed', props.label(r))}
+                  >
+                    {pending === r.run_id ? (
+                      t('downloading')
+                    ) : (
+                      <>
+                        <svg viewBox="0 0 16 16" aria-hidden="true">
+                          <path d="M8 2.5v8m0 0L4.75 7.25M8 10.5l3.25-3.25M3 13.5h10" />
+                        </svg>
+                        {t('download')}
+                      </>
+                    )}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="popup__link"
+                  onClick={() => open(r)}
+                  aria-label={t('openNamed', props.label(r))}
+                >
+                  {t('open')}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        className="btn btn--primary"
+        onClick={() => props.openTab(`${appUrl}/resumes`)}
+      >
+        {t('openApp')}
+      </button>
+    </section>
   );
 }

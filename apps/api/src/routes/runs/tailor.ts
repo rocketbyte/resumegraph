@@ -3,6 +3,7 @@ import {
   CreateRunRequestSchema,
   resumeObjectToText,
   SubmitAnswersRequestSchema,
+  UnattendedRunRequestSchema,
   requirementsOf,
   summarizeJob,
   type Reservation,
@@ -30,7 +31,7 @@ export function registerTailorRoutes(
   ctx: RunContext,
 ): void {
   const { reserveRun, markFailed, grounding, runGrounding } = ctx;
-  const { rewrite } = runWriter(deps, ctx);
+  const { rewrite, writeUnattended } = runWriter(deps, ctx);
 
   /**
    * The analysis of a run that exists, answered with the batched form. The
@@ -72,33 +73,47 @@ export function registerTailorRoutes(
         requirements: requirementsOf(job_spec, gap_report),
       });
     } catch (err) {
-      const reference = await deps.reportFailure(err, {
-        process: 'run.analyze',
-        subjectId: run.run_id,
-        ownerId: owner,
-        retry: 'server',
-      });
-      await releaseReservation(deps, reservation, {
-        ownerId: owner,
-        subjectId: run.run_id,
-      });
-      await markFailed(run.run_id, owner);
-      const busy = modelBusyResponse(c, err, {
+      return analysisFailed(c, owner, run, reservation, err);
+    }
+  }
+
+  /**
+   * A failed analysis: reported, audited for retry, the allowance refunded —
+   * a run that was not analyzed costs nothing — and the run marked failed.
+   */
+  async function analysisFailed(
+    c: Context,
+    owner: string,
+    run: RunRecord,
+    reservation: Reservation,
+    err: unknown,
+  ): Promise<Response> {
+    const reference = await deps.reportFailure(err, {
+      process: 'run.analyze',
+      subjectId: run.run_id,
+      ownerId: owner,
+      retry: 'server',
+    });
+    await releaseReservation(deps, reservation, {
+      ownerId: owner,
+      subjectId: run.run_id,
+    });
+    await markFailed(run.run_id, owner);
+    const busy = modelBusyResponse(c, err, {
+      run_id: run.run_id,
+      ...(reference && { reference }),
+    });
+    if (busy) return busy;
+    return c.json(
+      {
+        error: 'analyze_failed',
+        // The run exists, failed, and can be retried: the app needs its id.
         run_id: run.run_id,
         ...(reference && { reference }),
-      });
-      if (busy) return busy;
-      return c.json(
-        {
-          error: 'analyze_failed',
-          // The run exists, failed, and can be retried: the app needs its id.
-          run_id: run.run_id,
-          ...(reference && { reference }),
-          detail: devDetail(err),
-        },
-        500,
-      );
-    }
+        detail: devDetail(err),
+      },
+      500,
+    );
   }
 
   // POST /runs — analyze; returns the batched form. Metering gate lives here.
@@ -174,6 +189,117 @@ export function registerTailorRoutes(
       );
     }
     return analyze(c, owner, run, resumeText, jobText, reservation);
+  });
+
+  /*
+   * POST /runs/unattended — the browser extension's one click (#171): a resume
+   * tailored to an application's saved posting FROM THE CAREER RECORD, analyzed
+   * and written in this one request with no interview, and stored where the
+   * app lists it. Its owner is not watching, so the run says so (`unattended`,
+   * `job_label`) and the app tells them when it settles.
+   *
+   * The same metering as the app's path: one tailoring reserved here and
+   * refunded if the analysis fails, the writer under the rewrite limit. Nothing
+   * is spent when there is no record to write from (`no_resume_source` — the
+   * extension then opens the app's own flow) or when a resume for this job is
+   * already being written in the background (answered with that run).
+   */
+  r.post('/runs/unattended', async (c) => {
+    const owner = await deps.owner(c);
+    const parsed = await readBody(c, UnattendedRunRequestSchema);
+    if (!parsed.success) return invalidRequest(c, parsed.error);
+
+    const application = await deps.applicationStore.get(
+      owner,
+      parsed.data.application_id,
+    );
+    if (!application) return notFound(c);
+    const jobText = application.posting_text;
+    if (!jobText?.trim()) return c.json({ error: 'no_posting' }, 400);
+
+    const record = await grounding(owner);
+    const resumeText = record ? resumeObjectToText(record) : undefined;
+    if (!resumeText) return c.json({ error: 'no_resume_source' }, 400);
+
+    /* A second click while the first is still writing: the same run, not a
+       second charge. Ten minutes bounds a run that never settled. */
+    const since = Date.now() - 10 * 60_000;
+    for (const doc of application.documents ?? []) {
+      if (doc.kind !== 'resume') continue;
+      const linked = await deps.runStore.get(doc.id, owner);
+      if (
+        linked?.unattended &&
+        (linked.status === 'analyzing' || linked.status === 'writing') &&
+        Date.parse(linked.created_at) > since
+      ) {
+        return c.json({ run_id: linked.run_id, status: linked.status }, 202);
+      }
+    }
+
+    await deps.rateLimit(owner, 'rewrite');
+    const reservation = await reserveRun(c, owner);
+    if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
+
+    const label = [application.title, application.company]
+      .filter(Boolean)
+      .join(' · ')
+      .slice(0, 200);
+    const run = await deps.runStore.create({
+      owner_id: owner,
+      resume_text: resumeText,
+      job_text: jobText,
+      resume_source: 'career_profile',
+      funded_by: reservation.source,
+      unattended: true,
+      ...(label && { job_label: label }),
+    });
+    await linkDocumentTo(
+      deps,
+      owner,
+      application.id,
+      'resume',
+      run.run_id,
+    ).catch((error: unknown) =>
+      deps.reportFailure(error, {
+        process: 'run.analyze',
+        step: 'link_application',
+        subjectId: run.run_id,
+        ownerId: owner,
+      }),
+    );
+
+    let analyzed: RunRecord;
+    try {
+      const { job_spec, gap_report, usage } = await deps.pipeline.analyze(
+        resumeText,
+        jobText,
+      );
+      for (const u of usage) logUsage({ run_id: run.run_id }, u.node, u);
+      analyzed = await deps.runStore.update(run.run_id, owner, {
+        job_spec,
+        gap_report,
+      });
+      await deps.resolveFailure(owner, run.run_id, 'run.analyze');
+    } catch (err) {
+      return analysisFailed(c, owner, run, reservation, err);
+    }
+
+    const written = await writeUnattended(
+      owner,
+      analyzed,
+      analyzed.job_spec!,
+      analyzed.gap_report!,
+    );
+    if ('error' in written) {
+      const busy = modelBusyResponse(c, written.error, { run_id: run.run_id });
+      if (busy) return busy;
+      return c.json({ error: 'write_failed', run_id: run.run_id }, 500);
+    }
+    return c.json({
+      run_id: run.run_id,
+      status: 'done' as const,
+      match_score: written.score,
+    });
   });
 
   /*

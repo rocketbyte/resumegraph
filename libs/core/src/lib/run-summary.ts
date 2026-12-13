@@ -128,6 +128,8 @@ export function toRunSummary(record: RunRecord): RunSummary {
      */
     name: record.name,
     archived_at: record.archived_at,
+    unattended: record.unattended,
+    job_label: record.job_label,
   };
 }
 
@@ -150,11 +152,17 @@ export function toRunSummary(record: RunRecord): RunSummary {
  * say about it is that, not a date it shares with nothing.
  */
 export function documentTitle(
-  summary: Pick<RunSummary, 'name' | 'target_role' | 'origin' | 'created_at'>,
+  summary: Pick<
+    RunSummary,
+    'name' | 'target_role' | 'origin' | 'created_at' | 'job_label'
+  >,
   formatDate: (iso: string) => string,
 ): string {
   if (summary.name) return summary.name;
   if (summary.target_role) return summary.target_role;
+  /* Written in the background (#171): the job it is for, until the posting's
+     own title is known. */
+  if (summary.job_label) return summary.job_label;
   return summary.origin === 'scratch'
     ? `Resume — ${formatDate(summary.created_at)}`
     : 'Tailored resume';
