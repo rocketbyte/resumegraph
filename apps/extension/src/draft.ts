@@ -19,6 +19,10 @@ export interface Draft {
   posting_text: string;
   source: ApplicationSource;
   stage: 'applied' | 'saved';
+  /** The posted range, as the page published it (#171): saved, never edited here. */
+  salary?: RawPosting['salary'];
+  /** The candidate's own note, added to the application after it is created. */
+  note: string;
 }
 
 /* Query parameters that say how someone arrived, never which job it is. */
@@ -86,9 +90,10 @@ export function draftFrom(raw: RawPosting): Draft {
     0,
     APPLICATION_LIMITS.postingLength,
   );
+  const guessed = fromPageTitle(raw.pageTitle);
   return {
-    title: raw.title ?? titleFromPage(raw.pageTitle),
-    company: raw.company ?? '',
+    title: raw.title ?? guessed.title,
+    company: raw.company ?? guessed.company ?? '',
     location: raw.location ?? '',
     work_mode: raw.remote ? 'remote' : '',
     employment_type: employment ?? '',
@@ -96,15 +101,25 @@ export function draftFrom(raw: RawPosting): Draft {
     posting_text: text,
     source: BOARDS.test(host) ? 'job_board' : 'company_site',
     stage: 'applied',
+    ...(raw.salary && { salary: raw.salary }),
+    note: '',
   };
 }
 
 /**
- * A page title is usually "Role - Company | Site"; the role is its first part.
- * A guess, shown in an editable field — never sent without the candidate.
+ * A page title is usually "Role at Company - Place | Site" or "Role - Company |
+ * Site". The site comes after the bar and is dropped; "at" or "@" names
+ * the company, else the part after the first dash does. A guess, shown in an
+ * editable field — never sent without the candidate.
  */
-function titleFromPage(pageTitle: string): string {
-  return (pageTitle.split(/\s[|–—-]\s/)[0] ?? '').trim().slice(0, 200);
+function fromPageTitle(pageTitle: string): { title: string; company?: string } {
+  const head = (pageTitle.split(/\s\|\s/)[0] ?? '').trim();
+  const [first = '', second] = head.split(/\s[–—-]\s/).map((p) => p.trim());
+  /* "at" or "@" only: Spanish titles hold "en" ("Ingeniero en Software"). */
+  const at = first.match(/^(.+)\s+(?:at|@)\s+(.+)$/i);
+  const clip = (v: string) => v.trim().slice(0, 200);
+  if (at) return { title: clip(at[1]), company: clip(at[2]) };
+  return { title: clip(first), ...(second && { company: clip(second) }) };
 }
 
 /** The form, as the create request: blank optional fields are left out. */
@@ -123,5 +138,13 @@ export function toNewApplication(draft: Draft): NewApplication {
     source: draft.source,
     stage: draft.stage,
     tags: [],
+    ...(draft.salary && {
+      compensation: {
+        currency: draft.salary.currency,
+        period: draft.salary.period,
+        ...(draft.salary.min !== undefined && { posted_min: draft.salary.min }),
+        ...(draft.salary.max !== undefined && { posted_max: draft.salary.max }),
+      },
+    }),
   };
 }

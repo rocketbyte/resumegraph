@@ -17,6 +17,13 @@ export interface RawPosting {
   description?: string;
   /** What the candidate had selected, when the page published no description. */
   selection?: string;
+  /** schema.org `baseSalary`, when the page publishes one (#171). */
+  salary?: {
+    currency: string;
+    period: 'year' | 'month' | 'hour';
+    min?: number;
+    max?: number;
+  };
 }
 
 /**
@@ -77,6 +84,49 @@ export function readPosting(doc: Document = document): RawPosting {
     if (job) break;
   }
 
+  /*
+   * The same vocabulary as microdata (`itemscope itemtype=".../JobPosting"`
+   * with `itemprop`s in the markup), which boards such as Get on Board publish
+   * instead of JSON-LD. Read into the JSON-LD shape so one reader serves both.
+   */
+  const valueOf = (el: Element, name: string): unknown => {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'meta') return el.getAttribute('content') ?? '';
+    if (tag === 'time') return el.getAttribute('datetime') ?? el.textContent;
+    if (tag === 'a' || tag === 'link') return el.getAttribute('href');
+    if (tag === 'img') return el.getAttribute('src');
+    /* The description keeps its markup: it is turned into text below. */
+    return name === 'description' ? el.innerHTML : (el.textContent ?? '');
+  };
+  const microdata = (scope: Element, depth = 0): Json => {
+    const out: Json = {
+      '@type': (scope.getAttribute('itemtype') ?? '').split('/').pop(),
+    };
+    const walk = (el: Element) => {
+      for (const child of Array.from(el.children)) {
+        const props = (child.getAttribute('itemprop') ?? '')
+          .split(/\s+/)
+          .filter(Boolean);
+        for (const name of props) {
+          if (name in out) continue; // the first value of a property wins
+          out[name] = child.hasAttribute('itemscope')
+            ? depth < 4
+              ? microdata(child, depth + 1)
+              : undefined
+            : valueOf(child, name);
+        }
+        /* A nested item's properties are its own, not this item's. */
+        if (!child.hasAttribute('itemscope')) walk(child);
+      }
+    };
+    walk(scope);
+    return out;
+  };
+  if (!job) {
+    const scope = doc.querySelector('[itemscope][itemtype*="JobPosting"]');
+    if (scope) job = microdata(scope);
+  }
+
   /* HTML to readable text: block ends become line breaks, entities decode. */
   const plain = (html: string): string => {
     const holder = doc.createElement('div');
@@ -115,6 +165,39 @@ export function readPosting(doc: Document = document): RawPosting {
   };
   if (!job) return base;
 
+  /* `baseSalary`: a MonetaryAmount whose value is a number or a QuantitativeValue. */
+  const salaryOf = (v: unknown): RawPosting['salary'] => {
+    const amount = Array.isArray(v) ? v[0] : v;
+    if (!isObject(amount)) return undefined;
+    const currency = text(amount['currency'])?.toUpperCase();
+    if (!currency || !/^[A-Z]{3}$/.test(currency)) return undefined;
+    const value = amount['value'];
+    const range = isObject(value) ? value : { value };
+    const unit = String(range['unitText'] ?? amount['unitText'] ?? 'YEAR')
+      .toUpperCase()
+      .trim();
+    const period =
+      unit === 'HOUR'
+        ? 'hour'
+        : unit === 'MONTH'
+          ? 'month'
+          : unit === 'YEAR'
+            ? 'year'
+            : undefined;
+    if (!period) return undefined;
+    const num = (n: unknown) => {
+      const x = typeof n === 'string' ? Number(n.replace(/[,\s]/g, '')) : n;
+      return typeof x === 'number' && Number.isFinite(x) && x >= 0
+        ? Math.round(x)
+        : undefined;
+    };
+    const min = num(range['minValue']) ?? num(range['value']);
+    const max = num(range['maxValue']) ?? num(range['value']);
+    if (min === undefined && max === undefined) return undefined;
+    if (min !== undefined && max !== undefined && min > max) return undefined;
+    return { currency, period, min, max };
+  };
+
   const location = placeOf(job['jobLocation']);
   const remote =
     String(job['jobLocationType'] ?? '').toUpperCase() === 'TELECOMMUTE' ||
@@ -131,5 +214,6 @@ export function readPosting(doc: Document = document): RawPosting {
       .map((e) => text(e))
       .filter((e): e is string => Boolean(e)),
     description: description ? plain(description) : undefined,
+    salary: salaryOf(job['baseSalary']),
   };
 }

@@ -3,10 +3,10 @@
     "message": "Resume Graph: Job Application Tracker"
   },
   "extDescription": {
-    "message": "Save any job posting to your Resume Graph tracker in one click, with the role, company and job description filled in for you."
+    "message": "Save any job posting to your Resume Graph tracker in one click, and fill application forms with your details and tailored resume."
   },
   "actionTitle": {
-    "message": "Save this job to Resume Graph"
+    "message": "Fill this application, or save this job, from Resume Graph (Alt+Shift+R)"
   },
   "connectTitle": {
     "message": "Track this job in one click"
@@ -110,5 +110,231 @@
   },
   "signOut": {
     "message": "Sign out"
+  },
+  "applyTitle": {
+    "message": "Fill this application"
+  },
+  "applyText": {
+    "message": "Fills this form with your details from Resume Graph and attaches your resume. You check every answer and submit it on the site."
+  },
+  "fieldResume": {
+    "message": "Resume"
+  },
+  "fillButton": {
+    "message": "Fill the form"
+  },
+  "filling": {
+    "message": "Filling…"
+  },
+  "saveInstead": {
+    "message": "Just save the job"
+  },
+  "filledTitle": {
+    "message": "Check the form, then submit it"
+  },
+  "filledCount": {
+    "message": "Fields filled with your details: $COUNT$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "attached": {
+    "message": "Your resume is attached."
+  },
+  "attachYourself": {
+    "message": "Attach your resume on the site yourself."
+  },
+  "requiredLeft": {
+    "message": "Required questions left for you: $COUNT$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "nothingFilled": {
+    "message": "No contact fields on this form matched your details."
+  },
+  "submitHint": {
+    "message": "Nothing has been sent. Review every answer and press Submit on the site."
+  },
+  "markApplied": {
+    "message": "I submitted it — mark as applied"
+  },
+  "marking": {
+    "message": "Recording…"
+  },
+  "markedApplied": {
+    "message": "Marked as applied in your tracker"
+  },
+  "noResumeTitle": {
+    "message": "Tailor a resume first"
+  },
+  "noResumeText": {
+    "message": "Filling attaches one of your resumes. Tailor one to this job in Resume Graph, then come back."
+  },
+  "tailorButton": {
+    "message": "Tailor a resume"
+  },
+  "untitledResume": {
+    "message": "Resume from $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "fillFailed": {
+    "message": "We couldn’t fill this form. Try again, or fill it in on the site."
+  },
+  "detailsFrom": {
+    "message": "Your details, from Resume Graph"
+  },
+  "detailName": {
+    "message": "Name"
+  },
+  "detailEmail": {
+    "message": "Email"
+  },
+  "detailPhone": {
+    "message": "Phone"
+  },
+  "detailLocation": {
+    "message": "Location"
+  },
+  "detailLinks": {
+    "message": "Links"
+  },
+  "detailEducation": {
+    "message": "Education"
+  },
+  "website": {
+    "message": "website"
+  },
+  "notInResume": {
+    "message": "Not in this resume"
+  },
+  "loadingDetails": {
+    "message": "Loading your details…"
+  },
+  "detailsUnavailable": {
+    "message": "Your details couldn’t be loaded. Filling will try again."
+  },
+  "editDetails": {
+    "message": "Edit these details in Resume Graph"
+  },
+  "fieldLetter": {
+    "message": "Cover letter"
+  },
+  "noLetter": {
+    "message": "No cover letter"
+  },
+  "letterFrom": {
+    "message": "Letter from $DATE$",
+    "placeholders": {
+      "date": {
+        "content": "$1"
+      }
+    }
+  },
+  "letterAdded": {
+    "message": "Your cover letter is added."
+  },
+  "letterYourself": {
+    "message": "Add your cover letter on the site yourself."
+  },
+  "matchShort": {
+    "message": "$SCORE$% match",
+    "placeholders": {
+      "score": {
+        "content": "$1"
+      }
+    }
+  },
+  "tailorForJob": {
+    "message": "Tailor a new resume to this job"
+  },
+  "salaryFound": {
+    "message": "Posted salary: $RANGE$. It’s saved with the job.",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      }
+    }
+  },
+  "perYear": {
+    "message": "year"
+  },
+  "perMonth": {
+    "message": "month"
+  },
+  "perHour": {
+    "message": "hour"
+  },
+  "fieldNote": {
+    "message": "Note (optional)"
+  },
+  "tabPage": {
+    "message": "This page"
+  },
+  "tabResumes": {
+    "message": "My resumes"
+  },
+  "loadingResumes": {
+    "message": "Loading your resumes…"
+  },
+  "resumesFailed": {
+    "message": "Your resumes couldn’t be loaded. Try again in a moment."
+  },
+  "resumesEmpty": {
+    "message": "No resumes yet. Tailor one to a job and it shows up here."
+  },
+  "statusAnswers": {
+    "message": "Waiting for your answers"
+  },
+  "statusWorking": {
+    "message": "Being written"
+  },
+  "statusFailed": {
+    "message": "Didn’t finish"
+  },
+  "download": {
+    "message": "PDF"
+  },
+  "downloading": {
+    "message": "Downloading…"
+  },
+  "downloadNamed": {
+    "message": "Download $NAME$ as PDF",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "downloadFailed": {
+    "message": "Couldn’t download it. Try again in a moment."
+  },
+  "open": {
+    "message": "Open"
+  },
+  "openNamed": {
+    "message": "Open $NAME$ in Resume Graph",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  },
+  "openApp": {
+    "message": "Open Resume Graph"
+  },
+  "menuTailor": {
+    "message": "Tailor my resume to this job (uses 1 tailoring)"
+  },
+  "menuSave": {
+    "message": "Save this job to Resume Graph"
   }
 }
