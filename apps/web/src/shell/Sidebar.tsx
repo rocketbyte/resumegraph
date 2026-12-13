@@ -101,16 +101,16 @@ const ROW =
  * height and icon column as the rows, so it folds to the same square.
  */
 const TAILOR =
-  'h-10 gap-3 rounded-(--radius-lg) bg-(--color-brand) px-1.5 text-sm font-semibold tracking-[-0.01em] text-(--color-on-brand) shadow-[0_1px_2px_color-mix(in_oklab,var(--color-brand)_40%,transparent)] transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-brand-hover) hover:text-(--color-on-brand) active:bg-(--color-brand-hover) active:text-(--color-on-brand) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) focus-visible:ring-offset-2 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0!';
+  'h-10 gap-3 rounded-(--radius-lg) bg-(--color-brand) px-1.5 text-sm font-semibold tracking-[-0.01em] text-(--color-on-brand) transition-colors duration-(--dur-fast) ease-(--ease-out) hover:bg-(--color-brand-hover) hover:text-(--color-on-brand) active:bg-(--color-brand-hover) active:text-(--color-on-brand) focus-visible:ring-2 focus-visible:ring-(--color-focus-ring) focus-visible:ring-offset-2 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:h-10! group-data-[collapsible=icon]:w-full! group-data-[collapsible=icon]:px-1.5! group-data-[collapsible=icon]:py-0!';
 const TAILOR_TILE =
   'grid size-8 shrink-0 place-items-center [&_svg]:size-5 [&_svg]:stroke-2';
 
 /*
- * The icon's tile: invisible at rest, so the rows are plain icons and labels;
- * the current page's fills with the product's blue and its icon turns white.
+ * The icon's slot. Where you are, the row's light blue tint and the icon and
+ * label in the brand's ink are the one mark — no second, filled tile.
  */
 const TILE =
-  'grid size-8 shrink-0 place-items-center rounded-(--radius-md) text-(--color-text-subtle) transition-[background-color,color,box-shadow] duration-(--dur-fast) ease-(--ease-out) group-hover/menu-button:text-(--color-text) group-data-active/menu-button:bg-(--color-brand) group-data-active/menu-button:text-(--color-on-brand) group-data-active/menu-button:shadow-[0_2px_6px_-2px_color-mix(in_oklab,var(--color-brand)_55%,transparent)] [&_svg]:size-5 [&_svg]:stroke-[1.75] group-data-active/menu-button:[&_svg]:size-[18px] group-data-active/menu-button:[&_svg]:stroke-2';
+  'grid size-8 shrink-0 place-items-center rounded-(--radius-md) text-(--color-text-subtle) transition-colors duration-(--dur-fast) ease-(--ease-out) group-hover/menu-button:text-(--color-text) group-data-active/menu-button:text-(--color-accent-ink) [&_svg]:size-5 [&_svg]:stroke-[1.75] group-data-active/menu-button:[&_svg]:stroke-2';
 
 /*
  * A row's count (#127), drawn for the eye; the link's name already says it.
@@ -205,12 +205,12 @@ const referral = (): NavItem => ({
 });
 
 /*
- * A group's heading: small spaced capitals in the subtle grey, a label for
+ * A group's heading: small, in sentence case and the subtle grey, a label for
  * the rows below rather than one more line to read. On the icon rail it keeps its height, invisible,
  * so the groups stay apart and the icons do not jump as the rail folds.
  */
 const GROUP_LABEL =
-  'mb-1 h-5 px-3 text-[0.6875rem] font-semibold tracking-[0.06em] text-(--color-text-subtle) uppercase group-data-[collapsible=icon]:mt-0';
+  'mb-1 h-5 px-3 text-xs font-medium text-(--color-text-subtle) group-data-[collapsible=icon]:hidden';
 
 /** Primary navigation: an icon rail when collapsed, a sheet on a phone. */
 export function Sidebar({
@@ -282,11 +282,11 @@ export function Sidebar({
       variant="floating"
       collapsible="icon"
       id="shell-sidebar"
-      className="p-(--app-frame) [&>[data-slot=sidebar-inner]]:shadow-[var(--shadow-sm),var(--shadow-md)]"
+      className="border-e border-(--color-border) p-0 [&>[data-slot=sidebar-inner]]:rounded-none [&>[data-slot=sidebar-inner]]:ring-0 [&>[data-slot=sidebar-inner]]:shadow-none"
     >
       <nav
         aria-label={m.nav_primary()}
-        className="flex h-full flex-col gap-1.5 overflow-hidden bg-(--color-surface) px-3.5 pt-[22px] pb-[18px] md:rounded-(--radius-2xl)"
+        className="flex h-full flex-col gap-1.5 overflow-hidden bg-(--color-surface) px-3.5 pt-[22px] pb-[18px]"
       >
         {/* The toggle sits with the brand, as the header's trailing control,
             with no fill until the pointer reaches it; collapsed, it stacks
@@ -311,7 +311,7 @@ export function Sidebar({
         {/* The one action the product exists for, heading the rail on a wide
             screen. A phone keeps the floating button, since its rail is a
             drawer. */}
-        <SidebarMenu className="pb-5">
+        <SidebarMenu className="pb-5 group-data-[collapsible=icon]:pb-3">
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip={m.nav_tailor_action()}
@@ -328,11 +328,14 @@ export function Sidebar({
           </SidebarMenuItem>
         </SidebarMenu>
 
-        <SidebarContent className="gap-5 pt-1">
+        <SidebarContent className="gap-5 pt-1 group-data-[collapsible=icon]:gap-2">
           {groups(attention).map((group) => {
             const headingId = `${idBase}-${group.id}`;
             return (
-              <SidebarGroup key={group.id} className="p-0">
+              <SidebarGroup
+                key={group.id}
+                className="p-0 group-data-[collapsible=icon]:not-first:border-t group-data-[collapsible=icon]:not-first:border-(--color-border) group-data-[collapsible=icon]:not-first:pt-2"
+              >
                 <SidebarGroupLabel
                   id={headingId}
                   className={cn(GROUP_LABEL, RAIL_FADE)}
@@ -345,31 +348,36 @@ export function Sidebar({
               </SidebarGroup>
             );
           })}
+          {/* The Get started checklist (#170), at the foot of the scrolling
+              list: on a short screen it scrolls with the rows rather than
+              covering them. */}
+          <div className="mt-auto">
+            {getStartedClient && (
+              <GetStartedCard
+                client={getStartedClient}
+                profile={profile}
+                onNavigate={navigate}
+              />
+            )}
+          </div>
         </SidebarContent>
 
-        {/* The Get started checklist (#170) in the space the groups leave,
-            then Referral (#159): apart from the work, just above the plan and
-            the person it belongs with. */}
-        <div className="mt-auto flex flex-col">
-          {getStartedClient && (
-            <GetStartedCard
-              client={getStartedClient}
-              profile={profile}
+        {/* The foot, under one hairline: Referral, the plan and the person;
+            folded, the control that opens the rail again sits here too, where
+            the hand already is. */}
+        <SidebarFooter className="gap-1 border-t border-(--color-border) p-0 pt-3">
+          <SidebarMenu>{row(referral())}</SidebarMenu>
+          {/* The plan and the person, in their own card as before. */}
+          <div className="mx-0.5 flex flex-col gap-0.5 rounded-(--radius-lg) bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:-mx-1 group-data-[collapsible=icon]:bg-transparent">
+            <PlanChip usage={usage} collapsed={collapsed} />
+            <AccountMenu
+              name={profileDisplayName(profile, m.account_fallback_name())}
+              email={email ?? profile?.email}
+              signOut={signOut}
               onNavigate={navigate}
+              collapsed={collapsed}
             />
-          )}
-          <SidebarMenu className="pb-2">{row(referral())}</SidebarMenu>
-        </div>
-
-        <SidebarFooter className="mx-0.5 gap-0.5 rounded-(--radius-lg) bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:-mx-1 group-data-[collapsible=icon]:bg-transparent">
-          <PlanChip usage={usage} collapsed={collapsed} />
-          <AccountMenu
-            name={profileDisplayName(profile, m.account_fallback_name())}
-            email={email ?? profile?.email}
-            signOut={signOut}
-            onNavigate={navigate}
-            collapsed={collapsed}
-          />
+          </div>
         </SidebarFooter>
       </nav>
     </SidebarRoot>

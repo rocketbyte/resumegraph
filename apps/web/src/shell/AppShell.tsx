@@ -61,6 +61,7 @@ import { EditResume, SavedResume } from '../routes/documentRoutes.js';
 import { ShellToggle } from './ShellControls.js';
 import { Sidebar } from './Sidebar.js';
 import { showsTailorButton, TailorButton } from './TailorButton.js';
+import { BrandMark } from '@/components/BrandMark';
 import { SidebarCollapseProvider } from './SidebarCollapse.js';
 import { Resumes } from '../routes/Resumes.js';
 import { InterviewLauncherProvider } from '../features/tailor/InterviewLauncher.js';
@@ -597,10 +598,20 @@ function ShellLayout({
         <SidebarInset className="h-svh min-w-0 overflow-hidden">
           <ScreenActionSlotProvider value={actionSlot}>
             <div className={cn(SHELL_BODY, 'h-full')} ref={bodyRef}>
-              {/* Collapses the rail on a wide screen; opens the menu on a phone. */}
-              <div className="pointer-events-none sticky top-0 z-40 h-0 md:hidden">
-                <ShellToggle className="pointer-events-auto absolute top-3 left-3" />
-              </div>
+              {/* A phone's top bar: the menu at the left edge, beside the
+                  drawer it opens, the brand, and the one action at the right. */}
+              <header className="sticky top-0 z-40 flex h-14 shrink-0 items-center gap-1 border-b border-(--color-border) bg-(--color-surface) ps-2 pe-3 md:hidden">
+                <ShellToggle />
+                <span className="flex min-w-0 items-center gap-2 font-heading text-base font-semibold tracking-[-0.015em] text-(--color-text)">
+                  <span className="flex size-7 shrink-0 items-center justify-center">
+                    <BrandMark />
+                  </span>
+                  <span className="truncate">Resume Graph</span>
+                </span>
+                {showsTailorButton(location.pathname) && (
+                  <TailorButton className="ms-auto" />
+                )}
+              </header>
               {/*
               A screen's own actions — save and export in the editor — float
               over the content rather than reserving a row of it. Empty on every
@@ -612,8 +623,6 @@ function ShellLayout({
                   SHELL_MAIN,
                   PAGE_ARRIVAL,
                   'md:ps-[calc(var(--space-5)+1.25rem)]',
-                  /* Room under the last row for the phone's floating action. */
-                  showsTailorButton(location.pathname) && 'max-md:pb-28',
                 )}
               >
                 {emailVerification?.pending() && (
@@ -737,15 +746,7 @@ function ShellLayout({
             </div>
           </ScreenActionSlotProvider>
         </SidebarInset>
-        {showsTailorButton(location.pathname) && <TailorButton />}
-        {/* On a phone, toasts rise above the floating action rather than over
-            it; a wide screen has the action in the rail. */}
-        <Toaster
-          position="bottom-right"
-          {...(showsTailorButton(location.pathname) && {
-            mobileOffset: { bottom: '5.5rem' },
-          })}
-        />
+        <Toaster position="bottom-right" />
       </SidebarCollapseProvider>
     </TooltipProvider>
   );

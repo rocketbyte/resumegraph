@@ -363,7 +363,8 @@ export function Resumes({ client, coverClient, blankClient }: ResumesProps) {
         {/* Tailoring is reached from the sidebar's own row, so this screen
             does not repeat it as a second control for one destination. */}
         <div className={PAGE_TOOLS}>
-          {!noDocuments && (
+          {/* Sorting one document is noise: the controls come with the second. */}
+          {(runs?.length ?? 0) > 1 && (
             <>
               <ToggleGroup
                 variant="segmented"

@@ -624,8 +624,8 @@
   "lib_load_failed": "We couldn’t load your resumes. Try again.",
   "lib_loading": "Loading your resumes",
   "lib_matching": "Documents matching “{query}”.",
-  "lib_title": "My documents",
-  "lib_title_archived": "Archived documents",
+  "lib_title": "Resumes",
+  "lib_title_archived": "Archived resumes",
   "menu_after_interview": "after the interview",
   "menu_archive": "Archive",
   "menu_archive_failed": "We couldn’t archive this. Try again.",
@@ -1596,8 +1596,8 @@
       "declarations": ["input count", "local countPlural = count: plural"],
       "selectors": ["countPlural"],
       "match": {
-        "countPlural=one": "{count} document",
-        "countPlural=other": "{count} documents"
+        "countPlural=one": "{count} resume",
+        "countPlural=other": "{count} resumes"
       }
     }
   ],
@@ -2401,6 +2401,8 @@
   "gs_step_assessment": "Test a skill",
   "gs_next": "Next",
   "gs_done": "Done:",
+  "gs_show_less": "Show less",
+  "gs_show_all": "Show all steps",
   "gs_close": "Close Get started",
   "gs_close_failed": "Couldn’t close Get started. Try again.",
   "gs_all_set": "You’re all set",

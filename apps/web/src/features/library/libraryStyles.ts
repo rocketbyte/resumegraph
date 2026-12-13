@@ -15,9 +15,8 @@ const OPEN_FOCUS =
 export const LIBRARY = 'grid gap-(--space-6)';
 export const LIBRARY_GROUP = 'grid gap-(--space-3)';
 export const LIBRARY_GROUP_TITLE =
-  'mb-(--space-2) flex items-center gap-(--space-2) text-(length:--text-xs) font-semibold tracking-(--tracking-caps) text-(--color-text-subtle) uppercase';
-export const LIBRARY_GROUP_COUNT =
-  'rounded-(--radius-full) bg-(--color-surface-2) px-(--space-2) text-(length:--text-xs) tracking-[0] text-(--color-text-muted)';
+  'mb-(--space-2) flex items-center gap-(--space-2) text-(length:--text-sm) font-semibold text-(--color-text-muted)';
+export const LIBRARY_GROUP_COUNT = 'font-normal text-(--color-text-subtle)';
 export const CARD_LIST =
   'm-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-(--space-3) p-0';
 
