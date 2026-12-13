@@ -267,7 +267,7 @@ describe('AppShell', () => {
   it('lands on Documents, with no separate dashboard', async () => {
     renderShell({ path: '/' });
     expect(
-      await screen.findByRole('heading', { name: /my documents/i }),
+      await screen.findByRole('heading', { name: 'Resumes', level: 1 }),
     ).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Dashboard' })).toBeNull();
   });
@@ -285,7 +285,7 @@ describe('AppShell', () => {
   it('redirects an unknown path to Documents', async () => {
     renderShell({ path: '/nope' });
     expect(
-      await screen.findByRole('heading', { name: /my documents/i }),
+      await screen.findByRole('heading', { name: 'Resumes', level: 1 }),
     ).toBeTruthy();
   });
 
