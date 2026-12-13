@@ -333,7 +333,7 @@ describe('Resumes library — archiving', () => {
       screen.getByRole('menuitemcheckbox', { name: /archived/i }),
     );
     expect(
-      await screen.findByRole('heading', { name: /archived documents/i }),
+      await screen.findByRole('heading', { name: /archived resumes/i }),
     ).toBeTruthy();
     expect(screen.getByText('Staff SRE')).toBeTruthy();
     expect(screen.queryByText('Platform Engineer')).toBeNull();
