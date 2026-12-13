@@ -425,7 +425,11 @@ export function Applications({
           </Button>
         )}
         {archivedView === 'active' && (
-          <Button size="lg" onClick={() => go('/applications/new')}>
+          <Button
+            size="lg"
+            className="max-sm:flex-1"
+            onClick={() => go('/applications/new')}
+          >
             <IconPlus />
             {m.track_add()}
           </Button>

@@ -117,12 +117,12 @@ export function SceneLinks({ children }: { children: ReactNode }) {
 
 const TILE =
   'grid size-10 shrink-0 place-items-center rounded-xl transition-[background,color,box-shadow] duration-(--dur-fast) ' +
-  'bg-[linear-gradient(145deg,oklch(0.975_0.018_var(--h)),oklch(0.93_0.045_var(--h)))] text-[oklch(0.45_0.12_var(--h))] shadow-[inset_0_0_0_1px_oklch(0.6_0.1_var(--h)/0.16)] ' +
-  'dark:bg-[linear-gradient(145deg,oklch(0.34_0.06_var(--h)),oklch(0.28_0.05_var(--h)))] dark:text-[oklch(0.85_0.09_var(--h))] dark:shadow-[inset_0_0_0_1px_oklch(0.7_0.1_var(--h)/0.22)]';
+  'bg-[oklch(0.95_0.03_var(--h))] text-[oklch(0.45_0.12_var(--h))] shadow-[inset_0_0_0_1px_oklch(0.6_0.1_var(--h)/0.16)] ' +
+  'dark:bg-[oklch(0.31_0.055_var(--h))] dark:text-[oklch(0.85_0.09_var(--h))] dark:shadow-[inset_0_0_0_1px_oklch(0.7_0.1_var(--h)/0.22)]';
 
 const TILE_ON =
-  'bg-[linear-gradient(145deg,oklch(0.58_0.13_var(--h)),oklch(0.46_0.13_var(--h)))] text-white shadow-[0_4px_12px_-4px_oklch(0.48_0.13_var(--h)/0.55)] ' +
-  'dark:bg-[linear-gradient(145deg,oklch(0.66_0.12_var(--h)),oklch(0.54_0.12_var(--h)))] dark:text-white dark:shadow-none';
+  'bg-[oklch(0.5_0.13_var(--h))] text-white ' +
+  'dark:bg-[oklch(0.6_0.12_var(--h))] dark:text-white dark:shadow-none';
 
 /**
  * One row of a step's choice list (a radio): a tinted tile, a title and a

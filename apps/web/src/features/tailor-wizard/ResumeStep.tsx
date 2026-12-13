@@ -166,7 +166,7 @@ export function ResumeStep({
 }
 
 /**
- * Each source has its own hue from one cool family — blue, teal, indigo — so
- * the rows read as a set rather than three unrelated colours.
+ * Every source in the brand's one blue: the icon says which is which, and the
+ * rows read as one set of answers rather than three products.
  */
-const HUE: Record<SourceKind, number> = { record: 256, file: 205, built: 285 };
+const HUE: Record<SourceKind, number> = { record: 256, file: 256, built: 256 };

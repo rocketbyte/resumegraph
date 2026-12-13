@@ -31,9 +31,9 @@ function UsageRing({ pct, tone }: { pct: number; tone?: Tone }) {
   const c = 2 * Math.PI * r;
   return (
     <svg
-      className="size-5.5 shrink-0 -rotate-90"
-      width="22"
-      height="22"
+      className="size-6 shrink-0 -rotate-90"
+      width="24"
+      height="24"
       viewBox="0 0 22 22"
       aria-hidden="true"
     >
@@ -109,8 +109,16 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
             />
           }
         >
-          <span className="grid size-8 shrink-0 place-items-center">
+          {/* The count sits inside the ring, so a full ring reads as "2 left"
+              rather than as an empty checkbox. */}
+          <span className="relative grid size-8 shrink-0 place-items-center">
             <UsageRing pct={pct} tone={tone} />
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 grid place-items-center text-[0.625rem] font-semibold text-(--color-text) tabular-nums"
+            >
+              {spendable ? credits : Math.max(0, usage.remaining)}
+            </span>
           </span>
           <span className={cn('grid min-w-0 leading-tight', RAIL_FADE)}>
             <strong className="truncate text-sm font-medium">{name}</strong>
