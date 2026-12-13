@@ -83,6 +83,7 @@ import { checkoutPath } from '../features/plans/checkoutPath.js';
 import { BillingProvider } from '../features/billing/BillingProvider.js';
 import { useBillingState } from '../features/billing/billingState.js';
 import { BillingNotices } from '../features/billing/BillingNotices.js';
+import { BackgroundResumes } from './BackgroundResumes.js';
 import {
   adoptAccountLocale,
   hasRememberedLocale,
@@ -633,6 +634,7 @@ function ShellLayout({
                   />
                 )}
                 <BillingNotices />
+                <BackgroundResumes client={resumeClient} />
                 <Suspense fallback={<RouteFallback />}>
                   <Routes>
                     {/* Documents is the landing section — there is no separate

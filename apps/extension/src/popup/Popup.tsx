@@ -32,6 +32,11 @@ export interface PopupProps {
   openTab(url: string): void;
   /** Saves a PDF to the candidate's downloads. */
   download(fileName: string, base64: string): void;
+  /**
+   * A resume the right-click wrote in the background since the popup last
+   * opened, taken once (and the icon's check cleared), or null.
+   */
+  takeReady?(): Promise<string | null>;
   appUrl: string;
   extensionId: string;
 }
@@ -104,6 +109,16 @@ export function Popup(props: PopupProps) {
   const [busy, setBusy] = useState(false);
   /* The page this popup opened on, or the candidate's resumes. */
   const [tab, setTab] = useState<'page' | 'resumes'>('page');
+  /* Just written in the background: the popup opens on it. */
+  const [fresh, setFresh] = useState<string | null>(null);
+  useEffect(() => {
+    void props.takeReady?.().then((runId) => {
+      if (!runId) return;
+      setFresh(runId);
+      setTab('resumes');
+    });
+    // Once per opening.
+  }, []);
   /* Each resume's details, read once: shown before filling, used to fill. */
   const [details, setDetails] = useState<Record<string, Applicant | 'error'>>(
     {},
@@ -393,7 +408,10 @@ export function Popup(props: PopupProps) {
   const dateOf = (iso: string) => new Date(iso).toLocaleDateString();
   const resumeLabel = (r: RunSummary) => {
     const label =
-      r.name ?? r.target_role ?? t('untitledResume', dateOf(r.created_at));
+      r.name ??
+      r.job_label ??
+      r.target_role ??
+      t('untitledResume', dateOf(r.created_at));
     const score = r.match_score_after ?? r.match_score;
     return score === undefined
       ? label
@@ -463,6 +481,7 @@ export function Popup(props: PopupProps) {
           openTab={props.openTab}
           download={props.download}
           label={resumeLabel}
+          fresh={fresh}
           onSignedOut={() => setView({ kind: 'connect', reason: 'signedOut' })}
         />
       ) : (
@@ -893,6 +912,8 @@ function Library(props: {
   openTab(url: string): void;
   download(fileName: string, base64: string): void;
   label(r: RunSummary): string;
+  /** Written in the background since the popup last opened. */
+  fresh?: string | null;
   onSignedOut(): void;
 }) {
   const { client, appUrl } = props;
@@ -900,17 +921,31 @@ function Library(props: {
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
+  /* Read on opening, and again every few seconds only while one of them is
+     still being written, so a background resume appears when it is ready. */
   useEffect(() => {
     let alive = true;
-    client
-      .library()
-      .then((list) => alive && setItems(list))
-      .catch((error: unknown) => {
-        if (error instanceof SignedOutError) props.onSignedOut();
-        else if (alive) setItems('error');
-      });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const look = () =>
+      client
+        .library()
+        .then((list) => {
+          if (!alive) return;
+          setItems(list);
+          if (
+            list.some((r) => r.status === 'analyzing' || r.status === 'writing')
+          ) {
+            timer = setTimeout(look, 5_000);
+          }
+        })
+        .catch((error: unknown) => {
+          if (error instanceof SignedOutError) props.onSignedOut();
+          else if (alive) setItems('error');
+        });
+    void look();
     return () => {
       alive = false;
+      clearTimeout(timer);
     };
     // Once per opening of the tab.
   }, []);
@@ -968,9 +1003,17 @@ function Library(props: {
       {Array.isArray(items) && items.length > 0 && (
         <ul className="popup__list">
           {items.map((r) => (
-            <li key={r.run_id}>
+            <li
+              key={r.run_id}
+              data-fresh={r.run_id === props.fresh || undefined}
+            >
               <div className="popup__item">
-                <strong>{props.label(r)}</strong>
+                <strong>
+                  {r.run_id === props.fresh && (
+                    <span className="popup__new">{t('newBadge')}</span>
+                  )}
+                  {props.label(r)}
+                </strong>
                 <span className="popup__muted">
                   {status(r) ?? new Date(r.created_at).toLocaleDateString()}
                 </span>

@@ -29,10 +29,12 @@ resume (#171, `extension-autofill`). Chrome, Edge and Brave (Manifest V3).
    and opens `/resumes/new?application=<id>`. Saving keeps the posted `baseSalary` and an optional
    note. **Alt+Shift+R** opens the popup.
 4. **Right-click a selection (`src/menu.ts`).** "Tailor my resume to this job" saves the job with
-   the selection as its posting and calls `POST /runs` with the application (one tailoring, from
-   the career profile), then opens `/resumes/:id/interview`; without a profile or allowance it
-   opens `/resumes/new?application=<id>`. "Save this job" only saves. The icon's badge shows
-   working (…), done (✓) or failed (!).
+   the selection as its posting and calls `POST /runs/unattended` (one tailoring, from the career
+   record, analyzed and written in one request with no interview). The icon shows … while it
+   works and ✓ when the resume is in the library; the next popup opens on it, marked New. The
+   service worker is kept awake only while the request is out. With no career record or no
+   tailorings left it opens `/resumes/new?application=<id>`. "Save this job" only saves. The app
+   announces background resumes too (`apps/web/src/shell/BackgroundResumes.tsx`).
 5. **My resumes.** The popup's second tab lists the library: Download PDF (the export route) and
    Open (the run's questions when it waits for answers).
 6. **Microdata.** `reader.ts` also reads `JobPosting` microdata (Get on Board), and splits

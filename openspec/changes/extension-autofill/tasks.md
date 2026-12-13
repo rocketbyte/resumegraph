@@ -27,6 +27,12 @@
       badge marks. `menu.ts` + one spec.
 - [x] 1.13 My resumes tab: library list, Download PDF, Open (interview when awaiting answers).
 - [x] 1.14 Reader: schema.org microdata `JobPosting`; "Role at Company - Place | Site" titles.
+- [x] 1.15 `POST /runs/unattended` (core schema, route, writer split into prepare/produce,
+      `unattended` + `job_label` on the record, summary and stores; in-flight guard). One API spec.
+- [x] 1.16 Extension: right-click Tailor uses it; icon … / ✓ / !, global; keep-awake while out;
+      popup opens on the new resume (New) and refreshes while one is being written.
+- [x] 1.17 Web: `BackgroundResumes` notice in the shell (writing → ready / failed, Open), one spec;
+      `documentTitle` falls back to `job_label`.
 - [x] 1.6 Tests: one filler spec (a Greenhouse-like form: contact fields filled, screening and
       prefilled fields untouched, a framework's input event fired) and one popup spec (fill with
       the linked resume, then record the submission).
@@ -37,5 +43,7 @@
       handlers, the PDF lands in the upload.
 - [x] 2.3 Load the built extension in Chromium: connect from the app, My resumes lists a resume,
       Download PDF saves it. Read a saved Get on Board posting (microdata) in Chrome.
+- [ ] 2.4 Dev: right-click Tailor with a career record end to end (spends one tailoring — needs
+      approval).
 - [ ] 2.2 Load the packaged extension unpacked and fill a live Greenhouse and Lever posting before
       publishing 0.2.0.

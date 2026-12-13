@@ -3,12 +3,17 @@ import { SignedOutError, type TrackerClient } from './api.js';
 import { draftFrom, toNewApplication, trackedAs } from './draft.js';
 import type { RawPosting } from './reader.js';
 
+/** Session storage: a resume just written in the background, for the popup. */
+export const READY_RUN_KEY = 'rg.readyRun';
+
 /** The two right-click actions on selected text (#171). */
 export const MENU = {
+  /** The "Resume Graph" entry the two actions sit under. */
+  root: 'rg-root',
   tailor: 'rg-tailor',
   save: 'rg-save',
 } as const;
-export type MenuAction = (typeof MENU)[keyof typeof MENU];
+export type MenuAction = typeof MENU.tailor | typeof MENU.save;
 
 export interface MenuDeps {
   client: TrackerClient;
@@ -18,6 +23,10 @@ export interface MenuDeps {
   openTab(url: string): void;
   /** A short mark on the toolbar icon: working, done, or failed. */
   mark(state: 'busy' | 'done' | 'failed' | null): void;
+  /** A resume finished in the background: the popup opens on it next. */
+  ready(runId: string): Promise<void>;
+  /** Waits between looks at a run an earlier click is still writing. */
+  sleep(ms: number): Promise<void>;
   appUrl: string;
   extensionId: string;
 }
@@ -30,13 +39,18 @@ const hostOf = (url: string) => {
   }
 };
 
+/** How long to keep looking at a resume an earlier click is still writing. */
+const WAIT_MS = 10 * 60_000;
+const LOOK_EVERY_MS = 8_000;
+
 /**
  * Selected text, right-clicked: the selection is the posting the candidate
- * chose. The job is saved to the tracker (or found there), and "tailor" then
- * starts tailoring from the career profile — one tailoring from the allowance,
- * exactly as the app's own button — and opens the app on the run's questions,
- * where the candidate answers before anything is written. Nothing is invented
- * here and nothing is sent until the candidate picks a menu item.
+ * chose. The job is saved to the tracker (or found there). "Tailor" then writes
+ * the resume IN THE BACKGROUND from the career record — no questions, one
+ * tailoring from the allowance, exactly as the app's button — and the icon
+ * turns to a check when it is in the library. With no career record to write
+ * from, or no tailorings left, the app's own tailoring flow opens on the job
+ * instead and says why. Nothing is sent until the candidate picks an item.
  */
 export async function runMenuAction(
   action: MenuAction,
@@ -53,8 +67,8 @@ export async function runMenuAction(
     return;
   }
   deps.mark('busy');
-  let applicationId: string | undefined;
   try {
+    let applicationId: string | undefined;
     const raw = (await deps.readTab()) ?? { url: pageUrl, pageTitle };
     /* The page's own selection keeps its line breaks; the menu's does not. */
     const posting = (raw.selection ?? selectionText)
@@ -85,24 +99,33 @@ export async function runMenuAction(
       return;
     }
 
-    const started = await client.startTailoring(
-      applicationId,
-      posting || draft.posting_text,
-    );
-    const id = encodeURIComponent(applicationId);
-    if (started.kind === 'started') {
+    const started = await client.tailorInBackground(applicationId);
+    if (started.kind === 'noResume' || started.kind === 'quota') {
+      deps.mark(null);
       deps.openTab(
-        `${appUrl}/resumes/${encodeURIComponent(started.runId)}/interview`,
+        `${appUrl}/resumes/new?application=${encodeURIComponent(applicationId)}`,
       );
-    } else if (started.kind === 'failed' && started.runId) {
-      /* The run exists and failed: its page offers to retry it. */
-      deps.openTab(`${appUrl}/resumes/${encodeURIComponent(started.runId)}`);
-    } else {
-      /* No profile to tailor from, no tailorings left, or a failure before a
-         run existed: the app's tailoring flow, on this job, says which. */
-      deps.openTab(`${appUrl}/resumes/new?application=${id}`);
+      return;
     }
-    deps.mark(started.kind === 'started' ? 'done' : 'failed');
+    if (started.kind === 'failed') {
+      deps.mark('failed');
+      return;
+    }
+    let status: string = started.kind === 'ready' ? 'done' : 'writing';
+    /* An earlier click is writing it: wait for that one, spend nothing. */
+    for (
+      const until = Date.now() + WAIT_MS;
+      status !== 'done' && status !== 'failed' && Date.now() < until;
+    ) {
+      await deps.sleep(LOOK_EVERY_MS);
+      status = await client.runStatus(started.runId).catch(() => status);
+    }
+    if (status === 'done') {
+      await deps.ready(started.runId);
+      deps.mark('done');
+    } else {
+      deps.mark('failed');
+    }
   } catch (error) {
     if (error instanceof SignedOutError) {
       deps.mark(null);
@@ -111,11 +134,7 @@ export async function runMenuAction(
       );
       return;
     }
+    /* The icon says it; the app's notice says which and offers the retry. */
     deps.mark('failed');
-    if (applicationId) {
-      deps.openTab(
-        `${appUrl}/applications/${encodeURIComponent(applicationId)}`,
-      );
-    }
   }
 }

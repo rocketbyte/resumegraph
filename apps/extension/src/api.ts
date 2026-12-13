@@ -27,14 +27,14 @@ export interface TrackerClient {
   /** Every resume still in the library, finished or not, newest first. */
   library(): Promise<RunSummary[]>;
   /**
-   * Starts tailoring from the career profile to an application's posting:
-   * the analysis runs now (one tailoring from the allowance, as in the app),
-   * and the run waits for the candidate's answers in the app.
+   * Writes a resume to an application's saved posting from the career record,
+   * in the background with no interview (#171): one tailoring from the
+   * allowance, as in the app. Answers when it is written — about a minute —
+   * or at once when one is already being written for this job.
    */
-  startTailoring(
-    applicationId: string,
-    jobText: string,
-  ): Promise<TailoringStart>;
+  tailorInBackground(applicationId: string): Promise<TailoringStart>;
+  /** Where a run is: for one already being written by an earlier click. */
+  runStatus(runId: string): Promise<RunSummary['status']>;
   /** The contact part of one resume, to fill a form with. */
   resume(id: string): Promise<ResumeContact>;
   /** That resume as the PDF the candidate would download, as base64. */
@@ -57,7 +57,10 @@ export interface TrackerClient {
 
 /** How a tailoring start ended, as the extension acts on it. */
 export type TailoringStart =
-  | { kind: 'started'; runId: string }
+  /** Written: it is in the library. */
+  | { kind: 'ready'; runId: string }
+  /** Already being written for this job, by an earlier click. */
+  | { kind: 'writing'; runId: string }
   /** No career profile to tailor from: the app's own flow asks for a resume. */
   | { kind: 'noResume' }
   /** No tailorings left this period. */
@@ -194,23 +197,27 @@ export function createTrackerClient(
       const page = RunPageSchema.parse(await call('/runs?limit=50'));
       return page.items.filter((r) => !r.archived_at);
     },
-    async startTailoring(applicationId, jobText) {
-      const res = await send('/runs', {
+    async tailorInBackground(applicationId) {
+      const res = await send('/runs/unattended', {
         method: 'POST',
-        body: JSON.stringify({
-          application_id: applicationId,
-          job_text: jobText,
-        }),
+        body: JSON.stringify({ application_id: applicationId }),
       });
       const body = (await res.json().catch(() => ({}))) as {
         run_id?: unknown;
         error?: unknown;
       };
       const runId = typeof body.run_id === 'string' ? body.run_id : undefined;
-      if (res.ok && runId) return { kind: 'started', runId };
+      if (res.status === 200 && runId) return { kind: 'ready', runId };
+      if (res.status === 202 && runId) return { kind: 'writing', runId };
       if (res.status === 402) return { kind: 'quota' };
       if (body.error === 'no_resume_source') return { kind: 'noResume' };
       return { kind: 'failed', ...(runId && { runId }) };
+    },
+    async runStatus(runId) {
+      const run = z
+        .object({ status: RunSummarySchema.shape.status })
+        .parse(await call(`/runs/${encodeURIComponent(runId)}`));
+      return run.status;
     },
     async resume(id) {
       const run = ResumeContactSchema.parse(

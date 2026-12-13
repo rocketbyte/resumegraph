@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Resume Graph: seguimiento de postulaciones"
+    "message": "Resume Graph: currículum con IA y seguimiento de ofertas"
   },
   "extDescription": {
     "message": "Guarda cualquier oferta en tu seguimiento de Resume Graph con un clic y rellena solicitudes con tus datos y tu currículum adaptado."
@@ -335,6 +335,12 @@
     "message": "Adaptar mi currículum a esta oferta (usa 1 adaptación)"
   },
   "menuSave": {
-    "message": "Guardar esta oferta en Resume Graph"
+    "message": "Guardar esta oferta en mi seguimiento"
+  },
+  "readyTitle": {
+    "message": "Resume Graph: tu nuevo currículum está listo"
+  },
+  "newBadge": {
+    "message": "Nuevo"
   }
 }

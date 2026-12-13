@@ -3,11 +3,12 @@ import type { ApplicationView } from '@resumegraph/core';
 import type { TrackerClient } from './api';
 import { MENU, runMenuAction } from './menu';
 
-function deps(start: Awaited<ReturnType<TrackerClient['startTailoring']>>) {
+function deps(start: Awaited<ReturnType<TrackerClient['tailorInBackground']>>) {
   const client = {
     applications: vi.fn(async () => []),
     create: vi.fn(async () => ({ id: 'app-7' }) as ApplicationView),
-    startTailoring: vi.fn(async () => start),
+    tailorInBackground: vi.fn(async () => start),
+    runStatus: vi.fn(async () => 'done' as const),
   } as unknown as TrackerClient;
   return {
     client,
@@ -19,14 +20,16 @@ function deps(start: Awaited<ReturnType<TrackerClient['startTailoring']>>) {
     }),
     openTab: vi.fn(),
     mark: vi.fn(),
+    ready: vi.fn(async () => undefined),
+    sleep: async () => undefined,
     appUrl: 'https://app.example.com',
     extensionId: 'ext-1',
   };
 }
 
 describe('right-clicking selected text', () => {
-  it('saves the selected posting as a job, tailors to it, and opens its questions', async () => {
-    const d = deps({ kind: 'started', runId: 'run-9' });
+  it('saves the selected posting as a job and writes the resume in the background', async () => {
+    const d = deps({ kind: 'ready', runId: 'run-9' });
     await runMenuAction(MENU.tailor, 'ignored', '', '', d);
 
     expect(d.client.create).toHaveBeenCalledWith(
@@ -37,20 +40,19 @@ describe('right-clicking selected text', () => {
         stage: 'saved',
       }),
     );
-    expect(d.client.startTailoring).toHaveBeenCalledWith(
-      'app-7',
-      'Diseñar pruebas E2E.\nPlaywright y Postman.',
-    );
-    expect(d.openTab).toHaveBeenCalledWith(
-      'https://app.example.com/resumes/run-9/interview',
-    );
+    expect(d.client.tailorInBackground).toHaveBeenCalledWith('app-7');
+    /* Written while they browse: a check on the icon, no tab thrown at them. */
+    expect(d.ready).toHaveBeenCalledWith('run-9');
+    expect(d.mark).toHaveBeenLastCalledWith('done');
+    expect(d.openTab).not.toHaveBeenCalled();
   });
 
-  it('opens tailoring on the saved job when there is nothing to tailor from or no tailorings left', async () => {
-    const d = deps({ kind: 'quota' });
+  it('opens tailoring on the saved job when there is no global resume to write from', async () => {
+    const d = deps({ kind: 'noResume' });
     await runMenuAction(MENU.tailor, '', '', '', d);
     expect(d.openTab).toHaveBeenCalledWith(
       'https://app.example.com/resumes/new?application=app-7',
     );
+    expect(d.ready).not.toHaveBeenCalled();
   });
 });

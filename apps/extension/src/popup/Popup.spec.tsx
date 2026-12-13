@@ -28,7 +28,8 @@ function renderPopup(
     coverLetterPdf: vi.fn(async () => ''),
     addNote: vi.fn(async () => undefined),
     library: vi.fn(async () => []),
-    startTailoring: vi.fn(async () => ({ kind: 'quota' as const })),
+    tailorInBackground: vi.fn(async () => ({ kind: 'quota' as const })),
+    runStatus: vi.fn(async () => 'done' as const),
     ...over.client,
   };
   const openTab = vi.fn();

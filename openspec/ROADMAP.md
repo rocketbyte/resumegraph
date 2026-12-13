@@ -2108,7 +2108,8 @@ search** (Applications · Calendar), above Workspace.
   linked to this application first, else the newest — and **adds the cover letter** (PDF or text).
   It also offers **Tailor a new resume to this job**, saves the **posted salary** and a **note**
   with a job, and opens on **Alt+Shift+R**. **Right-click a selection** to save it as a job or
-  **tailor to it** (`POST /runs` from the career profile, one tailoring, then the app's questions);
+  **tailor to it in the background** (`POST /runs/unattended` from the career record, one
+  tailoring, no questions; icon ✓ when ready, an in-app notice while it is written);
   a **My resumes** tab lists, downloads and opens resumes. Postings in **microdata** (Get on Board)
   are read too. New permission: `contextMenus`. It **never submits**, never answers screening, salary,
   eligibility or demographic questions, never overwrites a field, and is not offered on LinkedIn.

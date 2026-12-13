@@ -5,6 +5,9 @@ and **icon** come from the package (`public/_locales`, `public/icons`) and need 
 
 ## Store listing
 
+**Name:** Resume Graph: AI Resume Tailoring & Job Tracker (ES: Resume Graph: currículum con IA y
+seguimiento de ofertas), from `extName` in `_locales`.
+
 **Category:** Productivity · **Language:** English (add Spanish under "Localized store listing")
 
 ### Description — English
@@ -96,14 +99,14 @@ contact details and resume, for them to review and submit.
 
 **Permission justifications**
 
-| Permission      | Justification                                                                                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `activeTab`     | Read the job posting on the tab where the user clicks the extension, only at that moment.                                                          |
-| `contextMenus`  | Add "Tailor my resume to this job" and "Save this job to Resume Graph" to the right-click menu when the user selects text.                         |
-| `scripting`     | In that tab, on the user's click: read the posting, and fill the application form with the user's contact details and resume when they press Fill. |
-| `storage`       | Keep the one-time sign-in token handed over by resumegraph.io until the popup signs in with it.                                                    |
-| Host permission | Call the Resume Graph API to save the application, check whether it is already tracked, read the chosen resume and record the submission.          |
-| Remote code     | **No**, the extension uses no remote code. Everything it runs is in the package.                                                                   |
+| Permission      | Justification                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `activeTab`     | Read the job posting on the tab where the user clicks the extension, only at that moment.                                                              |
+| `contextMenus`  | Add a "Resume Graph" entry, with "Tailor my resume to this job" and "Save this job to my tracker", to the right-click menu when the user selects text. |
+| `scripting`     | In that tab, on the user's click: read the posting, and fill the application form with the user's contact details and resume when they press Fill.     |
+| `storage`       | Keep the one-time sign-in token handed over by resumegraph.io until the popup signs in with it.                                                        |
+| Host permission | Call the Resume Graph API to save the application, check whether it is already tracked, read the chosen resume and record the submission.              |
+| Remote code     | **No**, the extension uses no remote code. Everything it runs is in the package.                                                                       |
 
 **Data usage:** tick **Personally identifiable information** (the user's name, email, phone and
 location, read from their own resume to fill a form they chose), **Authentication information**

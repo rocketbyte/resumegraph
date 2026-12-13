@@ -83,19 +83,26 @@ application.
 
 On a text selection, the extension SHALL offer to tailor the candidate's resume to it and to save
 it as a job. Either SHALL save the job to the tracker with the selection as its posting (or use the
-tracked application for that page). Tailoring SHALL start through the tracker's tailoring route
-from the career profile, drawing the allowance as the app does, and SHALL open the app on the run's
-questions; when it cannot start, the app's tailoring flow SHALL open on the saved job.
+tracked application for that page). With a career record, tailoring SHALL write the resume in the
+background (`POST /runs/unattended`) — no questions, no tab opened — mark the toolbar icon while it
+works and with a check when it is in the library, and the popup SHALL open on that resume next.
+With no career record or no tailorings left, the app's tailoring flow SHALL open on the saved job.
 
-#### Scenario: Tailoring a selection
+#### Scenario: Tailoring a selection with a career record
 
 - **WHEN** the candidate selects a job description and picks Tailor my resume to this job
-- **THEN** a job is saved with that text, a tailoring run starts, and the app opens on its questions
+- **THEN** a job is saved with that text, the resume is written in the background, the icon shows
+  a check when it is ready, and the next popup opens on it marked New
 
-#### Scenario: No tailorings left
+#### Scenario: No career record
 
-- **WHEN** the allowance is spent
+- **WHEN** the candidate has no career record
 - **THEN** the job is saved and the app's tailoring flow opens on it
+
+#### Scenario: It fails
+
+- **WHEN** the background resume cannot be written
+- **THEN** the icon shows a failure mark and no tab is opened; the app's notice offers the retry
 
 ### Requirement: The candidate's resumes are listed, downloaded and opened from the extension
 

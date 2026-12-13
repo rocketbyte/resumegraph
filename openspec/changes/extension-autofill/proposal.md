@@ -28,11 +28,15 @@ applying — while the candidate still reads and submits every application thems
   `baseSalary` (into the application's compensation) and an optional **note**.
 - **Keyboard shortcut.** Alt+Shift+R opens the popup (a user gesture, so `activeTab` applies).
 - **Right-click on selected text.** Two menu items on a selection: **Tailor my resume to this job
-  (uses 1 tailoring)** saves the job with the selection as its posting and starts tailoring from
-  the career profile (`POST /runs` with the application), then opens the app on the run's
-  questions; **Save this job to Resume Graph** saves it. With no profile to tailor from or no
-  tailorings left, the app's tailoring flow opens on the saved job and says why. The toolbar icon
-  shows a working / done / failed mark meanwhile.
+  (uses 1 tailoring)** saves the job with the selection as its posting and, with a career record,
+  writes the resume **in the background** (new `POST /runs/unattended`: analyze and write in one
+  request, no interview) while the candidate keeps browsing — the icon shows … then ✓, and the
+  next popup opens on the new resume marked **New**. **Save this job to my tracker** saves it. Both sit under one **Resume Graph** entry in the
+  right-click menu (otherwise Chrome groups them under the store name).
+  With no career record or no tailorings left, the app's tailoring flow opens on the saved job.
+- **Background resumes announced in the app.** Wherever the candidate is in the app, a notice says
+  a resume is being written for "Role · Company", then that it is ready (Open) or could not be
+  finished (Open → retry). Runs carry `unattended` and `job_label` so this works before analysis.
 - **My resumes tab.** The popup has two tabs, **This page** and **My resumes**: every resume in the
   library, newest first, with **Download PDF** (the export the app gives) and **Open** (a run
   waiting for answers opens on its questions), and **Open Resume Graph**.
@@ -96,10 +100,19 @@ _None._
   account, watermarked on the free plan as everywhere), `GET /cover-letters[/:id]`,
   `POST /applications/:id/notes`, `PUT /applications/:id/submission`, and the app's existing
   `/resumes/new?application=<id>`.
-- **Model calls only through the existing tailoring route.** Filling, saving and downloading are
-  free on every plan. The right-click **Tailor** item calls `POST /runs`, which reserves one
-  tailoring from the allowance (the metering gate) exactly as the app's button does, and its label
-  says so.
+- **Model calls only through the tailoring routes.** Filling, saving and downloading are free on
+  every plan. The right-click **Tailor** item calls `POST /runs/unattended`, which reserves one
+  tailoring from the allowance (the metering gate) exactly as `POST /runs` does, refunds it if the
+  analysis fails, applies the rewrite limit to the writer, spends nothing without a career record,
+  and answers a second click with the run already in flight instead of charging again. Its menu
+  label says it uses a tailoring. The model calls are the app's own (analysis + writer), minus the
+  interview; the app's notice polls only while a background run is in flight.
+- **API, core and web.** `runs-api` gains the background route and two summary fields
+  (`unattended`, `job_label` — the job's title and company, not candidate data; bounded, deleted
+  with the run). The Firestore and memory `RunStore` adapters (owned by `runs-api`) store them.
+  The writer is split so the streamed and background paths share one implementation; no new
+  adapter, port or retryable process (`run.analyze`/`run.write` failures are reported and
+  retryable as before). `tailoring-ux` gains the in-app notice.
 - **PII:** the candidate's contact and education details, resume and letter go from the API to
   the extension when the popup opens on a form (to show them), and into the page only when the
   candidate presses Fill, on the tab they chose; they are held in memory for that popup and never

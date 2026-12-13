@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Resume Graph: Job Application Tracker"
+    "message": "Resume Graph: AI Resume Tailoring & Job Tracker"
   },
   "extDescription": {
     "message": "Save any job posting to your Resume Graph tracker in one click, and fill application forms with your details and tailored resume."
@@ -335,6 +335,12 @@
     "message": "Tailor my resume to this job (uses 1 tailoring)"
   },
   "menuSave": {
-    "message": "Save this job to Resume Graph"
+    "message": "Save this job to my tracker"
+  },
+  "readyTitle": {
+    "message": "Resume Graph: your new resume is ready"
+  },
+  "newBadge": {
+    "message": "New"
   }
 }

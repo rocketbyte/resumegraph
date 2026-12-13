@@ -107,10 +107,18 @@ describe('toRunSummary', () => {
      *
      * `archived_at` passes on shape: a date saying when the owner put the
      * document away, which is how the library filters without a second request.
+     *
+     * `unattended` passes on shape (one literal). `job_label` is free text, but
+     * it names the JOB — the tracker's title and company for the posting — not
+     * the candidate: the same class of fact as `target_role` above, bounded to
+     * 200 characters and deleted with the run. It lets the app say which
+     * resume is being written in the background before the posting is
+     * analyzed (#171).
      */
     expect(Object.keys(summary).sort()).toEqual([
       'archived_at',
       'created_at',
+      'job_label',
       'match_score',
       'match_score_after',
       'name',
@@ -119,6 +127,7 @@ describe('toRunSummary', () => {
       'status',
       'target_role',
       'template_id',
+      'unattended',
     ]);
   });
 });

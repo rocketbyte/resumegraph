@@ -58,6 +58,18 @@ export interface RunRecord {
    */
   funded_by?: ReservationSource;
   /**
+   * Written without an interview, in the background, from the career record —
+   * the browser extension's one-click tailoring (#171). Its owner was not
+   * watching, so the app tells them when it settles.
+   */
+  unattended?: true;
+  /**
+   * The job it is for, as the tracker names it ("Role at Company"), so a
+   * notice can say which resume is being written before the posting is
+   * analyzed. The application's title and company, not the candidate's data.
+   */
+  job_label?: string;
+  /**
    * The language the resume is in, once known (#100). Set when the resume is
    * translated, or when a translation names the language it came from.
    */
@@ -87,6 +99,10 @@ export interface CreateRunInput {
   job_text?: string;
   /** The bucket the run's reservation drew from — see {@link RunRecord}. */
   funded_by?: ReservationSource;
+  /** Written in the background — see {@link RunRecord}. */
+  unattended?: true;
+  /** The job it is for — see {@link RunRecord}. */
+  job_label?: string;
 }
 
 /**

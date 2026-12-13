@@ -8,6 +8,8 @@ import {
   type AutofillReport,
   type AutofillRequest,
 } from '../filler.js';
+import { t } from '../i18n.js';
+import { READY_RUN_KEY } from '../menu.js';
 import { readPosting, type RawPosting } from '../reader.js';
 import { Popup } from './Popup.js';
 import './popup.css';
@@ -58,6 +60,16 @@ createRoot(document.getElementById('root') as HTMLElement).render(
       readTab={readTab}
       autofill={autofillTab}
       openTab={(url) => void chrome.tabs.create({ url })}
+      takeReady={async () => {
+        const got = await chrome.storage.session.get(READY_RUN_KEY);
+        const runId = got[READY_RUN_KEY];
+        if (typeof runId !== 'string') return null;
+        await chrome.storage.session.remove(READY_RUN_KEY);
+        /* Seen: the icon's check has done its job. */
+        void chrome.action.setBadgeText({ text: '' });
+        void chrome.action.setTitle({ title: t('actionTitle') });
+        return runId;
+      }}
       download={(fileName, base64) => {
         /* A link with `download`, from the popup's own page: no permission. */
         const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
