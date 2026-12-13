@@ -1084,6 +1084,7 @@
   "score_match": "{score}% match",
   "score_note_original": "Measured against the posting before tailoring.",
   "score_note_tailored": "Measured against this posting after your interview answers were added.",
+  "score_note_background": "Measured against this posting. Written in the background from your global resume, with no interview questions.",
   "score_original": "Original match score",
   "score_unchanged": "The same as your original resume",
   "score_delta": "+{delta} points",

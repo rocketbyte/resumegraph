@@ -40,10 +40,10 @@ export interface AutofillReport {
  * are the screening questions, and they are the candidate's to answer. Nothing
  * is ever submitted.
  */
-export function autofill(
+export async function autofill(
   request: AutofillRequest,
   doc: Document = document,
-): AutofillReport {
+): Promise<AutofillReport> {
   type Kind =
     | 'firstName'
     | 'lastName'
@@ -67,7 +67,7 @@ export function autofill(
 
   /* Someone else's details, or a question: never ours to fill. */
   const DENY =
-    /(refer(ence|ee|ral)|emergency|manager|supervisor|recruiter|guardian|parent|spouse|salary|compensation|pay\b|wage|rate\b|sponsor|visa|authori[sz]|citizen|gender|pronoun|race|ethnic|veteran|disab|criminal|why|tell us|describe|explain|cover\s*letter|message|comment|question|password|captcha|search|start date|notice|referred by|how did you hear|source|\b(do|have|will|would|can|did|were)\s+you\b|\bare you (?!based|located))/i;
+    /(refer(ence|ee|ral)|emergency|manager|supervisor|recruiter|guardian|parent|spouse|salary|compensation|pay\b|wage|rate\b|sponsor|visa|authori[sz]|citizen|gender|pronoun|race|ethnic|veteran|disab|criminal|why|tell us|describe|explain|cover\s*letter|message|comment|question|password|captcha|search|preferred|nickname|apodo|start date|notice|referred by|how did you hear|source|\b(do|have|will|would|can|did|were)\s+you\b|\bare you (?!based|located))/i;
 
   /* The cover letter has its own slot, filled only from the letter. */
   const LETTER = /cover\s*letter|carta de presentaci/i;
@@ -151,16 +151,30 @@ export function autofill(
     return parts.filter(Boolean).join(' ');
   };
 
-  const describe = (el: Field): string =>
-    [
-      labelOf(el),
-      el.getAttribute('aria-label'),
-      el.getAttribute('placeholder'),
-      el.getAttribute('name'),
-      el.id,
-    ]
+  /* What a person reads beside the field. */
+  const humanText = (el: Field): string =>
+    [labelOf(el), el.getAttribute('aria-label'), el.getAttribute('placeholder')]
       .filter(Boolean)
       .join(' | ');
+
+  const describe = (el: Field): string =>
+    [humanText(el), el.getAttribute('name'), el.id].filter(Boolean).join(' | ');
+
+  /*
+   * Generic machine names boards give every custom field — Greenhouse's
+   * `question_123`, Lever's `cards[…][field0]` — say nothing about the field,
+   * so they never trip the deny-list: a field labelled "LinkedIn Profile" is a
+   * LinkedIn field whatever its id.
+   */
+  const GENERIC = /\b(question|answers?|cards?|fields?)(?=[\W_\d]|$)|_\d+/gi;
+  const denied = (el: Field): boolean => {
+    const human = humanText(el);
+    const machine = [el.getAttribute('name'), el.id]
+      .filter(Boolean)
+      .join(' ')
+      .replace(GENERIC, ' ');
+    return DENY.test(human) || DENY.test(machine);
+  };
 
   const visible = (el: Element): boolean => {
     const style = view?.getComputedStyle(el);
@@ -177,7 +191,7 @@ export function autofill(
       .pop();
     if (auto && AUTOCOMPLETE[auto]) return AUTOCOMPLETE[auto];
     const text = describe(el);
-    if (!text || DENY.test(text)) return undefined;
+    if (!text || denied(el)) return undefined;
     for (const [kind, pattern] of PATTERNS) {
       if (pattern.test(text)) return kind;
     }
@@ -281,7 +295,7 @@ export function autofill(
   }
 
   const values = request.values ?? {};
-  const filled: Kind[] = [];
+  const set: { el: Field; kind: Kind }[] = [];
   const usedOnce = new Set<Kind>();
   for (const { el, kind } of found) {
     const value = values[kind];
@@ -290,8 +304,15 @@ export function autofill(
     if (kind === 'fullName' && usedOnce.has('fullName')) continue;
     usedOnce.add(kind);
     setValue(el, value);
-    filled.push(kind);
+    set.push({ el, kind });
   }
+  /*
+   * Some fields only keep a value picked from their own list (Lever's
+   * location search clears typed text). Give the page a moment, then report
+   * only what stuck — never a field the candidate will find empty.
+   */
+  if (set.length > 0) await new Promise((done) => setTimeout(done, 400));
+  const filled = set.filter(({ el }) => el.value.trim()).map((f) => f.kind);
 
   /* A file the candidate already chose stays: never replace their choice. */
   let attached = (upload?.files?.length ?? 0) > 0;

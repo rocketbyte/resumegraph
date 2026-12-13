@@ -378,6 +378,12 @@ export const RunViewSchema = z.object({
    */
   funded_by: ReservationSourceSchema.optional(),
   /**
+   * Written in the background from the career record, with no interview
+   * (`POST /runs/unattended`). Absent for every other run, so a screen that
+   * speaks of "your interview answers" can say something true instead.
+   */
+  unattended: z.literal(true).optional(),
+  /**
    * The name the candidate gave this document, if they gave it one.
    *
    * OPTIONAL, and optional in the strong sense: absent does not mean "untitled

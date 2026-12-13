@@ -1084,6 +1084,7 @@
   "score_match": "{score}% de coincidencia",
   "score_note_original": "Medida frente a la oferta antes de adaptar.",
   "score_note_tailored": "Medida con esta oferta después de agregar tus respuestas de la entrevista.",
+  "score_note_background": "Medida con esta oferta. Se escribió en segundo plano desde tu currículum global, sin preguntas de entrevista.",
   "score_original": "Coincidencia original",
   "score_unchanged": "Igual que tu currículum original",
   "score_delta": "+{delta} puntos",

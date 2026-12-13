@@ -14,7 +14,8 @@ function form() {
       <input id="email" type="email" required />
       <label for="phone">Phone</label>
       <input id="phone" type="tel" value="+44 20 7946 0000" />
-      <label>LinkedIn Profile <input name="urls[LinkedIn]" /></label>
+      <label for="question_31104">LinkedIn Profile</label>
+      <input id="question_31104" name="job_application[answers_attributes][0][text_value]" />
       <label for="resume">Resume/CV *</label>
       <input id="resume" type="file" required />
       <label for="sponsor">Will you now or in the future require visa sponsorship? *</label>
@@ -33,12 +34,12 @@ function form() {
 }
 
 describe('filling an application form', () => {
-  it('fills contact, education and the letter, and leaves answers and questions alone', () => {
+  it('fills contact, education and the letter, and leaves answers and questions alone', async () => {
     const doc = form();
     const heard = vi.fn();
     doc.getElementById('first_name')?.addEventListener('input', heard);
 
-    const detected = autofill({ mode: 'detect' }, doc);
+    const detected = await autofill({ mode: 'detect' }, doc);
     expect(detected.fields).toEqual([
       'firstName',
       'lastName',
@@ -52,7 +53,7 @@ describe('filling an application form', () => {
       '',
     );
 
-    const report = autofill(
+    const report = await autofill(
       {
         mode: 'fill',
         values: {
@@ -76,7 +77,7 @@ describe('filling an application form', () => {
     expect(value('last_name')).toBe('López');
     expect(value('email')).toBe('ana@example.com');
     expect(
-      (doc.querySelector('[name="urls[LinkedIn]"]') as HTMLInputElement).value,
+      (doc.querySelector('#question_31104') as HTMLInputElement).value,
     ).toBe('https://linkedin.com/in/ana');
     /* A framework listening for input hears the change. */
     expect(heard).toHaveBeenCalled();
