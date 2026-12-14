@@ -3,7 +3,7 @@
     "message": "Resume Graph: AI Resume Tailoring & Job Tracker"
   },
   "extDescription": {
-    "message": "Save any job posting to your Resume Graph tracker in one click, and fill application forms with your details and tailored resume."
+    "message": "Tailor your resume to any job, fill applications in one click, and track every application, right from the job posting."
   },
   "actionTitle": {
     "message": "Fill this application, or save this job, from Resume Graph (Alt+Shift+R)"
@@ -342,5 +342,23 @@
   },
   "newBadge": {
     "message": "New"
+  },
+  "failedTailor": {
+    "message": "Your resume couldn’t be tailored to the last job you selected."
+  },
+  "failedSave": {
+    "message": "The last job you selected couldn’t be saved."
+  },
+  "tryAgain": {
+    "message": "Try again"
+  },
+  "dismiss": {
+    "message": "Dismiss"
+  },
+  "retrying": {
+    "message": "Trying again. The icon shows a ✓ when it’s done."
+  },
+  "failedTitle": {
+    "message": "Resume Graph: something didn’t work. Open for details."
   }
 }

@@ -19,6 +19,7 @@ import {
 } from '../draft.js';
 import { t, type MessageKey } from '../i18n.js';
 import type { RawPosting } from '../reader.js';
+import { MENU, type MenuAction } from '../menu.js';
 
 export interface PopupProps {
   /** The signed-in candidate's email, or null; resolves after any hand-off. */
@@ -37,6 +38,15 @@ export interface PopupProps {
    * opened, taken once (and the icon's check cleared), or null.
    */
   takeReady?(): Promise<string | null>;
+  /**
+   * The right-click action that failed since the popup last opened (the
+   * icon's "!" cleared), or null; it stays kept until tried again or dismissed.
+   */
+  takeFailure?(): Promise<MenuAction | null>;
+  /** Runs the failed right-click action again, in the background. */
+  retryFailure?(): void;
+  /** Forgets the failed right-click action. */
+  forgetFailure?(): void;
   appUrl: string;
   extensionId: string;
 }
@@ -111,6 +121,12 @@ export function Popup(props: PopupProps) {
   const [tab, setTab] = useState<'page' | 'resumes'>('page');
   /* Just written in the background: the popup opens on it. */
   const [fresh, setFresh] = useState<string | null>(null);
+  /* A right-click that failed: which one, or that it is being tried again. */
+  const [failure, setFailure] = useState<MenuAction | 'retrying' | null>(null);
+  useEffect(() => {
+    void props.takeFailure?.().then(setFailure);
+    // Once per opening.
+  }, []);
   useEffect(() => {
     void props.takeReady?.().then((runId) => {
       if (!runId) return;
@@ -471,6 +487,45 @@ export function Popup(props: PopupProps) {
               {id === 'page' ? t('tabPage') : t('tabResumes')}
             </button>
           ))}
+        </div>
+      )}
+
+      {failure && email && view.kind !== 'connect' && (
+        <div
+          className="popup__notice"
+          role={failure === 'retrying' ? 'status' : 'alert'}
+        >
+          {failure === 'retrying' ? (
+            <p>{t('retrying')}</p>
+          ) : (
+            <>
+              <p>
+                {failure === MENU.tailor ? t('failedTailor') : t('failedSave')}
+              </p>
+              <div className="popup__notice-actions">
+                <button
+                  type="button"
+                  className="popup__link"
+                  onClick={() => {
+                    props.retryFailure?.();
+                    setFailure('retrying');
+                  }}
+                >
+                  {t('tryAgain')}
+                </button>
+                <button
+                  type="button"
+                  className="popup__link popup__link--quiet"
+                  onClick={() => {
+                    props.forgetFailure?.();
+                    setFailure(null);
+                  }}
+                >
+                  {t('dismiss')}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 

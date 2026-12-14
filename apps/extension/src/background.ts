@@ -4,7 +4,14 @@ import { CONNECT_TOKEN_KEY } from './auth-handoff.js';
 import { firebaseSession } from './auth.js';
 import { API_BASE, APP_ORIGIN, APP_URL } from './config.js';
 import { t } from './i18n.js';
-import { MENU, READY_RUN_KEY, runMenuAction } from './menu.js';
+import {
+  FAILED_KEY,
+  MENU,
+  READY_RUN_KEY,
+  runMenuAction,
+  type FailedAction,
+  type MenuAction,
+} from './menu.js';
 import { readPosting, type RawPosting } from './reader.js';
 
 /**
@@ -71,9 +78,9 @@ const BADGE = {
 
 /**
  * The icon's mark, on every tab: the candidate has usually moved on by the time
- * a resume is written. "Working" stays until it is replaced; a check stays
- * until the popup is opened (it shows the new resume first), and a failure
- * clears itself after a while.
+ * a resume is written. "Working" stays until it is replaced; a check or a
+ * failure stays until the popup is opened, which shows the new resume or says
+ * what failed and offers to try again.
  */
 function mark(state: keyof typeof BADGE | null) {
   void chrome.action.setBadgeText({ text: state ? BADGE[state].text : '' });
@@ -81,11 +88,13 @@ function mark(state: keyof typeof BADGE | null) {
     void chrome.action.setBadgeBackgroundColor({ color: BADGE[state].color });
   }
   void chrome.action.setTitle({
-    title: state === 'done' ? t('readyTitle') : t('actionTitle'),
+    title:
+      state === 'done'
+        ? t('readyTitle')
+        : state === 'failed'
+          ? t('failedTitle')
+          : t('actionTitle'),
   });
-  if (state === 'failed') {
-    setTimeout(() => void chrome.action.setBadgeText({ text: '' }), 15_000);
-  }
 }
 
 /**
@@ -106,40 +115,79 @@ async function keepAwake<T>(work: Promise<T>): Promise<T> {
   }
 }
 
+/** Runs one right-click action; `raw` replays a page read on an earlier try. */
+function run(
+  action: MenuAction,
+  selectionText: string,
+  pageUrl: string,
+  pageTitle: string,
+  readTab: () => Promise<RawPosting | null>,
+  index?: number,
+) {
+  return keepAwake(
+    runMenuAction(action, selectionText, pageUrl, pageTitle, {
+      client: createTrackerClient(API_BASE, () => firebaseSession.idToken()),
+      signedIn: async () => Boolean(await firebaseSession.current()),
+      readTab,
+      openTab: (url) =>
+        void chrome.tabs.create({
+          url,
+          ...(index !== undefined && { index: index + 1 }),
+        }),
+      mark,
+      ready: (runId) => chrome.storage.session.set({ [READY_RUN_KEY]: runId }),
+      remember: (failure) =>
+        failure
+          ? chrome.storage.session.set({ [FAILED_KEY]: failure })
+          : chrome.storage.session.remove(FAILED_KEY),
+      sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
+      appUrl: APP_URL,
+      extensionId: chrome.runtime.id,
+    }),
+  );
+}
+
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   const action = info.menuItemId;
   if (action !== MENU.tailor && action !== MENU.save) return;
   if (!tab?.id || !/^https?:/.test(tab.url ?? '')) return;
   const tabId = tab.id;
-  void keepAwake(
-    runMenuAction(
-      action,
-      info.selectionText ?? '',
-      tab.url ?? '',
-      tab.title ?? '',
-      {
-        client: createTrackerClient(API_BASE, () => firebaseSession.idToken()),
-        signedIn: async () => Boolean(await firebaseSession.current()),
-        readTab: async () => {
-          try {
-            const [result] = await chrome.scripting.executeScript({
-              target: { tabId },
-              func: readPosting,
-            });
-            return (result?.result as RawPosting | undefined) ?? null;
-          } catch {
-            return null;
-          }
-        },
-        openTab: (url) =>
-          void chrome.tabs.create({ url, index: tab.index + 1 }),
-        mark,
-        ready: (runId) =>
-          chrome.storage.session.set({ [READY_RUN_KEY]: runId }),
-        sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
-        appUrl: APP_URL,
-        extensionId: chrome.runtime.id,
-      },
-    ),
+  void run(
+    action,
+    info.selectionText ?? '',
+    tab.url ?? '',
+    tab.title ?? '',
+    async () => {
+      try {
+        const [result] = await chrome.scripting.executeScript({
+          target: { tabId },
+          func: readPosting,
+        });
+        return (result?.result as RawPosting | undefined) ?? null;
+      } catch {
+        return null;
+      }
+    },
+    tab.index,
   );
+});
+
+/**
+ * The popup's "Try again" on a failed right-click: the same action, from what
+ * was read then, so the tab need not still be open. Only this extension's own
+ * pages can ask.
+ */
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (sender.id !== chrome.runtime.id || message?.type !== 'rg.retry') return;
+  void chrome.storage.session.get(FAILED_KEY).then((got) => {
+    const failed = got[FAILED_KEY] as FailedAction | undefined;
+    if (!failed) return;
+    void run(
+      failed.action,
+      failed.selectionText,
+      failed.pageUrl,
+      failed.pageTitle,
+      async () => failed.raw,
+    );
+  });
 });

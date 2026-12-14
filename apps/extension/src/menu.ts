@@ -5,6 +5,8 @@ import type { RawPosting } from './reader.js';
 
 /** Session storage: a resume just written in the background, for the popup. */
 export const READY_RUN_KEY = 'rg.readyRun';
+/** Session storage: the right-click action that last failed, for the popup. */
+export const FAILED_KEY = 'rg.failedAction';
 
 /** The two right-click actions on selected text (#171). */
 export const MENU = {
@@ -14,6 +16,19 @@ export const MENU = {
   save: 'rg-save',
 } as const;
 export type MenuAction = typeof MENU.tailor | typeof MENU.save;
+
+/**
+ * What a failed right-click was asked to do, kept so the popup can say which
+ * action failed and run it again without the page. Session storage only: it
+ * is gone when the browser closes, and replaced or removed by the next click.
+ */
+export interface FailedAction {
+  action: MenuAction;
+  selectionText: string;
+  pageUrl: string;
+  pageTitle: string;
+  raw: RawPosting | null;
+}
 
 export interface MenuDeps {
   client: TrackerClient;
@@ -25,6 +40,8 @@ export interface MenuDeps {
   mark(state: 'busy' | 'done' | 'failed' | null): void;
   /** A resume finished in the background: the popup opens on it next. */
   ready(runId: string): Promise<void>;
+  /** Keeps the failed action for the popup's notice, or clears it (null). */
+  remember(failure: FailedAction | null): Promise<void>;
   /** Waits between looks at a run an earlier click is still writing. */
   sleep(ms: number): Promise<void>;
   appUrl: string;
@@ -67,9 +84,22 @@ export async function runMenuAction(
     return;
   }
   deps.mark('busy');
+  await deps.remember(null);
+  let read: RawPosting | null = null;
+  const fail = async () => {
+    await deps.remember({
+      action,
+      selectionText,
+      pageUrl,
+      pageTitle,
+      raw: read,
+    });
+    deps.mark('failed');
+  };
   try {
     let applicationId: string | undefined;
-    const raw = (await deps.readTab()) ?? { url: pageUrl, pageTitle };
+    read = await deps.readTab();
+    const raw = read ?? { url: pageUrl, pageTitle };
     /* The page's own selection keeps its line breaks; the menu's does not. */
     const posting = (raw.selection ?? selectionText)
       .trim()
@@ -108,7 +138,7 @@ export async function runMenuAction(
       return;
     }
     if (started.kind === 'failed') {
-      deps.mark('failed');
+      await fail();
       return;
     }
     let status: string = started.kind === 'ready' ? 'done' : 'writing';
@@ -124,7 +154,7 @@ export async function runMenuAction(
       await deps.ready(started.runId);
       deps.mark('done');
     } else {
-      deps.mark('failed');
+      await fail();
     }
   } catch (error) {
     if (error instanceof SignedOutError) {
@@ -134,7 +164,7 @@ export async function runMenuAction(
       );
       return;
     }
-    /* The icon says it; the app's notice says which and offers the retry. */
-    deps.mark('failed');
+    /* The icon says it; the popup says which and offers to try again. */
+    await fail();
   }
 }
