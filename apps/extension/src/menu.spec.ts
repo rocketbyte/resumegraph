@@ -21,6 +21,7 @@ function deps(start: Awaited<ReturnType<TrackerClient['tailorInBackground']>>) {
     openTab: vi.fn(),
     mark: vi.fn(),
     ready: vi.fn(async () => undefined),
+    remember: vi.fn(async () => undefined),
     sleep: async () => undefined,
     appUrl: 'https://app.example.com',
     extensionId: 'ext-1',
@@ -54,5 +55,19 @@ describe('right-clicking selected text', () => {
       'https://app.example.com/resumes/new?application=app-7',
     );
     expect(d.ready).not.toHaveBeenCalled();
+  });
+
+  it('keeps a failed tailoring so the popup can say so and try it again', async () => {
+    const d = deps({ kind: 'failed' });
+    await runMenuAction(MENU.tailor, 'sel', 'https://x.test/job', 'Job', d);
+    expect(d.mark).toHaveBeenLastCalledWith('failed');
+    expect(d.remember).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: MENU.tailor,
+        raw: expect.objectContaining({
+          url: 'https://www.getonbrd.com/jobs/qa',
+        }),
+      }),
+    );
   });
 });

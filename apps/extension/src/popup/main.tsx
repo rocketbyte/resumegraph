@@ -9,7 +9,7 @@ import {
   type AutofillRequest,
 } from '../filler.js';
 import { t } from '../i18n.js';
-import { READY_RUN_KEY } from '../menu.js';
+import { FAILED_KEY, READY_RUN_KEY, type FailedAction } from '../menu.js';
 import { readPosting, type RawPosting } from '../reader.js';
 import { Popup } from './Popup.js';
 import './popup.css';
@@ -70,6 +70,17 @@ createRoot(document.getElementById('root') as HTMLElement).render(
         void chrome.action.setTitle({ title: t('actionTitle') });
         return runId;
       }}
+      takeFailure={async () => {
+        const got = await chrome.storage.session.get(FAILED_KEY);
+        const failed = got[FAILED_KEY] as FailedAction | undefined;
+        if (!failed) return null;
+        /* Seen: the icon's "!" has done its job; the record stays for a retry. */
+        void chrome.action.setBadgeText({ text: '' });
+        void chrome.action.setTitle({ title: t('actionTitle') });
+        return failed.action;
+      }}
+      retryFailure={() => void chrome.runtime.sendMessage({ type: 'rg.retry' })}
+      forgetFailure={() => void chrome.storage.session.remove(FAILED_KEY)}
       download={(fileName, base64) => {
         /* A link with `download`, from the popup's own page: no permission. */
         const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));

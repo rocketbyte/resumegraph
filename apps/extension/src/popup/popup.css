@@ -148,6 +148,35 @@ body {
   font-size: 13px;
 }
 
+/* A right-click that failed: what, and a way to try again. */
+.popup__notice {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: color-mix(
+    in oklab,
+    var(--color-danger, #c0392b) 7%,
+    var(--color-surface)
+  );
+  font-size: 13px;
+}
+.popup__notice p {
+  margin: 0;
+  color: var(--color-text);
+  text-wrap: pretty;
+}
+.popup__notice[role='status'] {
+  background: color-mix(in oklab, var(--color-accent) 7%, var(--color-surface));
+}
+.popup__notice-actions {
+  display: flex;
+  gap: 16px;
+}
+.popup__notice .popup__link--quiet {
+  color: var(--color-text-muted);
+}
+
 /* Fields. */
 .popup label,
 .popup fieldset {

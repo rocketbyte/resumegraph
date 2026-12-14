@@ -3,7 +3,7 @@
     "message": "Resume Graph: currículum con IA y seguimiento de ofertas"
   },
   "extDescription": {
-    "message": "Guarda cualquier oferta en tu seguimiento de Resume Graph con un clic y rellena solicitudes con tus datos y tu currículum adaptado."
+    "message": "Adapta tu currículum a cada oferta, rellena solicitudes con un clic y sigue cada postulación desde la propia oferta."
   },
   "actionTitle": {
     "message": "Rellenar esta solicitud o guardar esta oferta con Resume Graph (Alt+Shift+R)"
@@ -342,5 +342,23 @@
   },
   "newBadge": {
     "message": "Nuevo"
+  },
+  "failedTailor": {
+    "message": "No pudimos adaptar tu currículum a la última oferta que seleccionaste."
+  },
+  "failedSave": {
+    "message": "No pudimos guardar la última oferta que seleccionaste."
+  },
+  "tryAgain": {
+    "message": "Reintentar"
+  },
+  "dismiss": {
+    "message": "Descartar"
+  },
+  "retrying": {
+    "message": "Reintentando. El icono muestra un ✓ cuando termine."
+  },
+  "failedTitle": {
+    "message": "Resume Graph: algo no funcionó. Ábrela para ver los detalles."
   }
 }
