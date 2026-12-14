@@ -324,6 +324,7 @@
   "card_retry_for": "Reintentar {title}",
   "card_submit_failed": "No pudimos completar el pago. Revisa los datos de tu tarjeta y vuelve a intentarlo.",
   "career_add_failed": "No pudimos agregar ese currículum. Tu perfil profesional no cambió.",
+  "career_add_short": "Agregar un currículum",
   "career_add_resume": "Agregar un currículum a tu perfil profesional",
   "career_conflict": "Tu perfil profesional se modificó en otro lugar mientras lo editabas. No se guardó ni se sobrescribió nada. {reload}. Los cambios sin guardar se perderán, así que copia antes lo que quieras conservar.",
   "career_delete": "Eliminar mi perfil profesional",

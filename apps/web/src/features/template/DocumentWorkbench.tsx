@@ -76,6 +76,11 @@ export interface DocumentWorkbenchProps {
 
   /** The document's own actions — export, and whatever the screen adds. */
   actions?: ReactNode;
+  /**
+   * The template and style panel. Off where the look is not the candidate's
+   * to choose: the career profile is a record, never sent anyone.
+   */
+  rail?: boolean;
 }
 
 /**
@@ -132,6 +137,7 @@ export function DocumentWorkbench({
   hint,
   actions,
   library,
+  rail = true,
 }: DocumentWorkbenchProps) {
   /*
    * Derived from what is ON THE PAGE, not from the writer's output: the point
@@ -149,12 +155,14 @@ export function DocumentWorkbench({
        * the tab order. This is the way back to them without traversing it —
        * visible on focus, and the reason the panel carries a focus target.
        */}
-      <a
-        className="absolute left-(--space-4) top-(--space-4) z-48 rounded-(--radius-full) bg-(--color-accent) text-[var(--color-on-accent,_#fff)] text-(length:--text-sm) font-medium [transform:translateY(-200%)] py-(--space-2) px-(--space-4) focus-visible:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-accent) focus-visible:outline-offset-[2px]"
-        href="#document-controls"
-      >
-        {m.workbench_skip()}
-      </a>
+      {rail && (
+        <a
+          className="absolute left-(--space-4) top-(--space-4) z-48 rounded-(--radius-full) bg-(--color-accent) text-[var(--color-on-accent,_#fff)] text-(length:--text-sm) font-medium [transform:translateY(-200%)] py-(--space-2) px-(--space-4) focus-visible:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-accent) focus-visible:outline-offset-[2px]"
+          href="#document-controls"
+        >
+          {m.workbench_skip()}
+        </a>
+      )}
 
       <div className="flex flex-col gap-(--space-3) min-w-0 min-h-0">
         <div className="max-[60rem]:overflow-x-auto flex-1 min-h-0 overflow-auto overscroll-contain bg-transparent border-0 p-(--space-5) print:bg-transparent print:border-0 print:p-0 in-data-guest:pt-(--space-8) in-data-guest:pb-(--space-12)">
@@ -198,21 +206,23 @@ export function DocumentWorkbench({
         </div>
       </div>
 
-      <ControlRail
-        templateId={templateId}
-        onChooseTemplate={onChooseTemplate}
-        templateClient={templateClient}
-        style={style}
-        onStyleChange={onStyleChange}
-        language={language}
-        onLanguageChange={onLanguageChange}
-        watermark={watermark}
-        onWatermarkChange={onWatermarkChange}
-        selectedFormat={selectedFormat}
-        onFieldChange={onFieldChange}
-        note={hint}
-        actions={actions}
-      />
+      {rail && (
+        <ControlRail
+          templateId={templateId}
+          onChooseTemplate={onChooseTemplate}
+          templateClient={templateClient}
+          style={style}
+          onStyleChange={onStyleChange}
+          language={language}
+          onLanguageChange={onLanguageChange}
+          watermark={watermark}
+          onWatermarkChange={onWatermarkChange}
+          selectedFormat={selectedFormat}
+          onFieldChange={onFieldChange}
+          note={hint}
+          actions={actions}
+        />
+      )}
     </div>
   );
 }

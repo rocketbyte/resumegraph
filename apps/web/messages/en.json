@@ -324,6 +324,7 @@
   "card_retry_for": "Try {title} again",
   "card_submit_failed": "We couldn’t complete the payment. Check your card details and try again.",
   "career_add_failed": "We couldn’t add that resume. Your career profile hasn’t changed.",
+  "career_add_short": "Add a resume",
   "career_add_resume": "Add a resume to your career profile",
   "career_conflict": "Your career profile was changed somewhere else while you were editing. Nothing was saved or overwritten. {reload}. Unsaved changes here will be lost, so copy anything you want to keep first.",
   "career_delete": "Delete my career profile",

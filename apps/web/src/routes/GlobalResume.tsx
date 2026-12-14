@@ -29,7 +29,13 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { LoadingState } from '@/components/LoadingState';
 import { EmptyState } from '@/components/EmptyState';
-import { PAGE, PAGE_HEAD, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
+import {
+  PAGE,
+  PAGE_HEAD,
+  PAGE_LEDE,
+  PAGE_TITLE,
+  PAGE_TOOLS,
+} from '@/components/page';
 
 export interface GlobalResumeProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -132,61 +138,46 @@ export function GlobalResume({
 
   return (
     <div data-slot="page" className={PAGE}>
-      <h1 className="sr-only">{m.nav_career_profile()}</h1>
-      <DocumentWorkbench
-        actions={
-          <>
-            <span className="sr-only" role="status">
-              {SAVE_LABEL[p.save]()}
-            </span>
-
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-[3px] w-[1.875rem] h-[1.875rem] text-(--color-text-muted) bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer shadow-(--shadow-sm) [transition:background_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] p-0 hover:not-disabled:text-(--color-text) hover:not-disabled:bg-(--color-surface-2) hover:not-disabled:shadow-(--shadow-md) hover:not-disabled:[transform:translateY(-1px)] active:not-disabled:shadow-none active:not-disabled:[transform:translateY(0)] disabled:shadow-none disabled:text-(--color-text-subtle) disabled:cursor-default disabled:opacity-[0.55] motion-reduce:[transition:none] motion-reduce:hover:not-disabled:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] data-pending:text-(--color-on-accent) data-pending:bg-(--color-accent) data-pending:border-(--color-accent) data-[tone=error]:text-(--color-on-danger) data-[tone=error]:bg-(--color-danger-fill) data-[tone=error]:border-(--color-danger-fill)"
-              aria-label={m.career_add_resume()}
-              title={m.career_add_resume()}
-              disabled={p.ingest !== 'idle'}
-              onClick={() => setAdding((open) => !open)}
-            >
-              <IconUpload size={16} />
-            </button>
-
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-[3px] w-[1.875rem] h-[1.875rem] text-(--color-text-muted) bg-(--color-surface) border border-(--color-border) rounded-[var(--radius-sm,_0.375rem)] cursor-pointer shadow-(--shadow-sm) [transition:background_var(--dur-fast)_var(--ease-out),_box-shadow_var(--dur-fast)_var(--ease-out),_transform_var(--dur-fast)_var(--ease-out)] p-0 hover:not-disabled:text-(--color-text) hover:not-disabled:bg-(--color-surface-2) hover:not-disabled:shadow-(--shadow-md) hover:not-disabled:[transform:translateY(-1px)] active:not-disabled:shadow-none active:not-disabled:[transform:translateY(0)] disabled:shadow-none disabled:text-(--color-text-subtle) disabled:cursor-default disabled:opacity-[0.55] motion-reduce:[transition:none] motion-reduce:hover:not-disabled:[transform:none] focus-visible:outline-2 focus-visible:outline-(--color-focus-ring) focus-visible:outline-offset-[1px] data-pending:text-(--color-on-accent) data-pending:bg-(--color-accent) data-pending:border-(--color-accent) data-[tone=error]:text-(--color-on-danger) data-[tone=error]:bg-(--color-danger-fill) data-[tone=error]:border-(--color-danger-fill)"
-              data-tone={
-                p.save === 'error' || p.save === 'conflict'
-                  ? 'error'
-                  : undefined
-              }
-              data-pending={p.save === 'dirty' || undefined}
-              aria-label={SAVE_LABEL[p.save]()}
-              title={SAVE_LABEL[p.save]()}
-              disabled={p.save === 'idle' || p.save === 'saved'}
-              onClick={() => void p.commit()}
-            >
-              {p.save === 'saving' ? (
-                <Spinner />
-              ) : (
-                <IconDeviceFloppy size={16} />
-              )}
-            </button>
-          </>
-        }
-        documentKey={`career:${profile.owner_id}`}
-        templateId={p.templateId}
-        onChooseTemplate={p.chooseTemplate}
-        templateClient={templateClient}
-        base={profile.resume}
-        presented={p.presented}
-        onEditsChange={p.setEdits}
-        style={p.style}
-        onStyleChange={p.setStyle}
-        formats={p.formats}
-        selectedFormat={p.selectedFormat}
-        onFieldChange={p.formatSelection}
-        onSelectionChange={p.setSelection}
-      />
+      <header className={PAGE_HEAD}>
+        <div>
+          <h1 className={PAGE_TITLE}>{m.nav_career_profile()}</h1>
+          <p className={PAGE_LEDE} role="status">
+            {SAVE_LABEL[p.save]()}
+          </p>
+        </div>
+        <div className={PAGE_TOOLS}>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={m.career_add_resume()}
+            aria-expanded={adding}
+            disabled={p.ingest !== 'idle'}
+            onClick={() => setAdding((open) => !open)}
+          >
+            <IconUpload size={16} aria-hidden />
+            {m.career_add_short()}
+          </Button>
+          <Button
+            size="sm"
+            disabled={
+              p.save === 'idle' || p.save === 'saved' || p.save === 'saving'
+            }
+            variant={
+              p.save === 'error' || p.save === 'conflict'
+                ? 'destructive'
+                : 'default'
+            }
+            onClick={() => void p.commit()}
+          >
+            {p.save === 'saving' ? (
+              <Spinner />
+            ) : (
+              <IconDeviceFloppy size={16} aria-hidden />
+            )}
+            {p.save === 'saving' ? m.common_saving() : m.save_changes()}
+          </Button>
+        </div>
+      </header>
 
       {/* Stays mounted while applying, so the candidate sees the work happening
           against the choices they just made rather than an empty screen. */}
@@ -248,13 +239,31 @@ export function GlobalResume({
         people who read a privacy page are not the people making this choice,
         and nobody can consent to a trade they were not shown.
       */}
+      <DocumentWorkbench
+        rail={false}
+        documentKey={`career:${profile.owner_id}`}
+        templateId={p.templateId}
+        onChooseTemplate={p.chooseTemplate}
+        templateClient={templateClient}
+        base={profile.resume}
+        presented={p.presented}
+        onEditsChange={p.setEdits}
+        style={p.style}
+        onStyleChange={p.setStyle}
+        formats={p.formats}
+        selectedFormat={p.selectedFormat}
+        onFieldChange={p.formatSelection}
+        onSelectionChange={p.setSelection}
+      />
+
       <div
         data-slot="profile-retention"
-        className="fixed right-(--side-panel-gutter) bottom-(--side-panel-gutter) z-25 m-0 flex w-(--side-panel-w) rounded-(--radius-2xl) bg-(--panel-glass-bg) p-[12px] shadow-[0_2px_6px_oklch(0.4_0.03_60/0.06),0_18px_40px_-20px_oklch(0.4_0.03_60/0.4),var(--ring-inset)] [backdrop-filter:var(--panel-blur)] max-[60rem]:static max-[60rem]:mt-(--space-5) max-[60rem]:w-auto print:hidden"
+        className="flex justify-center print:hidden"
       >
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
+          className="text-(--color-text-muted) hover:text-(--color-danger)"
           onClick={() => setConfirmingDelete(true)}
         >
           {m.career_delete()}
