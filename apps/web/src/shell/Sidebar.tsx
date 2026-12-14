@@ -5,6 +5,7 @@ import {
   IconChecklist,
   IconFileText,
   IconGift,
+  IconPuzzle,
   IconLayoutKanban,
   IconMail,
   IconSparkles,
@@ -39,6 +40,10 @@ import { useAttentionCount } from '../features/reminders/upNext.js';
 import { BrandMark } from '@/components/BrandMark';
 import { cn } from '@/lib/utils';
 import { RAIL_FADE } from './shellStyles.js';
+import {
+  extensionStoreUrl,
+  inChromium,
+} from '../features/extension/ExtensionPromo.js';
 
 export interface SidebarProps {
   usage: UsageView | null;
@@ -366,7 +371,36 @@ export function Sidebar({
             folded, the control that opens the rail again sits here too, where
             the hand already is. */}
         <SidebarFooter className="gap-1 p-0 pt-1">
-          <SidebarMenu>{row(referral())}</SidebarMenu>
+          <SidebarMenu>
+            {row(referral())}
+            {/* The Chrome extension, where it can be installed: off to the
+                store in a new tab, drawn like every other row. */}
+            {inChromium() && (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip={m.nav_extension()}
+                  className={ROW}
+                  render={
+                    <a
+                      href={extensionStoreUrl()}
+                      target="_blank"
+                      rel="noopener"
+                      onClick={(event) => {
+                        if (event.detail > 0) event.currentTarget.blur();
+                      }}
+                    />
+                  }
+                >
+                  <span className={TILE} aria-hidden="true">
+                    <IconPuzzle />
+                  </span>
+                  <span data-nav-label="" className={RAIL_FADE}>
+                    {m.nav_extension()}
+                  </span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
+          </SidebarMenu>
           {/* The plan and the person, in their own card as before. */}
           <div className="mx-0.5 flex flex-col gap-0.5 rounded-(--radius-lg) bg-(--color-surface-2) p-1 transition-colors duration-(--dur-base) ease-(--ease-out) group-data-[collapsible=icon]:-mx-1 group-data-[collapsible=icon]:bg-transparent">
             <PlanChip usage={usage} collapsed={collapsed} />

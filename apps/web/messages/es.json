@@ -1582,6 +1582,7 @@
   "track_stage_closed": "Cerradas",
   "track_column_empty": "Arrastra una postulación aquí",
   "track_add_to": "Añadir a {stage}",
+  "nav_extension": "Extensión de Chrome",
   "ext_promo_link": "Guarda ofertas desde cualquier portal con la extensión de Chrome",
   "track_lede_active": [
     {

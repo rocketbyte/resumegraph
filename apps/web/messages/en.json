@@ -1582,6 +1582,7 @@
   "track_stage_closed": "Closed",
   "track_column_empty": "Drag an application here",
   "track_add_to": "Add to {stage}",
+  "nav_extension": "Chrome extension",
   "ext_promo_link": "Save jobs from any job site with the Chrome extension",
   "track_lede_active": [
     {

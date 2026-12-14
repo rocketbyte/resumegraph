@@ -5128,8 +5128,23 @@ a.proof__panel:hover {
 .btn:hover .btn__arrow {
   transform: translateX(3px);
 }
+/* The Chrome extension, beside the main action and outlined so it never
+   competes with it: the same height, a puzzle-piece mark before the label. */
+.btn--ext {
+  gap: 0.5rem;
+}
+.btn--ext .btn__icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .hero--product .actions {
-  /* One action, on the column's left edge with everything above it. */
+  /* The actions, on the column's left edge with everything above them. */
   justify-self: stretch;
   justify-content: flex-start;
   max-width: 40rem;
@@ -5857,12 +5872,18 @@ a.proof__panel:hover {
   .hero--product .hero__steps {
     display: none;
   }
+  /* The two buttons side by side, the proof line centred under them. */
   .hero--product .actions {
-    flex-direction: column;
-    flex-wrap: nowrap;
+    flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
+    gap: var(--space-4) var(--space-3);
+    max-width: 46rem;
     margin-block: var(--space-2) 0;
+  }
+  .hero--product .actions .btn--ext {
+    font-weight: 650;
   }
   .hero--product .actions .btn {
     padding: 1rem 2rem;
@@ -5871,7 +5892,7 @@ a.proof__panel:hover {
     font-weight: 750;
   }
   .hero__proof {
-    flex-basis: auto;
+    flex-basis: 100%;
     justify-content: center;
     margin: 0;
   }
