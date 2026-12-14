@@ -1584,6 +1584,11 @@
   "track_add_to": "Add to {stage}",
   "nav_extension": "Chrome extension",
   "ext_promo_link": "Save jobs from any job site with the Chrome extension",
+  "track_saved_show_all": "Show all {count} saved",
+  "track_saved_empty": "Jobs you save land here",
+  "track_saved_empty_ext": "Save from any job site",
+  "track_column_open": "Show {label}",
+  "track_column_fold": "Hide",
   "track_lede_active": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

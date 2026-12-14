@@ -166,7 +166,7 @@ function renderPage(
 const column = (name: RegExp) => screen.getByRole('region', { name });
 
 describe('the applications board', () => {
-  it('shows a column per stage with its count, closed ones last and saved ones off the board', async () => {
+  it('shows a column per stage with its count, saved first and closed ones last', async () => {
     renderPage(
       stubClient([
         summary({ id: 'a1', title: 'Data Analyst' }),
@@ -182,10 +182,36 @@ describe('the applications board', () => {
     expect(
       within(column(/^Interviewing, 1 application$/)).getByText('BI Engineer'),
     ).toBeTruthy();
+    /* Closed is folded until asked for. */
+    expect(screen.queryByText('Old Role')).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Show Closed, 1 application$/ }),
+    );
     expect(
       within(column(/^Closed, 1 application$/)).getByText('Old Role'),
     ).toBeTruthy();
-    expect(screen.queryByText('Someday Role')).toBeNull();
+    expect(
+      within(column(/^Saved, 1 application$/)).getByText('Someday Role'),
+    ).toBeTruthy();
+  });
+
+  it('keeps a long saved list short, with the rest one click away', async () => {
+    renderPage(
+      stubClient(
+        Array.from({ length: 7 }, (_, n) =>
+          summary({ id: `s${n}`, title: `Saved Role ${n}`, stage: 'saved' }),
+        ),
+      ),
+    );
+    const saved = await screen.findByRole('region', {
+      name: /^Saved, 7 applications$/,
+    });
+    expect(within(saved).getAllByText(/^Saved Role/)).toHaveLength(5);
+    fireEvent.click(
+      within(saved).getByRole('button', { name: 'Show all 7 saved' }),
+    );
+    /* The list, filtered to Saved: every one of them. */
+    expect(await screen.findAllByText(/^Saved Role/)).toHaveLength(7);
   });
 
   it('keeps the stage filters when a stage has no applications', async () => {

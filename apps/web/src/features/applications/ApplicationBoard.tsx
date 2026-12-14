@@ -26,6 +26,7 @@ import { m } from '../../i18n/index.js';
 import {
   BOARD_COLUMNS,
   CLOSED_REASONS,
+  SAVED_ON_BOARD,
   columnOf,
   groupForBoard,
   stageForDrop,
@@ -50,6 +51,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { APPLICATION_CARD } from './ApplicationCard.js';
+import {
+  extensionInstalled,
+  extensionStoreUrl,
+  inChromium,
+} from '../extension/ExtensionPromo.js';
 
 /**
  * The keyboard lifts a card only from its handle. Without this, Enter on the
@@ -132,18 +138,58 @@ function Column({
   items,
   children,
   onAdd,
+  more,
+  empty,
+  folded,
 }: {
   id: ColumnId;
   items: ApplicationSummary[];
   children: React.ReactNode;
   /** Present where a new application can start in this column. */
   onAdd?: () => void;
+  /** Below the cards: the way to the ones the column leaves out. */
+  more?: React.ReactNode;
+  /** What an empty column says, in place of the default. */
+  empty?: React.ReactNode;
+  /** Folded to a slim strip that opens on click (Closed, on a wide board). */
+  folded?: { open: boolean; toggle: () => void };
 }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   const label = m.track_column_label({
     stage: stageLabel(id),
     count: items.length,
   });
+
+  if (folded && !folded.open) {
+    /* Still a drop target: a card dropped here asks why it closed. */
+    return (
+      <section
+        id={`app-col-${id}`}
+        ref={setNodeRef}
+        className={cn(COLUMN, 'w-12 items-center p-1.5', isOver && COLUMN_OVER)}
+        data-stage={id}
+        aria-label={label}
+      >
+        <button
+          type="button"
+          className="flex flex-1 flex-col items-center gap-2 rounded-(--radius-md) pt-2 text-[0.8125rem] font-semibold text-(--color-text-muted) hover:bg-(--color-surface-3) hover:text-(--color-text)"
+          aria-expanded={false}
+          aria-label={m.track_column_open({ label })}
+          title={m.track_column_open({ label })}
+          onClick={folded.toggle}
+        >
+          <span
+            className={cn('size-2 shrink-0 rounded-[2px]', stageTone(id).dot)}
+            aria-hidden="true"
+          />
+          <span className="[writing-mode:vertical-rl]" aria-hidden="true">
+            {stageLabel(id)}{' '}
+            <span className="font-medium tabular-nums">{items.length}</span>
+          </span>
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section
@@ -166,6 +212,17 @@ function Column({
             {items.length}
           </span>
         </h2>
+        {folded && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-(--color-text-muted)"
+            aria-expanded={true}
+            onClick={folded.toggle}
+          >
+            {m.track_column_fold()}
+          </Button>
+        )}
         {onAdd && (
           <Button
             variant="ghost"
@@ -181,21 +238,46 @@ function Column({
       </header>
       <div ref={setNodeRef} className="flex min-h-16 flex-1 flex-col gap-2.5">
         {children}
+        {more}
         {items.length === 0 && (
-          <p className="m-0 flex h-22 items-center justify-center rounded-(--radius-md) border border-dashed border-(--color-border-hover) px-(--space-2) text-center text-(length:--text-xs) font-medium text-(--color-text-muted)">
-            {m.track_column_empty()}
-          </p>
+          <div className="m-0 flex min-h-22 flex-col items-center justify-center gap-1 rounded-(--radius-md) border border-dashed border-(--color-border-hover) px-(--space-2) py-(--space-2) text-center text-(length:--text-xs) font-medium text-(--color-text-muted)">
+            {empty ?? <p className="m-0">{m.track_column_empty()}</p>}
+          </div>
         )}
       </div>
     </section>
   );
 }
 
+/**
+ * An empty Saved column: what lands here, and — where the browser can install
+ * it and it is not installed — the extension that puts jobs here.
+ */
+function SavedEmpty() {
+  return (
+    <>
+      <p className="m-0">{m.track_saved_empty()}</p>
+      {inChromium() && !extensionInstalled() && (
+        <a
+          href={extensionStoreUrl()}
+          target="_blank"
+          rel="noreferrer"
+          className="text-(--color-accent) underline-offset-3 hover:underline"
+        >
+          {m.track_saved_empty_ext()}
+        </a>
+      )}
+    </>
+  );
+}
+
 export interface ApplicationBoardProps extends CardActions {
   items: ApplicationSummary[];
   now?: Date;
-  /** Start a new application; offered from the first column. */
+  /** Start a new application; offered from Applied, where it starts. */
   onAdd?: () => void;
+  /** Every saved job, in the list: where Saved's "Show all" goes. */
+  onShowSaved?: () => void;
 }
 
 /**
@@ -208,12 +290,15 @@ export function ApplicationBoard({
   items,
   now = new Date(),
   onAdd,
+  onShowSaved,
   ...actions
 }: ApplicationBoardProps) {
   const board = useMemo(() => groupForBoard(items), [items]);
   const narrow = useNarrow();
   const [dragging, setDragging] = useState<ApplicationSummary | null>(null);
   const [closing, setClosing] = useState<ApplicationSummary | null>(null);
+  /* Closed folds to a strip on a wide board, so the pipeline keeps its width. */
+  const [closedOpen, setClosedOpen] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -316,9 +401,12 @@ export function ApplicationBoard({
       <div
         className={cn(
           'grid min-h-48 flex-1 auto-cols-[16.5rem] grid-flow-col snap-x snap-proximity items-stretch gap-(--space-3) overflow-x-auto overscroll-x-contain pb-(--space-3)',
-          /* The whole pipeline, Closed included, on a laptop beside the
-             sidebar; a narrower screen scrolls. */
-          'grid-cols-[repeat(6,minmax(11rem,1fr))]',
+          /* The whole pipeline, Saved to Accepted, on a laptop beside the
+             sidebar, with Closed folded to a strip at the end; opened, it
+             takes a column and a narrower screen scrolls. */
+          closedOpen
+            ? 'grid-cols-[repeat(7,minmax(11rem,1fr))]'
+            : 'grid-cols-[repeat(6,minmax(10rem,1fr))_auto]',
           'max-[719px]:min-h-0 max-[719px]:auto-cols-[88%] max-[719px]:grid-cols-none max-[719px]:snap-mandatory',
         )}
         role="region"
@@ -329,9 +417,35 @@ export function ApplicationBoard({
             key={id}
             id={id}
             items={board[id]}
-            onAdd={id === BOARD_COLUMNS[0] ? onAdd : undefined}
+            onAdd={id === 'applied' ? onAdd : undefined}
+            more={
+              id === 'saved' &&
+              board.saved.length > SAVED_ON_BOARD &&
+              onShowSaved ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="justify-center text-(--color-accent)"
+                  onClick={onShowSaved}
+                >
+                  {m.track_saved_show_all({ count: board.saved.length })}
+                </Button>
+              ) : undefined
+            }
+            empty={id === 'saved' ? <SavedEmpty /> : undefined}
+            folded={
+              id === 'closed' && !narrow
+                ? {
+                    open: closedOpen,
+                    toggle: () => setClosedOpen((open) => !open),
+                  }
+                : undefined
+            }
           >
-            {board[id].map((item) => (
+            {(id === 'saved'
+              ? board[id].slice(0, SAVED_ON_BOARD)
+              : board[id]
+            ).map((item) => (
               <ApplicationCard
                 key={item.id}
                 item={item}
