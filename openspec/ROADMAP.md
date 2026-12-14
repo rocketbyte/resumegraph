@@ -2101,6 +2101,7 @@ search** (Applications · Calendar), above Workspace.
 | 170 | `get-started-checklist`           | `get-started` (modifies `user-profile`)                                                                          | 🔨     |
 | 171 | `extension-autofill`              | modifies `browser-extension`                                                                                     | 🔨     |
 | 172 | `board-saved-column`              | modifies `application-tracker`                                                                                   | 🔨     |
+| 173 | `career-profile-plain-editor`     | modifies `global-resume`                                                                                         | 🔨     |
 
 - `extension-autofill`: on an employer's application form, the extension **shows the details it
   will use, from the chosen resume** (gaps named, an edit link), then **fills the contact and
@@ -2330,6 +2331,9 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
   extension is on the board the moment it is saved. It shows the **five most recent** and a
   **Show all N saved** link to the list filtered to Saved; an empty Saved column points to the
   extension. **Closed folds to a strip** on a wide board, so the pipeline still fits at 1440px.
+- `career-profile-plain-editor`: the career profile shows the record alone, at full width, with
+  **no template or style panel** (it is never sent anyone). A plain header holds Add a resume and
+  Save changes; Delete sits under the record.
 
 - `interview-schedule`: **interview rounds** (`InterviewRound` in code — never confused with the
   tailoring interview) with kind, instant + IANA zone, duration or due time, format, link,
