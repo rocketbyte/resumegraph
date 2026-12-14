@@ -360,5 +360,23 @@
   },
   "failedTitle": {
     "message": "Resume Graph: algo no funcionó. Ábrela para ver los detalles."
+  },
+  "needsRecordTitle": {
+    "message": "Agrega tu currículum para adaptarlo a esta oferta"
+  },
+  "needsRecordText": {
+    "message": "Para escribir currículums adaptados en segundo plano, Resume Graph necesita tu currículum global. Continúa en Resume Graph: la oferta ya está ahí y puedes subir tu currículum o escribirlo."
+  },
+  "needsQuotaTitle": {
+    "message": "No te quedan adaptaciones"
+  },
+  "needsQuotaText": {
+    "message": "Tu oferta está guardada. Continúa en Resume Graph para ver tus opciones y adaptar tu currículum a ella."
+  },
+  "continueInApp": {
+    "message": "Continuar en Resume Graph"
+  },
+  "attentionTitle": {
+    "message": "Resume Graph: algo necesita tu atención. Ábrela para ver los detalles."
   }
 }

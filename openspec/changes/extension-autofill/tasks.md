@@ -47,3 +47,14 @@
       approval).
 - [ ] 2.2 Load the packaged extension unpacked and fill a live Greenhouse and Lever posting before
       publishing 0.2.0.
+
+## 9. Reliability (0.2.2)
+
+- [x] 9.1 Background tailoring and PDFs go to the API's long-request function (`VITE_API_WORK_URL`);
+      the quick one cut a resume off at 60 seconds. A store build refuses to package without it.
+- [x] 9.2 No global resume, or no tailorings left: nothing is spent; the popup opens on a notice
+      with "Continue in Resume Graph", which opens the app's tailoring on the saved job.
+- [x] 9.3 The app announces a background resume that stopped without saying so, like a failure.
+- [x] 9.4 Every request has a timeout; a "working" mark left by a stopped worker is cleared; the
+      popup starts in parallel and never stays on "loading"; one validated build config; an
+      explicit extension CSP.

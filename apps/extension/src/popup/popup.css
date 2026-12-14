@@ -148,6 +148,22 @@ body {
   font-size: 13px;
 }
 
+/* The app is needed (no global resume, no tailorings): calm blue, a button. */
+.popup__notice:has(.popup__notice-cta) {
+  background: color-mix(in oklab, var(--color-accent) 7%, var(--color-surface));
+}
+.popup__notice .popup__notice-title {
+  font-weight: 600;
+}
+.popup__notice-actions .popup__notice-cta {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.popup__notice-actions:has(.popup__notice-cta) {
+  align-items: center;
+}
+
 /* A right-click that failed: what, and a way to try again. */
 .popup__notice {
   display: grid;
@@ -323,7 +339,7 @@ body {
   gap: 6px;
 }
 
-/* What filling did (#171): a short checklist before submitting. */
+/* What filling did: a short checklist before submitting. */
 .popup__report {
   display: grid;
   gap: 6px;
@@ -351,7 +367,7 @@ body {
     color-mix(in oklab, #16794a 12%, var(--color-surface));
 }
 
-/* What the form will receive, from Resume Graph (#171). */
+/* What the form will receive, from Resume Graph. */
 .popup__details {
   display: grid;
   gap: 8px;
@@ -506,7 +522,7 @@ body {
   stroke-linejoin: round;
 }
 
-/* Just written in the background (#171). */
+/* Just written in the background. */
 .popup__list > li[data-fresh] {
   background: var(--color-accent-weak, var(--color-surface-2));
   box-shadow: inset 0 0 0 1px var(--color-accent-line, var(--color-border));

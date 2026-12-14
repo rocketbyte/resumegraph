@@ -48,11 +48,14 @@ describe('right-clicking selected text', () => {
     expect(d.openTab).not.toHaveBeenCalled();
   });
 
-  it('opens tailoring on the saved job when there is no global resume to write from', async () => {
+  it('says in the popup that a global resume is needed, and spends nothing', async () => {
     const d = deps({ kind: 'noResume' });
     await runMenuAction(MENU.tailor, '', '', '', d);
-    expect(d.openTab).toHaveBeenCalledWith(
-      'https://app.example.com/resumes/new?application=app-7',
+    /* No tab thrown at them: the popup explains and offers the app. */
+    expect(d.openTab).not.toHaveBeenCalled();
+    expect(d.mark).toHaveBeenLastCalledWith('attention');
+    expect(d.remember).toHaveBeenLastCalledWith(
+      expect.objectContaining({ reason: 'noResume', applicationId: 'app-7' }),
     );
     expect(d.ready).not.toHaveBeenCalled();
   });

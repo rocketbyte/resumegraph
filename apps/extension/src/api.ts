@@ -20,15 +20,15 @@ export interface TrackerClient {
   /** The candidate's applications, for recognising a posting already tracked. */
   applications(): Promise<ApplicationSummary[]>;
   create(application: NewApplication): Promise<ApplicationView>;
-  /** One application, with the documents linked to it (#125). */
+  /** One application, with the documents linked to it. */
   application(id: string): Promise<ApplicationView>;
-  /** Finished resumes still in the library, newest first (#171). */
+  /** Finished resumes still in the library, newest first. */
   resumes(): Promise<RunSummary[]>;
   /** Every resume still in the library, finished or not, newest first. */
   library(): Promise<RunSummary[]>;
   /**
    * Writes a resume to an application's saved posting from the career record,
-   * in the background with no interview (#171): one tailoring from the
+   * in the background with no interview: one tailoring from the
    * allowance, as in the app. Answers when it is written — about a minute —
    * or at once when one is already being written for this job.
    */
@@ -132,20 +132,39 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+export interface TrackerClientOptions {
+  /** The API's quick function. */
+  base: string;
+  /**
+   * The API's long-request function, for background tailoring and PDFs: the
+   * quick one cuts a request off at 60 seconds. Defaults to `base`.
+   */
+  work?: string;
+  idToken(): Promise<string | null>;
+  fetch?: typeof fetch;
+}
+
+/* Past the server's own limits (60 s quick, 600 s long), a request is lost. */
+const QUICK_TIMEOUT_MS = 30_000;
+const WORK_TIMEOUT_MS = 610_000;
+
 export function createTrackerClient(
-  base: string,
-  idToken: () => Promise<string | null>,
-  fetchImpl: typeof fetch = fetch,
+  options: TrackerClientOptions,
 ): TrackerClient {
-  async function send(path: string, init: RequestInit = {}) {
+  const { base, idToken } = options;
+  const work = options.work ?? base;
+  const fetchImpl = options.fetch ?? ((...args) => fetch(...args));
+
+  async function send(path: string, init: RequestInit = {}, long = false) {
     const token = await idToken();
     if (!token) throw new SignedOutError();
-    const res = await fetchImpl(`${base}${path}`, {
+    const res = await fetchImpl(`${long ? work : base}${path}`, {
       ...init,
       headers: {
         ...(init.body ? { 'content-type': 'application/json' } : {}),
         authorization: `Bearer ${token}`,
       },
+      signal: AbortSignal.timeout(long ? WORK_TIMEOUT_MS : QUICK_TIMEOUT_MS),
     });
     if (res.status === 401) throw new SignedOutError();
     return res;
@@ -153,7 +172,7 @@ export function createTrackerClient(
 
   /* A document's PDF from its export route; a limit or an outage is its own error. */
   async function pdf(path: string): Promise<string> {
-    const res = await send(path, { method: 'POST' });
+    const res = await send(path, { method: 'POST' }, true);
     if (res.status === 429 || res.status === 503) {
       throw new PdfUnavailableError(String(res.status));
     }
@@ -198,10 +217,14 @@ export function createTrackerClient(
       return page.items.filter((r) => !r.archived_at);
     },
     async tailorInBackground(applicationId) {
-      const res = await send('/runs/unattended', {
-        method: 'POST',
-        body: JSON.stringify({ application_id: applicationId }),
-      });
+      const res = await send(
+        '/runs/unattended',
+        {
+          method: 'POST',
+          body: JSON.stringify({ application_id: applicationId }),
+        },
+        true,
+      );
       const body = (await res.json().catch(() => ({}))) as {
         run_id?: unknown;
         error?: unknown;

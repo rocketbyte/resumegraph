@@ -95,10 +95,13 @@ export function BackgroundResumes(props: {
           });
           continue;
         }
-        if (seen.has(r.run_id) || age > NEWS_MS || inFlight(r)) {
+        if (seen.has(r.run_id) || age > NEWS_MS) {
           if (showing.current.delete(r.run_id)) toast.dismiss(id);
           continue;
         }
+        /* Still "writing" long after any resume takes: it stopped without
+           saying so. Told like a failure, once, so nothing is left unsaid. */
+        const stalled = inFlight(r);
         if (r.status === 'done') {
           toast.success(m.background_resume_ready({ job: label(r) }), {
             id,
@@ -106,7 +109,7 @@ export function BackgroundResumes(props: {
             duration: 12_000,
             action: open(r),
           });
-        } else if (r.status === 'failed') {
+        } else if (r.status === 'failed' || stalled) {
           toast.error(m.background_resume_failed({ job: label(r) }), {
             id,
             description: m.background_resume_failed_detail(),

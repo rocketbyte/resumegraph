@@ -17,7 +17,7 @@ export interface RawPosting {
   description?: string;
   /** What the candidate had selected, when the page published no description. */
   selection?: string;
-  /** schema.org `baseSalary`, when the page publishes one (#171). */
+  /** schema.org `baseSalary`, when the page publishes one. */
   salary?: {
     currency: string;
     period: 'year' | 'month' | 'hour';

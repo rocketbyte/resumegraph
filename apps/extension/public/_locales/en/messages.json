@@ -360,5 +360,23 @@
   },
   "failedTitle": {
     "message": "Resume Graph: something didn’t work. Open for details."
+  },
+  "needsRecordTitle": {
+    "message": "Add your resume to tailor this job"
+  },
+  "needsRecordText": {
+    "message": "To write tailored resumes in the background, Resume Graph needs your global resume. Continue in Resume Graph: the job is already there, and you can upload your resume or type it in."
+  },
+  "needsQuotaTitle": {
+    "message": "You have no tailorings left"
+  },
+  "needsQuotaText": {
+    "message": "Your job is saved. Continue in Resume Graph to see your options and tailor your resume to it."
+  },
+  "continueInApp": {
+    "message": "Continue in Resume Graph"
+  },
+  "attentionTitle": {
+    "message": "Resume Graph: one thing needs you. Open for details."
   }
 }

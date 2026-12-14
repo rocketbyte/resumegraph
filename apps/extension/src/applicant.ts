@@ -1,5 +1,5 @@
 /**
- * The values an application form receives (#171), from the resume the
+ * The values an application form receives, from the resume the
  * candidate is about to attach — so the form and the file say the same thing.
  * Only contact details and the current role: work history and answers stay in
  * the attached resume and with the candidate.

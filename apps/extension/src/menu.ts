@@ -8,7 +8,7 @@ export const READY_RUN_KEY = 'rg.readyRun';
 /** Session storage: the right-click action that last failed, for the popup. */
 export const FAILED_KEY = 'rg.failedAction';
 
-/** The two right-click actions on selected text (#171). */
+/** The two right-click actions on selected text. */
 export const MENU = {
   /** The "Resume Graph" entry the two actions sit under. */
   root: 'rg-root',
@@ -28,6 +28,13 @@ export interface FailedAction {
   pageUrl: string;
   pageTitle: string;
   raw: RawPosting | null;
+  /**
+   * Why it stopped: it failed, or it needs the app — no global resume to write
+   * from, or no tailorings left. Absent on a record kept before 0.2.2: failed.
+   */
+  reason?: 'error' | 'noResume' | 'quota';
+  /** The saved job, for "Continue in Resume Graph". */
+  applicationId?: string;
 }
 
 export interface MenuDeps {
@@ -36,8 +43,10 @@ export interface MenuDeps {
   /** Reads the clicked tab (the menu click grants `activeTab`). */
   readTab(): Promise<RawPosting | null>;
   openTab(url: string): void;
-  /** A short mark on the toolbar icon: working, done, or failed. */
-  mark(state: 'busy' | 'done' | 'failed' | null): void;
+  /** A short mark on the toolbar icon: working, done, failed, or needs you. */
+  mark(state: 'busy' | 'done' | 'failed' | 'attention' | null): void;
+  /** Opens the popup, where the browser allows it, to say what is needed. */
+  openPopup?(): void;
   /** A resume finished in the background: the popup opens on it next. */
   ready(runId: string): Promise<void>;
   /** Keeps the failed action for the popup's notice, or clears it (null). */
@@ -93,6 +102,7 @@ export async function runMenuAction(
       pageUrl,
       pageTitle,
       raw: read,
+      reason: 'error',
     });
     deps.mark('failed');
   };
@@ -131,10 +141,19 @@ export async function runMenuAction(
 
     const started = await client.tailorInBackground(applicationId);
     if (started.kind === 'noResume' || started.kind === 'quota') {
-      deps.mark(null);
-      deps.openTab(
-        `${appUrl}/resumes/new?application=${encodeURIComponent(applicationId)}`,
-      );
+      /* Nothing was spent. The popup says why and offers the app's own
+         tailoring, on this job — there the resume is uploaded or typed. */
+      await deps.remember({
+        action,
+        selectionText,
+        pageUrl,
+        pageTitle,
+        raw: read,
+        reason: started.kind,
+        applicationId,
+      });
+      deps.mark('attention');
+      deps.openPopup?.();
       return;
     }
     if (started.kind === 'failed') {

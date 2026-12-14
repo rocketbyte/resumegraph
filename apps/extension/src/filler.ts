@@ -26,7 +26,7 @@ export interface AutofillReport {
 
 /**
  * Detects and fills an application form's contact and education fields, and
- * its resume and cover letter uploads (#171).
+ * its resume and cover letter uploads.
  *
  * Runs INSIDE the page, through `chrome.scripting.executeScript({ func, args })`,
  * which serialises the function: it must use nothing from outside its own body.
