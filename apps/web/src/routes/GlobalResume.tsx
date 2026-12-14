@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type {
   CareerProfileClient,
@@ -6,13 +6,14 @@ import type {
   TemplateClient,
 } from '../api.js';
 import { DocumentWorkbench } from '../features/template/DocumentWorkbench.js';
-import { AddSourcePanel } from '../features/profile/AddSourcePanel.js';
+import { AddSourceDialog } from '../features/profile/AddSourceDialog.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
 import { useCareerProfile } from '../features/profile/useCareerProfile.js';
 import { m, rich } from '../i18n/index.js';
 import {
   IconArrowRight,
   IconDeviceFloppy,
+  IconTrash,
   IconUpload,
   IconUser,
 } from '@tabler/icons-react';
@@ -79,6 +80,13 @@ export function GlobalResume({
   const p = useCareerProfile(client);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [adding, setAdding] = useState(false);
+
+  /* The dialog's work is done once the add settles, into a review or not. */
+  const wasAdding = useRef(false);
+  useEffect(() => {
+    if (wasAdding.current && p.ingest !== 'adding') setAdding(false);
+    wasAdding.current = p.ingest === 'adding';
+  }, [p.ingest]);
 
   if (p.load === 'loading') {
     return <LoadingState label={m.career_loading()} />;
@@ -147,12 +155,22 @@ export function GlobalResume({
         </div>
         <div className={PAGE_TOOLS}>
           <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-(--color-text-muted) hover:text-(--color-danger)"
+            aria-label={m.career_delete()}
+            title={m.career_delete()}
+            onClick={() => setConfirmingDelete(true)}
+          >
+            <IconTrash size={16} aria-hidden />
+          </Button>
+          <Button
             variant="outline"
             size="sm"
             aria-label={m.career_add_resume()}
-            aria-expanded={adding}
+            aria-haspopup="dialog"
             disabled={p.ingest !== 'idle'}
-            onClick={() => setAdding((open) => !open)}
+            onClick={() => setAdding(true)}
           >
             <IconUpload size={16} aria-hidden />
             {m.career_add_short()}
@@ -190,14 +208,13 @@ export function GlobalResume({
         />
       )}
 
-      {adding && !p.proposal && (
-        <AddSourcePanel
-          busy={p.ingest === 'adding'}
-          resumeClient={resumeClient}
-          onAdd={(input) => void p.addSource(input)}
-          onCancel={() => setAdding(false)}
-        />
-      )}
+      <AddSourceDialog
+        open={adding && !p.proposal}
+        busy={p.ingest === 'adding'}
+        resumeClient={resumeClient}
+        onAdd={(input) => void p.addSource(input)}
+        onClose={() => setAdding(false)}
+      />
 
       {p.ingestError === 'quota_exceeded' && (
         <Alert variant="warning">{m.career_quota()}</Alert>
@@ -255,20 +272,6 @@ export function GlobalResume({
         onFieldChange={p.formatSelection}
         onSelectionChange={p.setSelection}
       />
-
-      <div
-        data-slot="profile-retention"
-        className="flex justify-center print:hidden"
-      >
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-(--color-text-muted) hover:text-(--color-danger)"
-          onClick={() => setConfirmingDelete(true)}
-        >
-          {m.career_delete()}
-        </Button>
-      </div>
 
       <Dialog
         open={confirmingDelete}

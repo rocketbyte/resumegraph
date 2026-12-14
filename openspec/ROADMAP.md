@@ -2333,7 +2333,7 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
   extension. **Closed folds to a strip** on a wide board, so the pipeline still fits at 1440px.
 - `career-profile-plain-editor`: the career profile shows the record alone, at full width, with
   **no template or style panel** (it is never sent anyone). A plain header holds Add a resume and
-  Save changes; Delete sits under the record.
+  Save changes, and Delete as a trash button; adding a resume is a dialog that can always be closed.
 
 - `interview-schedule`: **interview rounds** (`InterviewRound` in code — never confused with the
   tailoring interview) with kind, instant + IANA zone, duration or due time, format, link,
