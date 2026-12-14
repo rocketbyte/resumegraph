@@ -7,6 +7,7 @@
  *
  * Reads apps/extension/dist (built by `extension:build`) and writes
  * apps/extension/release/resume-graph-extension-<version>.zip. Fails when:
+ *   - a required setting is missing (the API's two functions, Firebase);
  *   - the manifest trusts or calls a local address (localhost, 127.0.0.1);
  *   - the bundle still targets the Auth emulator or the demo project;
  *   - a required file is missing.
@@ -64,6 +65,8 @@ const productionEnv = {
 };
 for (const key of [
   'VITE_API_BASE_URL',
+  /* Without it, background tailoring hits the quick function's 60 s limit. */
+  'VITE_API_WORK_URL',
   'VITE_FIREBASE_API_KEY',
   'VITE_FIREBASE_AUTH_DOMAIN',
   'VITE_FIREBASE_PROJECT_ID',

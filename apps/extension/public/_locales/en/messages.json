@@ -192,9 +192,6 @@
   "detailsFrom": {
     "message": "Your details, from Resume Graph"
   },
-  "detailName": {
-    "message": "Name"
-  },
   "detailEmail": {
     "message": "Email"
   },
@@ -203,15 +200,6 @@
   },
   "detailLocation": {
     "message": "Location"
-  },
-  "detailLinks": {
-    "message": "Links"
-  },
-  "detailEducation": {
-    "message": "Education"
-  },
-  "website": {
-    "message": "website"
   },
   "notInResume": {
     "message": "Not in this resume"
@@ -223,7 +211,7 @@
     "message": "Your details couldn’t be loaded. Filling will try again."
   },
   "editDetails": {
-    "message": "Edit these details in Resume Graph"
+    "message": "Edit in Resume Graph"
   },
   "fieldLetter": {
     "message": "Cover letter"
@@ -360,5 +348,108 @@
   },
   "failedTitle": {
     "message": "Resume Graph: something didn’t work. Open for details."
+  },
+  "needsRecordTitle": {
+    "message": "Add your resume to tailor this job"
+  },
+  "needsRecordText": {
+    "message": "To write tailored resumes in the background, Resume Graph needs your global resume. Continue in Resume Graph: the job is already there, and you can upload your resume or type it in."
+  },
+  "needsQuotaTitle": {
+    "message": "You have no tailorings left"
+  },
+  "needsQuotaText": {
+    "message": "Your job is saved. Continue in Resume Graph to see your options and tailor your resume to it."
+  },
+  "continueInApp": {
+    "message": "Continue in Resume Graph"
+  },
+  "attentionTitle": {
+    "message": "Resume Graph: one thing needs you. Open for details."
+  },
+  "detailsGroupContact": {
+    "message": "Contact"
+  },
+  "detailsGroupLocation": {
+    "message": "Location"
+  },
+  "detailsGroupLinks": {
+    "message": "Links"
+  },
+  "detailsGroupWork": {
+    "message": "Current role"
+  },
+  "detailsGroupEducation": {
+    "message": "Education"
+  },
+  "detailFirstName": {
+    "message": "First name"
+  },
+  "detailLastName": {
+    "message": "Last name"
+  },
+  "detailFullName": {
+    "message": "Full name"
+  },
+  "detailCity": {
+    "message": "City"
+  },
+  "detailRegion": {
+    "message": "State / province"
+  },
+  "detailCountry": {
+    "message": "Country"
+  },
+  "detailLinkedin": {
+    "message": "LinkedIn"
+  },
+  "detailGithub": {
+    "message": "GitHub"
+  },
+  "detailWebsite": {
+    "message": "Portfolio"
+  },
+  "detailTitle": {
+    "message": "Job title"
+  },
+  "detailCompany": {
+    "message": "Company"
+  },
+  "detailSchool": {
+    "message": "School"
+  },
+  "detailDegree": {
+    "message": "Degree"
+  },
+  "detailField": {
+    "message": "Field of study"
+  },
+  "detailGradYear": {
+    "message": "Graduation year"
+  },
+  "detailsCopyHint": {
+    "message": "Click to copy"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "detailsShowLess": {
+    "message": "Show fewer"
+  },
+  "copyDetail": {
+    "message": "Copy $LABEL$",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailsShowAll": {
+    "message": "Show all details ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

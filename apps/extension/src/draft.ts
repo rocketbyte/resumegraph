@@ -19,7 +19,7 @@ export interface Draft {
   posting_text: string;
   source: ApplicationSource;
   stage: 'applied' | 'saved';
-  /** The posted range, as the page published it (#171): saved, never edited here. */
+  /** The posted range, as the page published it: saved, never edited here. */
   salary?: RawPosting['salary'];
   /** The candidate's own note, added to the application after it is created. */
   note: string;

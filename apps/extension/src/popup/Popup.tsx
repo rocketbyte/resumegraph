@@ -19,7 +19,13 @@ import {
 } from '../draft.js';
 import { t, type MessageKey } from '../i18n.js';
 import type { RawPosting } from '../reader.js';
-import { MENU, type MenuAction } from '../menu.js';
+import { MENU, type FailedAction } from '../menu.js';
+
+/** What the popup says about the last right-click that stopped. */
+export type MenuNotice = Pick<
+  FailedAction,
+  'action' | 'reason' | 'applicationId'
+>;
 
 export interface PopupProps {
   /** The signed-in candidate's email, or null; resolves after any hand-off. */
@@ -28,7 +34,7 @@ export interface PopupProps {
   client: TrackerClient;
   /** Reads the active tab, or null when the page cannot be read. */
   readTab(): Promise<RawPosting | null>;
-  /** Runs the form filler on the active tab (#171); null when it cannot run. */
+  /** Runs the form filler on the active tab; null when it cannot run. */
   autofill(request: AutofillRequest): Promise<AutofillReport | null>;
   openTab(url: string): void;
   /** Saves a PDF to the candidate's downloads. */
@@ -42,7 +48,7 @@ export interface PopupProps {
    * The right-click action that failed since the popup last opened (the
    * icon's "!" cleared), or null; it stays kept until tried again or dismissed.
    */
-  takeFailure?(): Promise<MenuAction | null>;
+  takeFailure?(): Promise<MenuNotice | null>;
   /** Runs the failed right-click action again, in the background. */
   retryFailure?(): void;
   /** Forgets the failed right-click action. */
@@ -107,7 +113,7 @@ const FIELD_LABEL: Record<string, MessageKey> = {
 };
 
 /**
- * The extension's popup (#141): the job on this tab, as an application the
+ * The extension's popup: the job on this tab, as an application the
  * candidate checks and saves. Nothing is sent until Save, and every field the
  * page filled in stays editable.
  */
@@ -122,7 +128,7 @@ export function Popup(props: PopupProps) {
   /* Just written in the background: the popup opens on it. */
   const [fresh, setFresh] = useState<string | null>(null);
   /* A right-click that failed: which one, or that it is being tried again. */
-  const [failure, setFailure] = useState<MenuAction | 'retrying' | null>(null);
+  const [failure, setFailure] = useState<MenuNotice | 'retrying' | null>(null);
   useEffect(() => {
     void props.takeFailure?.().then(setFailure);
     // Once per opening.
@@ -163,85 +169,80 @@ export function Popup(props: PopupProps) {
 
   useEffect(() => {
     let alive = true;
+    const signedOut = () =>
+      alive && setView({ kind: 'connect', reason: 'signedOut' });
     void (async () => {
-      const who = await props.signedIn();
+      const who = await props.signedIn().catch(() => null);
       if (!alive) return;
       if (!who) return setView({ kind: 'connect' });
       setEmail(who.email);
-      const raw = await props.readTab();
+
+      /* Independent: the page, and the list it is recognised against. */
+      const [raw, listed] = await Promise.all([
+        props.readTab().catch(() => null),
+        client.applications().then(
+          (list) => ({ list }),
+          (error: unknown) => ({ error }),
+        ),
+      ]);
       if (!alive) return;
       if (!raw) return setView({ kind: 'unreadable' });
-      let tracked: ApplicationSummary | undefined;
-      try {
-        tracked = trackedAs(raw.url, await client.applications());
-      } catch (error) {
-        if (error instanceof SignedOutError) {
-          return alive && setView({ kind: 'connect', reason: 'signedOut' });
-        }
-        /* The list is a convenience; the form still opens without it. */
+      if ('error' in listed && listed.error instanceof SignedOutError) {
+        return signedOut();
       }
-      if (!alive) return;
+      /* The list is a convenience; the form still opens without it. */
+      const tracked =
+        'list' in listed ? trackedAs(raw.url, listed.list) : undefined;
       const draft = draftFrom(raw);
 
-      /* An application form on this tab: offer to fill it (#171). Detect only
-         reads; nothing on the page changes until the candidate presses Fill. */
+      /* An application form here: offer to fill it. Detecting only reads. */
       const form = onLinkedIn(raw.url)
         ? null
-        : await props.autofill({ mode: 'detect' });
+        : await props.autofill({ mode: 'detect' }).catch(() => null);
       if (form && fillable(form)) {
         try {
-          const resumes = await client.resumes();
+          const [resumes, letters, app] = await Promise.all([
+            client.resumes(),
+            form.letter ? client.coverLetters().catch(() => []) : [],
+            tracked ? client.application(tracked.id).catch(() => null) : null,
+          ]);
           if (!alive) return;
           if (resumes.length === 0) {
             return setView({ kind: 'noResume', draft, tracked });
           }
-          let runId = resumes[0].run_id;
-          const letters = form.letter
-            ? await client.coverLetters().catch(() => [])
-            : [];
-          let letterId = '';
-          if (tracked) {
-            /* The documents already linked to this application come first. */
-            const app = await client.application(tracked.id).catch(() => null);
-            const linked = [...(app?.documents ?? [])].reverse();
-            const resume = linked.find(
+          /* The documents already linked to this application come first. */
+          const linked = [...(app?.documents ?? [])].reverse();
+          const runId =
+            linked.find(
               (d) =>
                 d.kind === 'resume' && resumes.some((r) => r.run_id === d.id),
-            );
-            if (resume) runId = resume.id;
-            letterId =
-              linked.find(
-                (d) =>
-                  d.kind === 'cover_letter' &&
-                  letters.some((l) => l.id === d.id),
-              )?.id ?? '';
-          }
-          /* Else the letter written from the chosen resume, if there is one. */
-          letterId ||= letters.find((l) => l.run_id === runId)?.id ?? '';
-          if (alive) {
-            setView({
-              kind: 'apply',
-              resumes,
-              runId,
-              asksLetter: form.letter,
-              letters,
-              letterId,
-              draft,
-              tracked,
-            });
-          }
-          return;
+            )?.id ?? resumes[0].run_id;
+          const letterId =
+            linked.find(
+              (d) =>
+                d.kind === 'cover_letter' && letters.some((l) => l.id === d.id),
+            )?.id ??
+            letters.find((l) => l.run_id === runId)?.id ??
+            '';
+          return setView({
+            kind: 'apply',
+            resumes,
+            runId,
+            asksLetter: form.letter,
+            letters,
+            letterId,
+            draft,
+            tracked,
+          });
         } catch (error) {
-          if (error instanceof SignedOutError) {
-            return alive && setView({ kind: 'connect', reason: 'signedOut' });
-          }
+          if (error instanceof SignedOutError) return signedOut();
           /* Without the resume list there is nothing to fill with; save instead. */
         }
       }
       if (!alive) return;
       if (tracked) return setView({ kind: 'tracked', application: tracked });
       setView({ kind: 'form', draft });
-    })();
+    })().catch(() => alive && setView({ kind: 'unreadable' }));
     return () => {
       alive = false;
     };
@@ -497,10 +498,53 @@ export function Popup(props: PopupProps) {
         >
           {failure === 'retrying' ? (
             <p>{t('retrying')}</p>
+          ) : failure.reason === 'noResume' || failure.reason === 'quota' ? (
+            /* Not a failure: the app is needed. Nothing was spent. */
+            <>
+              <p className="popup__notice-title">
+                {failure.reason === 'noResume'
+                  ? t('needsRecordTitle')
+                  : t('needsQuotaTitle')}
+              </p>
+              <p>
+                {failure.reason === 'noResume'
+                  ? t('needsRecordText')
+                  : t('needsQuotaText')}
+              </p>
+              <div className="popup__notice-actions">
+                <button
+                  type="button"
+                  className="btn btn--primary popup__notice-cta"
+                  onClick={() => {
+                    props.openTab(
+                      failure.applicationId
+                        ? `${appUrl}/resumes/new?application=${encodeURIComponent(failure.applicationId)}`
+                        : `${appUrl}/resumes/new`,
+                    );
+                    props.forgetFailure?.();
+                    setFailure(null);
+                  }}
+                >
+                  {t('continueInApp')}
+                </button>
+                <button
+                  type="button"
+                  className="popup__link popup__link--quiet"
+                  onClick={() => {
+                    props.forgetFailure?.();
+                    setFailure(null);
+                  }}
+                >
+                  {t('dismiss')}
+                </button>
+              </div>
+            </>
           ) : (
             <>
               <p>
-                {failure === MENU.tailor ? t('failedTailor') : t('failedSave')}
+                {failure.action === MENU.tailor
+                  ? t('failedTailor')
+                  : t('failedSave')}
               </p>
               <div className="popup__notice-actions">
                 <button
@@ -888,44 +932,139 @@ export function Popup(props: PopupProps) {
   );
 }
 
-const DETAIL_ROWS: {
-  key: MessageKey;
-  value: (a: Applicant) => string | undefined;
-}[] = [
-  { key: 'detailName', value: (a) => a.fullName },
-  { key: 'detailEmail', value: (a) => a.email },
-  { key: 'detailPhone', value: (a) => a.phone },
-  { key: 'detailLocation', value: (a) => a.location },
+type DetailGroup = {
+  title: MessageKey;
+  rows: { label: MessageKey; value: (a: Applicant) => string | undefined }[];
+};
+
+/** Every detail on its own row, each exactly as a form field wants it. */
+const DETAIL_GROUPS: DetailGroup[] = [
   {
-    key: 'detailLinks',
-    value: (a) =>
-      [
-        a.linkedin && 'LinkedIn',
-        a.github && 'GitHub',
-        a.website && t('website'),
-      ]
-        .filter(Boolean)
-        .join(', ') || undefined,
+    title: 'detailsGroupContact',
+    rows: [
+      { label: 'detailFirstName', value: (a) => a.firstName },
+      { label: 'detailLastName', value: (a) => a.lastName },
+      { label: 'detailFullName', value: (a) => a.fullName },
+      { label: 'detailEmail', value: (a) => a.email },
+      { label: 'detailPhone', value: (a) => a.phone },
+    ],
   },
   {
-    key: 'detailEducation',
-    value: (a) => [a.degree, a.school].filter(Boolean).join(', ') || undefined,
+    title: 'detailsGroupLocation',
+    rows: [
+      { label: 'detailLocation', value: (a) => a.location },
+      { label: 'detailCity', value: (a) => a.city },
+      { label: 'detailRegion', value: (a) => a.region },
+      { label: 'detailCountry', value: (a) => a.country },
+    ],
+  },
+  {
+    title: 'detailsGroupLinks',
+    rows: [
+      { label: 'detailLinkedin', value: (a) => a.linkedin },
+      { label: 'detailGithub', value: (a) => a.github },
+      { label: 'detailWebsite', value: (a) => a.website },
+    ],
+  },
+  {
+    title: 'detailsGroupWork',
+    rows: [
+      { label: 'detailTitle', value: (a) => a.currentTitle },
+      { label: 'detailCompany', value: (a) => a.currentCompany },
+    ],
+  },
+  {
+    title: 'detailsGroupEducation',
+    rows: [
+      { label: 'detailSchool', value: (a) => a.school },
+      { label: 'detailDegree', value: (a) => a.degree },
+      { label: 'detailField', value: (a) => a.discipline },
+      { label: 'detailGradYear', value: (a) => a.graduationYear },
+    ],
   },
 ];
 
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    /* An unfocused popup refuses the async clipboard; a selection still works. */
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const done = document.execCommand('copy');
+    area.remove();
+    return done;
+  }
+}
+
+const CopyIcon = ({ done }: { done: boolean }) => (
+  <svg
+    className="popup__detail-icon"
+    viewBox="0 0 24 24"
+    width="16"
+    height="16"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    {done ? (
+      <path d="M20 6 9 17l-5-5" />
+    ) : (
+      <>
+        <rect x="9" y="9" width="13" height="13" rx="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </>
+    )}
+  </svg>
+);
+
 /**
- * What the form will receive, before anything is filled (#171): the candidate
- * sees that the details are their own, from Resume Graph, and where to change
- * them. A missing detail is said, not hidden, so a gap is fixed at its source.
+ * What the form receives, before anything is filled, one detail per row:
+ * a click copies it exactly, for a field the filler cannot reach. A detail
+ * the resume lacks is named, so the gap is fixed at its source.
  */
 function Details(props: {
   applicant: Applicant | 'error' | undefined;
   onEdit(): void;
 }) {
   const { applicant } = props;
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState<MessageKey | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(null), 1600);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const ready = applicant && applicant !== 'error' ? applicant : null;
+  const groups = open ? DETAIL_GROUPS : DETAIL_GROUPS.slice(0, 1);
+  const total = ready
+    ? DETAIL_GROUPS.flatMap((g) => g.rows).filter((r) => r.value(ready)).length
+    : 0;
+
   return (
     <section className="popup__details" aria-label={t('detailsFrom')}>
-      <p className="popup__details-head">{t('detailsFrom')}</p>
+      <div className="popup__details-top">
+        <p className="popup__details-head">{t('detailsFrom')}</p>
+        {ready && (
+          <span
+            className="popup__details-hint"
+            data-copied={copied ? true : undefined}
+            aria-hidden="true"
+          >
+            {copied ? `✓ ${t('copied')}` : t('detailsCopyHint')}
+          </span>
+        )}
+      </div>
       {applicant === undefined && (
         <p className="popup__muted" role="status">
           {t('loadingDetails')}
@@ -934,30 +1073,84 @@ function Details(props: {
       {applicant === 'error' && (
         <p className="popup__muted">{t('detailsUnavailable')}</p>
       )}
-      {applicant && applicant !== 'error' && (
-        <dl>
-          {DETAIL_ROWS.map(({ key, value }) => {
-            const shown = value(applicant);
-            return (
-              <div key={key}>
-                <dt>{t(key)}</dt>
-                <dd data-missing={shown ? undefined : true}>
-                  {shown ?? t('notInResume')}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      )}
-      <button type="button" className="popup__link" onClick={props.onEdit}>
-        {t('editDetails')}
-      </button>
+      {ready &&
+        groups.map((group) => (
+          <div key={group.title} className="popup__detail-group">
+            <p className="popup__detail-title">{t(group.title)}</p>
+            <ul className="popup__detail-list">
+              {group.rows.map(({ label, value }) => {
+                const shown = value(ready);
+                return (
+                  <li key={label}>
+                    {shown ? (
+                      <button
+                        type="button"
+                        className="popup__detail"
+                        data-copied={copied === label || undefined}
+                        aria-label={`${t('copyDetail', t(label))}: ${shown}`}
+                        title={shown}
+                        onClick={() =>
+                          void copyText(shown).then(
+                            (ok) => ok && setCopied(label),
+                          )
+                        }
+                      >
+                        <span className="popup__detail-text">
+                          <span className="popup__detail-label">
+                            {t(label)}
+                          </span>
+                          <span className="popup__detail-value">
+                            {shown.replace(/^https?:\/\/(www\.)?/i, '')}
+                          </span>
+                        </span>
+                        <CopyIcon done={copied === label} />
+                      </button>
+                    ) : (
+                      <div className="popup__detail" data-missing>
+                        <span className="popup__detail-text">
+                          <span className="popup__detail-label">
+                            {t(label)}
+                          </span>
+                          <span className="popup__detail-value">
+                            {t('notInResume')}
+                          </span>
+                        </span>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      <p className="popup__sr" role="status" aria-live="polite">
+        {copied ? t('copied') : ''}
+      </p>
+      <div className="popup__details-actions">
+        {ready && (
+          <button
+            type="button"
+            className="popup__link"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? t('detailsShowLess') : t('detailsShowAll', String(total))}
+          </button>
+        )}
+        <button
+          type="button"
+          className="popup__link popup__link--quiet"
+          onClick={props.onEdit}
+        >
+          {t('editDetails')}
+        </button>
+      </div>
     </section>
   );
 }
 
 /**
- * The candidate's resumes (#171): every one in the library, newest first, to
+ * The candidate's resumes: every one in the library, newest first, to
  * download as the PDF the app would give them or to open in the app. One still
  * waiting for answers opens on its questions.
  */

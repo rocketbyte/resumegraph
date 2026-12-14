@@ -192,9 +192,6 @@
   "detailsFrom": {
     "message": "Tus datos, desde Resume Graph"
   },
-  "detailName": {
-    "message": "Nombre"
-  },
   "detailEmail": {
     "message": "Correo"
   },
@@ -203,15 +200,6 @@
   },
   "detailLocation": {
     "message": "Ubicación"
-  },
-  "detailLinks": {
-    "message": "Enlaces"
-  },
-  "detailEducation": {
-    "message": "Formación"
-  },
-  "website": {
-    "message": "sitio web"
   },
   "notInResume": {
     "message": "No está en este currículum"
@@ -223,7 +211,7 @@
     "message": "No pudimos cargar tus datos. Se volverá a intentar al rellenar."
   },
   "editDetails": {
-    "message": "Editar estos datos en Resume Graph"
+    "message": "Editar en Resume Graph"
   },
   "fieldLetter": {
     "message": "Carta de presentación"
@@ -246,7 +234,7 @@
     "message": "Añade tu carta de presentación en el sitio."
   },
   "matchShort": {
-    "message": "$SCORE$ % de coincidencia",
+    "message": "$SCORE$ % coincide",
     "placeholders": {
       "score": {
         "content": "$1"
@@ -360,5 +348,108 @@
   },
   "failedTitle": {
     "message": "Resume Graph: algo no funcionó. Ábrela para ver los detalles."
+  },
+  "needsRecordTitle": {
+    "message": "Agrega tu currículum para adaptarlo a esta oferta"
+  },
+  "needsRecordText": {
+    "message": "Para escribir currículums adaptados en segundo plano, Resume Graph necesita tu currículum global. Continúa en Resume Graph: la oferta ya está ahí y puedes subir tu currículum o escribirlo."
+  },
+  "needsQuotaTitle": {
+    "message": "No te quedan adaptaciones"
+  },
+  "needsQuotaText": {
+    "message": "Tu oferta está guardada. Continúa en Resume Graph para ver tus opciones y adaptar tu currículum a ella."
+  },
+  "continueInApp": {
+    "message": "Continuar en Resume Graph"
+  },
+  "attentionTitle": {
+    "message": "Resume Graph: algo necesita tu atención. Ábrela para ver los detalles."
+  },
+  "detailsGroupContact": {
+    "message": "Contacto"
+  },
+  "detailsGroupLocation": {
+    "message": "Ubicación"
+  },
+  "detailsGroupLinks": {
+    "message": "Enlaces"
+  },
+  "detailsGroupWork": {
+    "message": "Puesto actual"
+  },
+  "detailsGroupEducation": {
+    "message": "Formación"
+  },
+  "detailFirstName": {
+    "message": "Nombre"
+  },
+  "detailLastName": {
+    "message": "Apellidos"
+  },
+  "detailFullName": {
+    "message": "Nombre completo"
+  },
+  "detailCity": {
+    "message": "Ciudad"
+  },
+  "detailRegion": {
+    "message": "Estado / provincia"
+  },
+  "detailCountry": {
+    "message": "País"
+  },
+  "detailLinkedin": {
+    "message": "LinkedIn"
+  },
+  "detailGithub": {
+    "message": "GitHub"
+  },
+  "detailWebsite": {
+    "message": "Portafolio"
+  },
+  "detailTitle": {
+    "message": "Puesto"
+  },
+  "detailCompany": {
+    "message": "Empresa"
+  },
+  "detailSchool": {
+    "message": "Centro de estudios"
+  },
+  "detailDegree": {
+    "message": "Título"
+  },
+  "detailField": {
+    "message": "Área de estudio"
+  },
+  "detailGradYear": {
+    "message": "Año de graduación"
+  },
+  "detailsCopyHint": {
+    "message": "Clic para copiar"
+  },
+  "copied": {
+    "message": "Copiado"
+  },
+  "detailsShowLess": {
+    "message": "Ver menos"
+  },
+  "copyDetail": {
+    "message": "Copiar $LABEL$",
+    "placeholders": {
+      "label": {
+        "content": "$1"
+      }
+    }
+  },
+  "detailsShowAll": {
+    "message": "Ver todos los datos ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

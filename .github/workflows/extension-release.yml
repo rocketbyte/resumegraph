@@ -42,6 +42,7 @@ jobs:
       - name: Production configuration
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_API_WORK_URL: ${{ vars.VITE_API_WORK_URL }}
           VITE_EXTENSION_APP_URL: ${{ vars.VITE_EXTENSION_APP_URL || 'https://app.resumegraph.io' }}
           VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
@@ -50,6 +51,7 @@ jobs:
         run: |
           {
             echo "VITE_API_BASE_URL=${VITE_API_BASE_URL}"
+            echo "VITE_API_WORK_URL=${VITE_API_WORK_URL}"
             echo "VITE_EXTENSION_APP_URL=${VITE_EXTENSION_APP_URL}"
             echo "VITE_FIREBASE_API_KEY=${VITE_FIREBASE_API_KEY}"
             echo "VITE_FIREBASE_AUTH_DOMAIN=${VITE_FIREBASE_AUTH_DOMAIN}"

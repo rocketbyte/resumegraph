@@ -5,9 +5,9 @@ import { Toaster } from 'sonner';
 import type { RunSummary } from '@resumegraph/core';
 import { BackgroundResumes } from './BackgroundResumes';
 
-const run = (status: RunSummary['status']): RunSummary => ({
+const run = (status: RunSummary['status'], minutesAgo = 0): RunSummary => ({
   run_id: 'run-7',
-  created_at: new Date().toISOString(),
+  created_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
   status,
   unattended: true,
   job_label: 'Senior Accountant · Brightline',
@@ -46,11 +46,15 @@ describe('a resume written in the background', () => {
     expect(await screen.findByText('Resume page')).toBeTruthy();
   });
 
-  it('tells me when it could not be finished', async () => {
+  it.each([
+    ['failed', run('failed')],
+    /* Cut off mid-way, it never says it failed: still "writing" an hour on. */
+    ['stopped without a word', run('writing', 60)],
+  ])('tells me when it could not be finished (%s)', async (_, stopped) => {
     render(
       <MemoryRouter>
         <BackgroundResumes
-          client={{ listRuns: async () => [run('failed')] }}
+          client={{ listRuns: async () => [stopped] }}
           pollMs={20}
         />
         <Toaster />

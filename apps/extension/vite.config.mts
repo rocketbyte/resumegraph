@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import type { ExtensionConfig } from './src/env.js';
 
 /**
  * The browser extension (#141): a popup and a service worker, plus the
@@ -23,20 +24,46 @@ const originOf = (url: string, name: string) => {
 };
 
 /**
- * Manifest V3, least privilege: `activeTab` + `scripting` read the one tab the
- * candidate clicked on, `storage` holds the hand-off token for a moment, and
- * the only host it may reach is the API. `externally_connectable` lets the app
- * — and only the app — hand it a sign-in token.
+ * Every setting the extension is built with, resolved and validated once from
+ * the root `.env` (or the file `tools/package.mjs` builds from). The code reads
+ * it as `__CONFIG__`, and the manifest is generated from the same values, so
+ * the hosts it may call are exactly the hosts the code calls.
  */
-function manifest(env: Record<string, string>): Plugin {
-  const api = originOf(
+function resolveConfig(env: Record<string, string>): ExtensionConfig {
+  const apiBase = originOf(
     env['VITE_API_BASE_URL'] || 'http://localhost:3000',
     'VITE_API_BASE_URL',
   );
-  const app = originOf(
-    env['VITE_EXTENSION_APP_URL'] || 'http://localhost:4200',
-    'VITE_EXTENSION_APP_URL',
-  );
+  const appUrl = (
+    env['VITE_EXTENSION_APP_URL'] || 'http://localhost:4200'
+  ).replace(/\/+$/, '');
+  return {
+    apiBase,
+    apiWork: env['VITE_API_WORK_URL']
+      ? originOf(env['VITE_API_WORK_URL'], 'VITE_API_WORK_URL')
+      : apiBase,
+    appUrl,
+    appOrigin: originOf(appUrl, 'VITE_EXTENSION_APP_URL'),
+    firebase: {
+      apiKey: env['VITE_FIREBASE_API_KEY'] || 'demo-api-key',
+      authDomain:
+        env['VITE_FIREBASE_AUTH_DOMAIN'] || 'demo-cvgs.firebaseapp.com',
+      projectId: env['VITE_FIREBASE_PROJECT_ID'] || 'demo-cvgs',
+      ...(env['VITE_FIREBASE_APP_ID'] && {
+        appId: env['VITE_FIREBASE_APP_ID'],
+      }),
+    },
+    authEmulatorUrl: env['VITE_FIREBASE_AUTH_EMULATOR_URL'] || null,
+  };
+}
+
+/**
+ * Manifest V3, least privilege: `activeTab` + `scripting` read the one tab the
+ * candidate acts on, `storage` keeps session state, `contextMenus` adds the
+ * right-click entry, and the only hosts it may reach are the API's. Only the
+ * app may hand it a sign-in token (`externally_connectable`).
+ */
+function manifest(config: ExtensionConfig): Plugin {
   const icons = {
     16: 'icons/16.png',
     32: 'icons/32.png',
@@ -64,19 +91,22 @@ function manifest(env: Record<string, string>): Plugin {
               default_title: '__MSG_actionTitle__',
               default_icon: { 16: icons[16], 32: icons[32] },
             },
-            /*
-             * Opens the popup from the keyboard (#171). Pressing it is a user
-             * gesture on the tab, so it grants `activeTab` like a click does.
-             */
+            /* A keyboard press is a user gesture: it grants `activeTab`. */
             commands: {
               _execute_action: {
                 suggested_key: { default: 'Alt+Shift+R' },
               },
             },
             permissions: ['activeTab', 'contextMenus', 'scripting', 'storage'],
-            host_permissions: [`${api}/*`],
+            host_permissions: [
+              ...new Set([`${config.apiBase}/*`, `${config.apiWork}/*`]),
+            ],
             background: { service_worker: 'background.js', type: 'module' },
-            externally_connectable: { matches: [`${app}/*`] },
+            externally_connectable: { matches: [`${config.appOrigin}/*`] },
+            content_security_policy: {
+              extension_pages:
+                "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'",
+            },
           },
           null,
           2,
@@ -88,20 +118,13 @@ function manifest(env: Record<string, string>): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, resolve(import.meta.dirname, '../..'), 'VITE_');
+  const config = resolveConfig(env);
   return {
     root: import.meta.dirname,
     cacheDir: '../../node_modules/.vite/apps/extension',
     envDir: '../../',
-    plugins: [react(), manifest(env)],
-    define: {
-      /* The origin the service worker accepts a sign-in token from. */
-      __APP_ORIGIN__: JSON.stringify(
-        originOf(
-          env['VITE_EXTENSION_APP_URL'] || 'http://localhost:4200',
-          'VITE_EXTENSION_APP_URL',
-        ),
-      ),
-    },
+    plugins: [react(), manifest(config)],
+    define: { __CONFIG__: JSON.stringify(config) },
     build: {
       outDir: './dist',
       emptyOutDir: true,

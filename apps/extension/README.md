@@ -55,14 +55,16 @@ Load `apps/extension/dist` at `chrome://extensions` (Developer mode → **Load u
 extension id shown there into the root `.env` as `VITE_EXTENSION_IDS` and restart `nx serve web`,
 so the connect page will hand that id a token.
 
-The build reads the root `.env`:
+The build reads the root `.env`, resolves it once in `vite.config.mts` (validated, with dev
+defaults) and hands it to the code as `__CONFIG__` (`src/config.ts`) and to the generated manifest:
 
-| Variable                          | Used for                                                    |
-| --------------------------------- | ----------------------------------------------------------- |
-| `VITE_API_BASE_URL`               | API calls, and the manifest's only `host_permissions` entry |
-| `VITE_EXTENSION_APP_URL`          | the connect page, and `externally_connectable`              |
-| `VITE_FIREBASE_*`                 | the Firebase project (same values as the web app)           |
-| `VITE_FIREBASE_AUTH_EMULATOR_URL` | the Auth emulator, in development only                      |
+| Variable                          | Used for                                                                                                  |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `VITE_API_BASE_URL`               | the API's quick function (reads, saves); a `host_permissions` entry                                       |
+| `VITE_API_WORK_URL`               | the API's long function (background tailoring, PDFs); required in a store build, else `VITE_API_BASE_URL` |
+| `VITE_EXTENSION_APP_URL`          | the connect page, and `externally_connectable`                                                            |
+| `VITE_FIREBASE_*`                 | the Firebase project (same values as the web app)                                                         |
+| `VITE_FIREBASE_AUTH_EMULATOR_URL` | the Auth emulator, in development only                                                                    |
 
 The API runs with `CVGS_AUTH=firebase` for the connect flow (dev auth has no account to mint a
 token for); `pnpm dev:guest` runs that offline, with the emulator.

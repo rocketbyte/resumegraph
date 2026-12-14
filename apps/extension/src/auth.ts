@@ -7,11 +7,11 @@ import {
   type Auth,
   type User,
 } from 'firebase/auth/web-extension';
-import { AUTH_EMULATOR_URL, FIREBASE } from './config.js';
+import { config } from './config.js';
 import { takeConnectToken } from './auth-handoff.js';
 
 /**
- * The extension's own Firebase session (#141), through the SDK Firebase builds
+ * The extension's own Firebase session, through the SDK Firebase builds
  * for extensions: no remote code, persisted in the extension's storage and
  * refreshed on its own, so a candidate connects once rather than hourly.
  */
@@ -25,9 +25,11 @@ export interface Session {
 let auth: Auth | undefined;
 function instance(): Auth {
   if (!auth) {
-    auth = getAuth(initializeApp(FIREBASE));
-    if (AUTH_EMULATOR_URL) {
-      connectAuthEmulator(auth, AUTH_EMULATOR_URL, { disableWarnings: true });
+    auth = getAuth(initializeApp(config.firebase));
+    if (config.authEmulatorUrl) {
+      connectAuthEmulator(auth, config.authEmulatorUrl, {
+        disableWarnings: true,
+      });
     }
   }
   return auth;
