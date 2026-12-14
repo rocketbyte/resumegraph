@@ -58,3 +58,8 @@
 - [x] 9.4 Every request has a timeout; a "working" mark left by a stopped worker is cleared; the
       popup starts in parallel and never stays on "loading"; one validated build config; an
       explicit extension CSP.
+- [x] 9.5 "Your details" lists every detail on its own row, exactly as a form field takes it
+      (first/last/full name, email, phone, location, city, state, country, LinkedIn, GitHub,
+      portfolio, title, company, school, degree, field, graduation year); one click copies it.
+      Contact shows first, the rest one click away. The filler fills city, state and country
+      fields from the same split.

@@ -38,6 +38,10 @@
  * can round or recolour), so that frame reads as the popup's edge — no card
  * inside it. Sections are set apart by space and two hairlines.
  */
+/* Light in every Chromium browser, whatever its theme: native controls match. */
+html {
+  color-scheme: light;
+}
 body {
   margin: 0;
   width: 360px;
@@ -370,11 +374,17 @@ body {
 /* What the form will receive, from Resume Graph. */
 .popup__details {
   display: grid;
-  gap: 8px;
-  padding: 12px;
+  gap: 10px;
+  padding: 12px 12px 10px;
   border: 1px solid var(--color-accent-line, var(--color-border));
   border-radius: var(--radius-lg);
   background: var(--color-accent-weak, var(--color-surface-2));
+}
+.popup__details-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 .popup__details-head {
   margin: 0;
@@ -382,31 +392,138 @@ body {
   font-weight: 700;
   color: var(--color-accent);
 }
-.popup__details dl {
+.popup__details-hint {
+  font-size: 11.5px;
+  color: var(--color-text-subtle);
+  white-space: nowrap;
+}
+.popup__details-hint[data-copied] {
+  font-weight: 600;
+  color: #16794a;
+}
+.popup__detail-group {
   display: grid;
   gap: 4px;
-  margin: 0;
 }
-.popup__details dl > div {
-  display: grid;
-  grid-template-columns: 5.25rem 1fr;
-  gap: 8px;
-  font-size: 13px;
-}
-.popup__details dt {
-  color: var(--color-text-muted);
-}
-.popup__details dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.popup__details dd[data-missing] {
+.popup__detail-title {
+  margin: 2px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-text-subtle);
-  font-style: italic;
 }
-.popup__details .popup__link {
-  justify-self: start;
+.popup__detail-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px
+    color-mix(in oklab, var(--color-border) 70%, transparent);
+  overflow: hidden;
+}
+.popup__detail-list > li + li {
+  border-top: 1px solid
+    color-mix(in oklab, var(--color-border) 60%, transparent);
+}
+.popup__detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 12px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+button.popup__detail:hover {
+  background: color-mix(in oklab, var(--color-accent) 6%, var(--color-surface));
+}
+button.popup__detail:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.popup__detail-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.popup__detail-label {
+  color: var(--color-text-muted);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+.popup__detail-value {
+  overflow-wrap: break-word;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.popup__detail-icon {
+  color: var(--color-text-subtle);
+  opacity: 0;
+  transition:
+    opacity 120ms ease,
+    color 120ms ease;
+}
+button.popup__detail:hover .popup__detail-icon,
+button.popup__detail:focus-visible .popup__detail-icon {
+  opacity: 1;
+  color: var(--color-accent);
+}
+button.popup__detail[data-copied] {
+  background: color-mix(in oklab, #16794a 8%, var(--color-surface));
+}
+button.popup__detail[data-copied] .popup__detail-icon {
+  opacity: 1;
+  color: #16794a;
+}
+div.popup__detail[data-missing] {
+  grid-template-columns: minmax(0, 1fr);
+  cursor: default;
+}
+div.popup__detail[data-missing] .popup__detail-value {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--color-text-subtle);
+}
+.popup__details-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.popup__details-actions .popup__link {
   font-size: 12.5px;
+}
+/* For screen readers only: "Copied". */
+.popup__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (hover: none) {
+  .popup__detail-icon {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup__detail,
+  .popup__detail-icon {
+    transition: none;
+  }
 }
 
 /* My resumes: soft rows with pill actions. */

@@ -180,7 +180,16 @@ describe('the extension popup', () => {
     )) as HTMLSelectElement;
     expect(resume.value).toBe('run-linked');
     /* Before anything is filled: the candidate's own details, and a gap named. */
-    await screen.findByText('ana@example.com');
+    /* One detail per row, copied exactly with one click. */
+    const writeText = vi.fn(async () => undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Copy Email: ana@example.com',
+      }),
+    );
+    expect(writeText).toHaveBeenCalledWith('ana@example.com');
+    fireEvent.click(screen.getByRole('button', { name: /^Show all details/ }));
     expect(screen.getAllByText('Not in this resume').length).toBeGreaterThan(0);
     expect(
       (screen.getByLabelText('Cover letter') as HTMLSelectElement).value,

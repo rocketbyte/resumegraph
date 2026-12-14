@@ -51,6 +51,9 @@ export async function autofill(
     | 'email'
     | 'phone'
     | 'location'
+    | 'city'
+    | 'region'
+    | 'country'
     | 'linkedin'
     | 'github'
     | 'website'
@@ -79,7 +82,10 @@ export async function autofill(
     email: 'email',
     tel: 'phone',
     'tel-national': 'phone',
-    'address-level2': 'location',
+    'address-level2': 'city',
+    'address-level1': 'region',
+    country: 'country',
+    'country-name': 'country',
     'organization-title': 'currentTitle',
     organization: 'currentCompany',
   };
@@ -114,9 +120,12 @@ export async function autofill(
     ['discipline', /(discipline|field of study|area of study|\bmajor\b)/i],
     ['degree', /\bdegree\b/i],
     ['school', /(school|university|college|institution)/i],
+    ['city', /(\bcity\b|\btown\b|ciudad)/i],
+    ['region', /(\bstate\b|\bprovince\b|\bregion\b|provincia|estado)/i],
+    ['country', /(\bcountry\b|\bpa[ií]s\b)/i],
     [
       'location',
-      /(\blocation\b|\bcity\b|where are you (based|located)|current address|^address$)/i,
+      /(\blocation\b|where are you (based|located)|current address|^address$|ubicaci[oó]n)/i,
     ],
     [
       'fullName',
@@ -298,7 +307,9 @@ export async function autofill(
   const set: { el: Field; kind: Kind }[] = [];
   const usedOnce = new Set<Kind>();
   for (const { el, kind } of found) {
-    const value = values[kind];
+    /* A city box with no city of its own takes the whole location. */
+    const value =
+      values[kind] ?? (kind === 'city' ? values.location : undefined);
     if (!value) continue;
     /* One full-name box per form: a second "name" field is someone else's. */
     if (kind === 'fullName' && usedOnce.has('fullName')) continue;
