@@ -23,3 +23,7 @@ export const ExtensionConnectMessageSchema = z.object({
 export type ExtensionConnectMessage = z.infer<
   typeof ExtensionConnectMessageSchema
 >;
+
+/** The extension's Chrome Web Store page (#171): where the app links to it. */
+export const CHROME_EXTENSION_URL =
+  'https://chromewebstore.google.com/detail/gdllmkikpghjofggejfbomdlpicljkoi';

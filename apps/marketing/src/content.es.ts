@@ -1,5 +1,5 @@
 import type { SiteCopy } from './locale.js';
-import { HERO_VIDEO, type FaqEntry } from './content.js';
+import { CHROME_EXTENSION_URL, HERO_VIDEO, type FaqEntry } from './content.js';
 import { PREVIEWS_ES } from './gallery/previews.es.js';
 
 /**
@@ -73,6 +73,10 @@ function esFaq(freeLimit: number): FaqEntry[] {
     {
       q: '¿Puedo llevar aquí el seguimiento de mis postulaciones?',
       a: 'Sí, y es gratis en todos los planes. Cada postulación va a un tablero que mueves de enviada a entrevista y a oferta. Agrega las rondas de entrevista con su zona horaria y su enlace, crea recordatorios para dar seguimiento y deja vinculados el currículum y la carta que enviaste. Puedes descargarlo todo como hoja de cálculo cuando quieras.',
+    },
+    {
+      q: '¿Hay una extensión de Chrome?',
+      a: 'Sí, Resume Graph para Chrome, gratis para instalar. Guarda cualquier oferta en tu seguimiento con un clic, haz clic derecho en una descripción para adaptar tu currículum a ella y rellena solicitudes con tus datos y el currículum adecuado adjunto. Tú revisas cada respuesta y pulsas Enviar. Guardar y rellenar son gratis; cada currículum adaptado usa uno de tu plan. Funciona en Chrome, Edge, Brave y Arc.',
     },
   ];
 }
@@ -923,6 +927,7 @@ export const ES: SiteCopy = {
         },
         { text: 'Afiliados', href: '/es/afiliados' },
         { text: 'De Vuelta al Trabajo', href: '/es/de-vuelta-al-trabajo' },
+        { text: 'Extensión de Chrome', href: `${CHROME_EXTENSION_URL}?hl=es` },
       ],
     },
     {

@@ -87,6 +87,7 @@ import {
   PAGE_TOOLS,
 } from '@/components/page';
 import { useSettled } from '../hooks/useSettled.js';
+import { ExtensionPromo } from '../features/extension/ExtensionPromo.js';
 
 export interface ApplicationsProps {
   /** Injectable for tests; defaults to the real fetch-backed client. */
@@ -359,6 +360,11 @@ export function Applications({
             {m.track_lede_active({ count: active })}
             {nextRounds.thisWeek > 0 &&
               ` · ${m.track_lede_rounds({ count: nextRounds.thisWeek })}`}
+          </p>
+        )}
+        {archivedView === 'active' && (
+          <p className="mt-1.5">
+            <ExtensionPromo />
           </p>
         )}
         {archivedView === 'archived' && (

@@ -228,6 +228,10 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
       q: 'Can I keep track of my job applications here too?',
       a: 'Yes, and it’s free on every plan. Each application goes on a board you move from applied to interviewing to offer. Add interview rounds with their time zone and meeting link, set reminders to follow up, and keep the resume and cover letter you sent linked to each one. You can export everything as a spreadsheet whenever you like.',
     },
+    {
+      q: 'Is there a Chrome extension?',
+      a: 'Yes, Resume Graph for Chrome, free to install. Save any job posting to your tracker in one click, right-click a job description to tailor your resume to it, and fill application forms with your details and the right resume attached. You review every answer and press Submit yourself. Saving and filling are free; each tailored resume uses one from your plan. It works in Chrome, Edge, Brave and Arc.',
+    },
   ];
 }
 
@@ -818,6 +822,14 @@ export const INCLUDED = {
  * does not have — the link silently does nothing. `/#how` navigates home and
  * scrolls, and on the home page it is still a same-document jump.
  */
+/**
+ * The extension's Chrome Web Store page. A literal, not core's
+ * `CHROME_EXTENSION_URL`: this module is loaded at config time (see the FAQ
+ * note above), before core is built.
+ */
+export const CHROME_EXTENSION_URL =
+  'https://chromewebstore.google.com/detail/gdllmkikpghjofggejfbomdlpicljkoi';
+
 export const FOOTER_COLUMNS = [
   {
     title: 'Product',
@@ -837,6 +849,7 @@ export const FOOTER_COLUMNS = [
       { text: 'Open the app', href: '%APP_URL%?from=footer' },
       { text: 'Resume creator', href: '%APP_URL%?from=footer' },
       { text: 'Job application tracker', href: '/job-tracker' },
+      { text: 'Chrome extension', href: CHROME_EXTENSION_URL },
       { text: 'Job search calendar', href: '/job-search-calendar' },
       { text: 'Skills assessments', href: '/skills-assessments' },
       { text: 'Affiliates', href: '/affiliates' },
