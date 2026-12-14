@@ -1584,6 +1584,11 @@
   "track_add_to": "Añadir a {stage}",
   "nav_extension": "Extensión de Chrome",
   "ext_promo_link": "Guarda ofertas desde cualquier portal con la extensión de Chrome",
+  "track_saved_show_all": "Ver las {count} guardadas",
+  "track_saved_empty": "Aquí llegan las ofertas que guardas",
+  "track_saved_empty_ext": "Guarda desde cualquier portal",
+  "track_column_open": "Mostrar {label}",
+  "track_column_fold": "Ocultar",
   "track_lede_active": [
     {
       "declarations": ["input count", "local countPlural = count: plural"],

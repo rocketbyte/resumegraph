@@ -24,7 +24,7 @@ function item(over: Partial<ApplicationSummary> = {}): ApplicationSummary {
 }
 
 describe('the board', () => {
-  it('puts closed stages in one column, leaves saved off, and orders each by latest activity', () => {
+  it('puts saved first, closed stages in one column, and orders each by latest activity', () => {
     const board = groupForBoard([
       item({ id: 'old', updated_at: '2026-10-01T00:00:00.000Z' }),
       item({ id: 'new', updated_at: '2026-10-10T00:00:00.000Z' }),
@@ -34,11 +34,8 @@ describe('the board', () => {
     ]);
     expect(board.applied.map((i) => i.id)).toEqual(['new', 'old']);
     expect(board.closed.map((i) => i.id).sort()).toEqual(['gone', 'no']);
-    expect(
-      Object.values(board)
-        .flat()
-        .map((i) => i.id),
-    ).not.toContain('later');
+    expect(board.saved.map((i) => i.id)).toEqual(['later']);
+    expect(Object.keys(board)[0]).toBe('saved');
   });
 
   it('counts days from the last stage entry and flags a quiet application', () => {

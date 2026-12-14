@@ -9,26 +9,22 @@ import {
 } from '@resumegraph/core';
 
 /**
- * The board's columns: the pipeline from Applied on, then one column for every
- * closed stage. Saved is a list of roles not yet applied to — it lives in the
- * List view, not on the board.
+ * The board's columns: the whole pipeline, Saved first (#172) — where a job
+ * saved from the extension lands — then one column for every closed stage.
  */
-export type ColumnId = Exclude<PipelineStage, 'saved'> | 'closed';
+export type ColumnId = PipelineStage | 'closed';
 
 export const BOARD_COLUMNS: readonly ColumnId[] = [
-  ...PIPELINE_STAGES.filter(
-    (stage): stage is Exclude<PipelineStage, 'saved'> => stage !== 'saved',
-  ),
+  ...PIPELINE_STAGES,
   'closed',
 ];
 
-/** The column a stage sits in; `null` for Saved, which has none. */
-export const columnOf = (stage: ApplicationStage): ColumnId | null =>
-  stage === 'saved'
-    ? null
-    : isClosedStage(stage)
-      ? 'closed'
-      : (stage as ColumnId);
+/** How many saved cards the board shows; the rest are a link to the list. */
+export const SAVED_ON_BOARD = 5;
+
+/** The column a stage sits in. */
+export const columnOf = (stage: ApplicationStage): ColumnId =>
+  isClosedStage(stage) ? 'closed' : (stage as ColumnId);
 
 export type Board = Record<ColumnId, ApplicationSummary[]>;
 

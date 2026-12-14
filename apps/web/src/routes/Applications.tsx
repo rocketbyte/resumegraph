@@ -651,6 +651,7 @@ export function Applications({
       <ApplicationBoard
         items={shown}
         onAdd={() => go('/applications/new')}
+        onShowSaved={() => setParam({ view: 'list', stage: 'saved' })}
         {...actions}
       />
     );
