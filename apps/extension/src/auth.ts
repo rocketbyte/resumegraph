@@ -33,6 +33,14 @@ function instance(): Auth {
   return auth;
 }
 
+const SESSION_GONE = new Set([
+  'auth/user-token-expired',
+  'auth/user-not-found',
+  'auth/user-disabled',
+  'auth/invalid-user-token',
+  'auth/invalid-refresh-token',
+]);
+
 export const firebaseSession: Session = {
   async current() {
     const a = instance();
@@ -42,7 +50,19 @@ export const firebaseSession: Session = {
     return a.currentUser;
   },
   async idToken() {
-    return (await instance().currentUser?.getIdToken()) ?? null;
+    const a = instance();
+    try {
+      return (await a.currentUser?.getIdToken()) ?? null;
+    } catch (error) {
+      /* A session that can no longer be refreshed (account deleted or
+         disabled, token revoked or expired) is a signed-out one: drop it so
+         the candidate is asked to connect again, not shown a failure. */
+      if (SESSION_GONE.has((error as { code?: string }).code ?? '')) {
+        await signOut(a).catch(() => undefined);
+        return null;
+      }
+      throw error;
+    }
   },
   async signOut() {
     await signOut(instance());
