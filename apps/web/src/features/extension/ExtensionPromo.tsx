@@ -42,7 +42,7 @@ export function ExtensionPromo() {
     <a
       href={extensionStoreUrl()}
       target="_blank"
-      rel="noopener"
+      rel="noreferrer"
       className="inline-flex items-center gap-1.5 text-[13px] font-medium text-(--color-accent) underline-offset-3 hover:underline"
     >
       <IconPuzzle className="size-4" aria-hidden="true" />

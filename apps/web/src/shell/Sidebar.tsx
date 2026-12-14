@@ -384,7 +384,8 @@ export function Sidebar({
                     <a
                       href={extensionStoreUrl()}
                       target="_blank"
-                      rel="noopener"
+                      rel="noreferrer"
+                      aria-label={m.nav_extension()}
                       onClick={(event) => {
                         if (event.detail > 0) event.currentTarget.blur();
                       }}
