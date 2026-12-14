@@ -834,8 +834,12 @@ describe('the legal documents', () => {
       'es/afiliados',
     ]) {
       const html = pageHtml(name);
+      /* What the page LOADS: a plain link (`<a href>`, e.g. the Chrome Web
+         Store) requests nothing until the reader follows it. */
       const external = [
-        ...html.matchAll(/(?:href|src)="(https?:)?\/\/([^"/]+)/g),
+        ...html.matchAll(
+          /<(?!a\b)[a-z]+\b[^>]*?\b(?:href|src)="(https?:)?\/\/([^"/]+)/g,
+        ),
       ];
       expect(external.map((m) => m[2])).toEqual(['cloud.umami.is']);
     }
