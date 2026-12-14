@@ -9,9 +9,10 @@ that change nothing that matters, and held the screen's only actions.
 
 - The career profile shows the record alone, at full width, with no template or style panel.
 - A plain header holds the screen's title, its save status, **Add a resume** and **Save changes**.
-- The panel for adding a resume, and the screen's notices, open under the header rather than below
-  the document.
-- **Delete my career profile** sits quietly under the document.
+- Adding a resume opens a dialog that can always be closed, its list of resumes scrolling inside
+  it; the screen's notices show under the header rather than below the document.
+- **Delete my career profile** is a quiet trash button in the header (it still asks to confirm), so
+  the record runs to the bottom of the screen.
 - `DocumentWorkbench` takes `rail={false}` for this; tailored resumes keep their panel.
 
 ## Impact
