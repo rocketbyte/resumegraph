@@ -229,6 +229,16 @@ const TEMPLATE_DESCRIPTIONS: Record<TemplateId, Line> = {
   campus: m.tpl_desc_campus,
   civic: m.tpl_desc_civic,
   duo: m.tpl_desc_duo,
+  frame: m.tpl_desc_frame,
+  halo: m.tpl_desc_halo,
+  reel: m.tpl_desc_reel,
+  fern: m.tpl_desc_fern,
+  balance: m.tpl_desc_balance,
+  passport: m.tpl_desc_passport,
+  block: m.tpl_desc_block,
+  lab: m.tpl_desc_lab,
+  haven: m.tpl_desc_haven,
+  fold: m.tpl_desc_fold,
 };
 
 /*
@@ -333,6 +343,23 @@ const ATS_LINES: readonly Line[] = [
   m.tpl_ats_93,
   m.tpl_ats_94,
   m.tpl_ats_95,
+  m.tpl_ats_96,
+  m.tpl_ats_97,
+  m.tpl_ats_98,
+  m.tpl_ats_99,
+  m.tpl_ats_100,
+  m.tpl_ats_101,
+  m.tpl_ats_102,
+  m.tpl_ats_103,
+  m.tpl_ats_104,
+  m.tpl_ats_105,
+  m.tpl_ats_106,
+  m.tpl_ats_107,
+  m.tpl_ats_108,
+  m.tpl_ats_109,
+  m.tpl_ats_110,
+  m.tpl_ats_111,
+  m.tpl_ats_112,
 ];
 
 let atsByEnglish: Map<string, Line> | null = null;
