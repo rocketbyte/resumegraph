@@ -3232,13 +3232,13 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
   },
   fold: {
     name: 'Helen Brightwater',
-    role: 'Executive Assistant to the CEO',
+    role: 'Office Manager',
     contact: 'h.brightwater@example.com · (312) 555-0104 · Chicago, IL',
     summary:
-      "Executive assistant who runs the CEO's calendar, travel and board meetings. Keeps the office calm and nothing falling through.",
+      "Office manager who runs the office, its vendors and the CEO's board meetings. Keeps the place calm and nothing falling through.",
     experience: [
       {
-        title: 'Executive Assistant to the CEO',
+        title: 'Office Manager',
         org: 'Lakefront Logistics · Chicago, IL',
         dates: '2020-03 — Present',
         bullets: [
@@ -3247,7 +3247,7 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
         ],
       },
       {
-        title: 'Office Manager',
+        title: 'Office Coordinator',
         org: 'Prairie Analytics · Chicago, IL',
         dates: '2016-05 — 2020-02',
         bullets: ['Ran office moves for 140 staff across two floors.'],
