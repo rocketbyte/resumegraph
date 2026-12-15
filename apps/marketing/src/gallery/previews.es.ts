@@ -2616,4 +2616,703 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
       },
     ],
   },
+  halo: {
+    name: 'Inmaculada Rubio',
+    role: 'Responsable de experiencia de cliente',
+    contact: 'i.rubio@ejemplo.com · 655 555 141 · Valencia',
+    summary:
+      'Responsable de experiencia de cliente al frente de equipos de atención y tienda. Mantiene un servicio cercano y rápido mientras crece el volumen.',
+    experience: [
+      {
+        title: 'Responsable de experiencia de cliente',
+        org: 'Mediterránea Outdoor · Valencia',
+        dates: '2021-04 — Actualidad',
+        bullets: [
+          'Subió la satisfacción del cliente del 82 % al 94 % en dos años.',
+          'Dirige un equipo de 28 personas entre chat, teléfono y tiendas.',
+        ],
+      },
+      {
+        title: 'Encargada de tienda',
+        org: 'Mediterránea Outdoor · Alicante',
+        dates: '2018-02 — 2021-03',
+        bullets: ['Aumentó las ventas anuales de la tienda un 18 %.'],
+      },
+      {
+        title: 'Coordinadora de atención al cliente',
+        org: 'Levante Telecom · Castellón',
+        dates: '2015-06 — 2018-01',
+        bullets: ['Redujo la espera media de 9 a 3 minutos.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Comunicación',
+        school: 'Universitat de València',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Servicio',
+        items: 'Reclamaciones · Formación · Recuperación del cliente',
+      },
+      {
+        group: 'Operaciones',
+        items: 'Turnos · Revisiones de calidad · Incorporaciones',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Zendesk · Salesforce · Shopify',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/inmaculadarubio',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certificación en experiencia de cliente (CCXP)'],
+    custom: [
+      {
+        heading: 'Reconocimientos',
+        entries: [
+          {
+            title: 'Mejor responsable regional del año',
+            detail: '2022',
+          },
+        ],
+      },
+    ],
+  },
+  fern: {
+    name: 'Íñigo Arrieta',
+    role: 'Responsable de sostenibilidad',
+    contact: 'i.arrieta@ejemplo.com · 688 555 172 · Pamplona',
+    summary:
+      'Responsable de sostenibilidad que convierte objetivos climáticos en proyectos que granjas y plantas pueden ejecutar. Mide lo que cambia y lo cuenta con claridad.',
+    experience: [
+      {
+        title: 'Responsable de sostenibilidad',
+        org: 'Cooperativa Láctea del Norte · Pamplona',
+        dates: '2020-09 — Actualidad',
+        bullets: [
+          'Redujo un 31 % las emisiones de alcance 1 y 2 en 40 granjas socias.',
+          'Consiguió 2 M€ en ayudas públicas para captura de metano.',
+        ],
+      },
+      {
+        title: 'Analista ambiental',
+        org: 'Ebro Consultores · Zaragoza',
+        dates: '2017-05 — 2020-08',
+        bullets: [
+          'Hizo análisis de ciclo de vida para 15 productores de alimentos.',
+        ],
+      },
+      {
+        title: 'Técnico de campo',
+        org: 'Laboratorio Agrario de Navarra · Tudela',
+        dates: '2015-06 — 2017-04',
+        bullets: ['Muestreó la salud del suelo en 120 parcelas.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Máster en Ciencias Ambientales',
+        school: 'Universidad de Navarra',
+        dates: '2013 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Clima',
+        items: 'Huella de carbono · Ciclo de vida · Objetivos',
+      },
+      {
+        group: 'Agricultura',
+        items: 'Salud del suelo · Pastoreo · Calidad del agua',
+      },
+      {
+        group: 'Herramientas',
+        items: 'ArcGIS · Excel · SimaPro',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/inigoarrieta',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Huella de carbono según GHG Protocol'],
+    custom: [
+      {
+        heading: 'Voluntariado',
+        entries: [
+          {
+            title: 'Miembro del consejo de la cuenca del Arga',
+            detail: '2019 — Actualidad',
+          },
+        ],
+      },
+    ],
+  },
+  passport: {
+    name: 'Claire Moreno',
+    role: 'Intérprete de conferencias (ES · EN · FR)',
+    contact: 'c.moreno@ejemplo.com · 611 555 190 · Barcelona',
+    summary:
+      'Intérprete de conferencias y traductora entre español, inglés y francés. Prepara cada encargo para que la sala oiga al orador, no a la intérprete.',
+    experience: [
+      {
+        title: 'Intérprete de plantilla',
+        org: 'Consejo Euromediterráneo de Comercio · Barcelona',
+        dates: '2019-03 — Actualidad',
+        bullets: [
+          'Interpreta 60 cumbres y consejos al año.',
+          'Creó el glosario que usan ocho intérpretes.',
+        ],
+      },
+      {
+        title: 'Traductora autónoma',
+        org: 'Por cuenta propia · Lyon',
+        dates: '2016-01 — 2019-02',
+        bullets: ['Tradujo 400.000 palabras de textos jurídicos y médicos.'],
+      },
+      {
+        title: 'Coordinadora de viajes',
+        org: 'Viajes Pirineo · Girona',
+        dates: '2014-05 — 2015-12',
+        bullets: ['Organizó visitas para 1.200 viajeros de 14 países.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Máster en Interpretación de Conferencias',
+        school: 'Universidad de Granada',
+        dates: '2012 — 2014',
+      },
+    ],
+    skills: [
+      {
+        group: 'Interpretación',
+        items: 'Simultánea · Consecutiva · Susurrada',
+      },
+      {
+        group: 'Traducción',
+        items: 'Jurídica · Médica · Comercial',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Trados · Interprefy · Zoom',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/clairemoreno',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Traductora-intérprete jurada de francés'],
+    custom: [
+      {
+        heading: 'Asociaciones',
+        entries: [
+          {
+            title: 'Miembro de ASETRAD',
+            detail: '2017 — Actualidad',
+          },
+        ],
+      },
+    ],
+  },
+  balance: {
+    name: 'Sergio Valcárcel',
+    role: 'Director de programas',
+    contact: 's.valcarcel@ejemplo.com · 677 555 186 · Sevilla',
+    summary:
+      'Director de programas que coordina entregas entre varios equipos de operaciones y tecnología. Mantiene alcance, presupuesto y personas apuntando a la misma fecha.',
+    experience: [
+      {
+        title: 'Director de programas',
+        org: 'Hospitales del Guadalquivir · Sevilla',
+        dates: '2020-07 — Actualidad',
+        bullets: [
+          'Entregó una migración de historias clínicas de 12 M€ en 9 hospitales.',
+          'Gestiona una cartera de 12 proyectos y 60 personas.',
+        ],
+      },
+      {
+        title: 'Jefe de proyecto',
+        org: 'Transportes Bética · Córdoba',
+        dates: '2017-03 — 2020-06',
+        bullets: [
+          'Implantó un sistema de rutas que redujo el gasto en combustible un 9 %.',
+        ],
+      },
+      {
+        title: 'Analista de negocio',
+        org: 'Banco del Sur · Jerez',
+        dates: '2014-08 — 2017-02',
+        bullets: ['Redactó los requisitos de 5 sistemas de sucursal.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Ingeniería de Organización Industrial',
+        school: 'Universidad de Sevilla',
+        dates: '2010 — 2014',
+      },
+    ],
+    skills: [
+      {
+        group: 'Entrega',
+        items: 'Hojas de ruta · Presupuestos · Riesgos e incidencias',
+      },
+      {
+        group: 'Métodos',
+        items: 'Agile · Cascada · Gestión del cambio',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Jira · MS Project · Smartsheet',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/sergiovalcarcel',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Project Management Professional (PMP)'],
+    custom: [
+      {
+        heading: 'Voluntariado',
+        entries: [
+          {
+            title: 'Mentor en el capítulo de PMI Sur de España',
+            detail: '2021 — Actualidad',
+          },
+        ],
+      },
+    ],
+  },
+  reel: {
+    name: 'Álvaro Benítez',
+    role: 'Supervisor de postproducción',
+    contact: 'a.benitez@ejemplo.com · 699 555 118 · Madrid',
+    summary:
+      'Supervisor de postproducción de series y largometrajes. Cumple los plazos planificando montaje, sonido y acabado como una sola cadena.',
+    experience: [
+      {
+        title: 'Supervisor de postproducción',
+        org: 'Gran Vía Producciones · Madrid',
+        dates: '2020-02 — Actualidad',
+        bullets: [
+          'Entregó 3 temporadas de 10 capítulos a tiempo.',
+          'Bajó un 15 % el coste de acabado al hacer el etalonaje en casa.',
+        ],
+      },
+      {
+        title: 'Coordinador de postproducción',
+        org: 'Faro Media · Barcelona',
+        dates: '2017-08 — 2020-01',
+        bullets: ['Siguió 2.000 planos de efectos con cuatro proveedores.'],
+      },
+      {
+        title: 'Ayudante de montaje',
+        org: 'Cine Atlántico · Bilbao',
+        dates: '2015-03 — 2017-07',
+        bullets: ['Preparó los copiones de dos largometrajes.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Comunicación Audiovisual',
+        school: 'Universidad Complutense de Madrid',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Postproducción',
+        items: 'Calendarios · Presupuestos · Entregas',
+      },
+      {
+        group: 'Montaje',
+        items: 'Avid Media Composer · Conformado · Copiones',
+      },
+      {
+        group: 'Acabado',
+        items: 'DaVinci Resolve · Pro Tools · Control de calidad',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/alvarobenitez',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Avid Certified User: Media Composer'],
+    custom: [
+      {
+        heading: 'Créditos',
+        entries: [
+          {
+            title: 'Faro del Norte (serie)',
+            detail: '2022 — 2024',
+          },
+        ],
+      },
+    ],
+  },
+  block: {
+    name: 'Nerea Solís',
+    role: 'Diseñadora de producto sénior',
+    contact: 'nerea.solis@ejemplo.com · 622 555 163 · Málaga',
+    summary:
+      'Diseñadora de producto que lanza sistemas de diseño y las funciones construidas sobre ellos. Prototipa en código para resolver dudas antes de que lleguen a ingeniería.',
+    experience: [
+      {
+        title: 'Diseñadora de producto sénior',
+        org: 'Bucle Labs · Málaga',
+        dates: '2021-06 — Actualidad',
+        bullets: [
+          'Dirigió el sistema de diseño que usan 6 equipos.',
+          'Subió un 11 % la conversión de prueba a pago con un nuevo onboarding.',
+        ],
+      },
+      {
+        title: 'Diseñadora de producto',
+        org: 'Cestaclara · En remoto',
+        dates: '2018-09 — 2021-05',
+        bullets: ['Diseñó el pago que usan 2 millones de compradores al mes.'],
+      },
+      {
+        title: 'Diseñadora UX',
+        org: 'Estudio Píxel · Sevilla',
+        dates: '2016-07 — 2018-08',
+        bullets: [
+          'Lanzó 9 aplicaciones de clientes, de la investigación a la publicación.',
+        ],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Diseño Digital',
+        school: 'ESNE Madrid',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Diseño',
+        items: 'Sistemas de diseño · Prototipado · Interacción',
+      },
+      {
+        group: 'Investigación',
+        items: 'Pruebas de usabilidad · Entrevistas · Mapas de recorrido',
+      },
+      {
+        group: 'Código',
+        items: 'React · CSS · Plugins de Figma',
+      },
+    ],
+    links: [
+      {
+        label: 'nereasolis.design',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certificado UX de Nielsen Norman'],
+    custom: [
+      {
+        heading: 'Charlas',
+        entries: [
+          {
+            title: 'Sistemas de diseño a escala, Interaction Sevilla',
+            detail: '2023',
+          },
+        ],
+      },
+    ],
+  },
+  lab: {
+    name: 'Dra. Marta Llorente',
+    role: 'Científica investigadora sénior',
+    contact: 'm.llorente@ejemplo.com · 633 555 155 · Barcelona',
+    summary:
+      'Científica en biología celular y desarrollo de ensayos. Lleva los ensayos del laboratorio al cribado, con los controles que hacen fiables los datos.',
+    experience: [
+      {
+        title: 'Científica investigadora sénior',
+        org: 'Hélice Therapeutics · Barcelona',
+        dates: '2020-01 — Actualidad',
+        bullets: [
+          'Desarrolló 4 ensayos celulares que hoy se usan en cribado.',
+          'Redujo la variabilidad de los ensayos del 18 % al 6 %.',
+        ],
+      },
+      {
+        title: 'Investigadora posdoctoral',
+        org: 'Instituto de Biomedicina del Mediterráneo · Valencia',
+        dates: '2016-09 — 2019-12',
+        bullets: [
+          'Publicó 5 artículos sobre señalización de estrés en linfocitos T.',
+        ],
+      },
+      {
+        title: 'Técnica de investigación',
+        org: 'Novabio Ibérica · Madrid',
+        dates: '2013-06 — 2016-08',
+        bullets: ['Hizo ELISA y citometría de flujo para 3 programas.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Doctorado en Biología Molecular',
+        school: 'Universitat de Barcelona',
+        dates: '2010 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Ensayos',
+        items: 'Ensayos celulares · ELISA · Citometría de flujo',
+      },
+      {
+        group: 'Molecular',
+        items: 'CRISPR · qPCR · Western blot',
+      },
+      {
+        group: 'Datos',
+        items: 'GraphPad Prism · R · Benchling',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/martallorente',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Buenas Prácticas de Laboratorio (BPL)'],
+    custom: [
+      {
+        heading: 'Publicaciones',
+        entries: [
+          {
+            title:
+              'Señalización de estrés en linfocitos T efectores, Cell Reports',
+            detail: '2019',
+          },
+        ],
+      },
+    ],
+  },
+  frame: {
+    name: 'Ramón Escudero',
+    role: 'Responsable de cumplimiento normativo',
+    contact: 'r.escudero@ejemplo.com · 644 555 137 · Bilbao',
+    summary:
+      'Responsable de cumplimiento en seguros y servicios financieros. Diseña controles que superan la auditoría y con los que el negocio puede trabajar.',
+    experience: [
+      {
+        title: 'Responsable de cumplimiento normativo',
+        org: 'Seguros Cantábrico · Bilbao',
+        dates: '2019-04 — Actualidad',
+        bullets: [
+          'Cerró 23 observaciones del supervisor antes de la siguiente inspección.',
+          'Implantó un programa de riesgo de conducta para 900 empleados.',
+        ],
+      },
+      {
+        title: 'Auditor interno sénior',
+        org: 'Banca Norte · Santander',
+        dates: '2016-02 — 2019-03',
+        bullets: ['Dirigió 30 auditorías de controles de crédito y tesorería.'],
+      },
+      {
+        title: 'Auditor',
+        org: 'Arriola y Peña Auditores · Madrid',
+        dates: '2013-09 — 2016-01',
+        bullets: ['Probó controles internos de 6 clientes cotizados.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Administración y Dirección de Empresas',
+        school: 'Universidad de Deusto',
+        dates: '2009 — 2013',
+      },
+    ],
+    skills: [
+      {
+        group: 'Cumplimiento',
+        items: 'Inspecciones · Políticas · Riesgo de conducta',
+      },
+      {
+        group: 'Auditoría',
+        items: 'Control interno · Pruebas de controles · Evaluación de riesgos',
+      },
+      {
+        group: 'Herramientas',
+        items: 'AuditBoard · Excel · Tableau',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/ramonescudero',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Internal Auditor (CIA)'],
+    custom: [
+      {
+        heading: 'Cargos de consejo',
+        entries: [
+          {
+            title: 'Tesorero del Banco de Alimentos de Bizkaia',
+            detail: '2020 — Actualidad',
+          },
+        ],
+      },
+    ],
+  },
+  haven: {
+    name: 'Lucía Carmona',
+    role: 'Trabajadora social sanitaria',
+    contact: 'l.carmona@ejemplo.com · 655 555 128 · Granada',
+    summary:
+      'Trabajadora social que acompaña a familias en crisis, duelo y recuperación. Coordina la atención para que nadie tenga que contar su historia dos veces.',
+    experience: [
+      {
+        title: 'Trabajadora social sanitaria',
+        org: 'Centro de Salud Albaicín · Granada',
+        dates: '2019-08 — Actualidad',
+        bullets: [
+          'Atiende a 45 personas adultas y familias.',
+          'Creó un grupo de duelo que se reúne cada semana desde hace cuatro años.',
+        ],
+      },
+      {
+        title: 'Gestora de casos',
+        org: 'Servicios Juveniles del Sur · Córdoba',
+        dates: '2016-06 — 2019-07',
+        bullets: ['Encontró vivienda estable para 120 jóvenes.'],
+      },
+      {
+        title: 'Orientadora de línea de crisis',
+        org: 'Teléfono de la Esperanza · Málaga',
+        dates: '2014-09 — 2016-05',
+        bullets: ['Atendió más de 3.000 llamadas de crisis.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Trabajo Social',
+        school: 'Universidad de Granada',
+        dates: '2010 — 2014',
+      },
+    ],
+    skills: [
+      {
+        group: 'Clínica',
+        items: 'Atención informada en trauma · TCC · Intervención en crisis',
+      },
+      {
+        group: 'Práctica',
+        items: 'Gestión de casos · Terapia familiar · Grupos',
+      },
+      {
+        group: 'Idiomas',
+        items: 'Español · Inglés',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/luciacarmona',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Colegiada en el Colegio de Trabajo Social de Granada'],
+    custom: [
+      {
+        heading: 'Voluntariado',
+        entries: [
+          {
+            title: 'Patrona de la Casa de Acogida Paz',
+            detail: '2018 — Actualidad',
+          },
+        ],
+      },
+    ],
+  },
+  fold: {
+    name: 'Montserrat Puig',
+    role: 'Asistente de dirección general',
+    contact: 'm.puig@ejemplo.com · 666 555 104 · Barcelona',
+    summary:
+      'Asistente de dirección que gestiona la agenda, los viajes y los consejos del consejero delegado. Mantiene la oficina en calma y que nada se quede sin hacer.',
+    experience: [
+      {
+        title: 'Asistente de dirección general',
+        org: 'Logística Llobregat · Barcelona',
+        dates: '2020-03 — Actualidad',
+        bullets: [
+          'Prepara 4 consejos y 12 visitas de inversores al año.',
+          'Redujo un 22 % el gasto en viajes con una nueva política de reservas.',
+        ],
+      },
+      {
+        title: 'Responsable de oficina',
+        org: 'Prado Analytics · Barcelona',
+        dates: '2016-05 — 2020-02',
+        bullets: ['Organizó dos traslados de oficina para 140 personas.'],
+      },
+      {
+        title: 'Administrativa',
+        org: 'Bufete Ribera · Tarragona',
+        dates: '2013-08 — 2016-04',
+        bullets: ['Gestionó las agendas de cinco socios.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'Grado en Administración y Dirección de Empresas',
+        school: 'Universitat Pompeu Fabra',
+        dates: '2009 — 2013',
+      },
+    ],
+    skills: [
+      {
+        group: 'Asistencia',
+        items: 'Agendas · Viajes · Documentación de consejo',
+      },
+      {
+        group: 'Oficina',
+        items: 'Proveedores · Presupuestos · Incorporaciones',
+      },
+      {
+        group: 'Herramientas',
+        items: 'Outlook · Concur · Notion',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/montserratpuig',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certificado de Secretariado de Dirección'],
+    custom: [
+      {
+        heading: 'Reconocimientos',
+        entries: [
+          {
+            title: 'Empleada del año',
+            detail: '2022',
+          },
+        ],
+      },
+    ],
+  },
 };

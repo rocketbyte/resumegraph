@@ -2609,4 +2609,694 @@ export const PREVIEWS_EN: Record<string, TemplatePreview> = {
       },
     ],
   },
+  halo: {
+    name: 'Jasmine Holt',
+    role: 'Customer Experience Manager',
+    contact: 'j.holt@example.com · (503) 555-0141 · Portland, OR',
+    summary:
+      'Customer experience manager who leads support and front-of-house teams. Keeps service warm and fast while the volume grows.',
+    experience: [
+      {
+        title: 'Customer Experience Manager',
+        org: 'Evergreen Outfitters · Portland, OR',
+        dates: '2021-04 — Present',
+        bullets: [
+          'Raised customer satisfaction from 82% to 94% in two years.',
+          'Led a team of 28 across chat, phone and stores.',
+        ],
+      },
+      {
+        title: 'Store Manager',
+        org: 'Evergreen Outfitters · Seattle, WA',
+        dates: '2018-02 — 2021-03',
+        bullets: ['Grew yearly store sales by 18%.'],
+      },
+      {
+        title: 'Customer Service Lead',
+        org: 'Cascade Telecom · Tacoma, WA',
+        dates: '2015-06 — 2018-01',
+        bullets: ['Cut average wait times from 9 to 3 minutes.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BA, Communication',
+        school: 'Portland State University',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Service',
+        items: 'Escalations · Coaching · Service recovery',
+      },
+      {
+        group: 'Operations',
+        items: 'Scheduling · Quality reviews · Onboarding',
+      },
+      {
+        group: 'Tools',
+        items: 'Zendesk · Salesforce · Shopify',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/jasmineholt',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Customer Experience Professional'],
+    custom: [
+      {
+        heading: 'Recognition',
+        entries: [
+          {
+            title: 'Regional manager of the year',
+            detail: '2022',
+          },
+        ],
+      },
+    ],
+  },
+  fern: {
+    name: 'Owen Marsh',
+    role: 'Sustainability Program Manager',
+    contact: 'o.marsh@example.com · (802) 555-0172 · Burlington, VT',
+    summary:
+      'Sustainability program manager who turns climate targets into projects farms and plants can run. Measures what changes, then reports it plainly.',
+    experience: [
+      {
+        title: 'Sustainability Program Manager',
+        org: 'Green Mountain Dairy Co-op · Burlington, VT',
+        dates: '2020-09 — Present',
+        bullets: [
+          'Cut scope 1 and 2 emissions by 31% across 40 member farms.',
+          'Secured $2.4M in state grants for methane capture.',
+        ],
+      },
+      {
+        title: 'Environmental Analyst',
+        org: 'Lakeshore Consulting · Albany, NY',
+        dates: '2017-05 — 2020-08',
+        bullets: ['Ran life-cycle assessments for 15 food producers.'],
+      },
+      {
+        title: 'Field Technician',
+        org: 'Northern Soil Lab · Ithaca, NY',
+        dates: '2015-06 — 2017-04',
+        bullets: ['Sampled and logged soil health at 120 sites.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'MS, Environmental Science',
+        school: 'University of Vermont',
+        dates: '2013 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Climate',
+        items: 'GHG accounting · Life-cycle assessment · Targets',
+      },
+      {
+        group: 'Agriculture',
+        items: 'Soil health · Grazing plans · Water quality',
+      },
+      {
+        group: 'Tools',
+        items: 'ArcGIS · Excel · SimaPro',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/owenmarsh',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['GHG Protocol Corporate Standard'],
+    custom: [
+      {
+        heading: 'Volunteering',
+        entries: [
+          {
+            title: 'Watershed council member',
+            detail: '2019 — Present',
+          },
+        ],
+      },
+    ],
+  },
+  passport: {
+    name: 'Amélie Durand',
+    role: 'Conference Interpreter (FR · EN · ES)',
+    contact: 'a.durand@example.com · (212) 555-0190 · New York, NY',
+    summary:
+      'Conference interpreter and translator working between French, English and Spanish. Prepares every assignment so the room hears the speaker, not the interpreter.',
+    experience: [
+      {
+        title: 'Staff Interpreter',
+        org: 'Atlantic Trade Council · New York, NY',
+        dates: '2019-03 — Present',
+        bullets: [
+          'Interprets 60 summit and board sessions a year.',
+          'Built the glossary used by eight interpreters.',
+        ],
+      },
+      {
+        title: 'Freelance Translator',
+        org: 'Self-employed · Montreal, QC',
+        dates: '2016-01 — 2019-02',
+        bullets: ['Translated 400,000 words of legal and medical text.'],
+      },
+      {
+        title: 'Tour Program Coordinator',
+        org: 'Voyages Laurentides · Quebec City, QC',
+        dates: '2014-05 — 2015-12',
+        bullets: ['Ran tours for 1,200 visitors from 14 countries.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'MA, Conference Interpreting',
+        school: 'Université de Genève',
+        dates: '2012 — 2014',
+      },
+    ],
+    skills: [
+      {
+        group: 'Interpreting',
+        items: 'Simultaneous · Consecutive · Whispered',
+      },
+      {
+        group: 'Translation',
+        items: 'Legal · Medical · Trade',
+      },
+      {
+        group: 'Tools',
+        items: 'Trados · Interprefy · Zoom',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/ameliedurand',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['ATA Certified Translator (French to English)'],
+    custom: [
+      {
+        heading: 'Memberships',
+        entries: [
+          {
+            title: 'AIIC pre-candidate',
+            detail: '2021 — Present',
+          },
+        ],
+      },
+    ],
+  },
+  balance: {
+    name: 'Patrick Nolan',
+    role: 'Senior Program Manager',
+    contact: 'p.nolan@example.com · (704) 555-0186 · Charlotte, NC',
+    summary:
+      'Program manager who runs multi-team delivery programs in operations and IT. Keeps scope, budget and people pointed at the same date.',
+    experience: [
+      {
+        title: 'Senior Program Manager',
+        org: 'Piedmont Health Systems · Charlotte, NC',
+        dates: '2020-07 — Present',
+        bullets: [
+          'Delivered a $14M records migration across 9 hospitals.',
+          'Runs a portfolio of 12 projects and 60 people.',
+        ],
+      },
+      {
+        title: 'Project Manager',
+        org: 'Carolina Freight · Raleigh, NC',
+        dates: '2017-03 — 2020-06',
+        bullets: ['Launched a routing system that cut fuel use by 9%.'],
+      },
+      {
+        title: 'Business Analyst',
+        org: 'Bluewater Bank · Richmond, VA',
+        dates: '2014-08 — 2017-02',
+        bullets: ['Wrote requirements for 5 branch systems.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Industrial Engineering',
+        school: 'Virginia Tech',
+        dates: '2010 — 2014',
+      },
+    ],
+    skills: [
+      {
+        group: 'Delivery',
+        items: 'Roadmaps · Budgets · Risk and issue logs',
+      },
+      {
+        group: 'Methods',
+        items: 'Agile · Waterfall · Change management',
+      },
+      {
+        group: 'Tools',
+        items: 'Jira · MS Project · Smartsheet',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/patricknolan',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Project Management Professional (PMP)'],
+    custom: [
+      {
+        heading: 'Volunteering',
+        entries: [
+          {
+            title: 'Mentor, PMI Carolinas chapter',
+            detail: '2021 — Present',
+          },
+        ],
+      },
+    ],
+  },
+  reel: {
+    name: 'Miles Garrett',
+    role: 'Post-Production Supervisor',
+    contact: 'm.garrett@example.com · (323) 555-0118 · Los Angeles, CA',
+    summary:
+      'Post-production supervisor for scripted series and features. Delivers on schedule by planning the edit, sound and finishing as one pipeline.',
+    experience: [
+      {
+        title: 'Post-Production Supervisor',
+        org: 'Sunset Lane Pictures · Los Angeles, CA',
+        dates: '2020-02 — Present',
+        bullets: [
+          'Delivered 3 series of 10 episodes each, on schedule.',
+          'Cut finishing costs 15% by bringing color in-house.',
+        ],
+      },
+      {
+        title: 'Post Coordinator',
+        org: 'Redwood Media · Burbank, CA',
+        dates: '2017-08 — 2020-01',
+        bullets: ['Tracked 2,000 VFX shots across four vendors.'],
+      },
+      {
+        title: 'Assistant Editor',
+        org: 'Harbor Films · Vancouver, BC',
+        dates: '2015-03 — 2017-07',
+        bullets: ['Prepared dailies for two feature films.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BFA, Film Production',
+        school: 'Chapman University',
+        dates: '2011 — 2015',
+      },
+    ],
+    skills: [
+      {
+        group: 'Post',
+        items: 'Scheduling · Budgets · Deliverables',
+      },
+      {
+        group: 'Editorial',
+        items: 'Avid Media Composer · Conform · Dailies',
+      },
+      {
+        group: 'Finishing',
+        items: 'DaVinci Resolve · Pro Tools · QC',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/milesgarrett',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Avid Certified User: Media Composer'],
+    custom: [
+      {
+        heading: 'Credits',
+        entries: [
+          {
+            title: 'Harbor Lights (series)',
+            detail: '2022 — 2024',
+          },
+        ],
+      },
+    ],
+  },
+  block: {
+    name: 'Zara Quinn',
+    role: 'Senior Product Designer',
+    contact: 'zara.quinn@example.com · (512) 555-0163 · Austin, TX',
+    summary:
+      'Product designer who ships design systems and the features built on them. Prototypes in code to settle questions before they reach engineering.',
+    experience: [
+      {
+        title: 'Senior Product Designer',
+        org: 'Loop Labs · Austin, TX',
+        dates: '2021-06 — Present',
+        bullets: [
+          'Led the design system used by 6 product teams.',
+          'Raised trial-to-paid conversion by 11% with a new onboarding.',
+        ],
+      },
+      {
+        title: 'Product Designer',
+        org: 'Brightcart · Remote',
+        dates: '2018-09 — 2021-05',
+        bullets: ['Designed checkout used by 2M shoppers a month.'],
+      },
+      {
+        title: 'UX Designer',
+        org: 'Pixelwell Studio · Dallas, TX',
+        dates: '2016-07 — 2018-08',
+        bullets: ['Shipped 9 client apps from research to launch.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BFA, Interaction Design',
+        school: 'California College of the Arts',
+        dates: '2012 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Design',
+        items: 'Design systems · Prototyping · Interaction',
+      },
+      {
+        group: 'Research',
+        items: 'Usability tests · Interviews · Journey maps',
+      },
+      {
+        group: 'Code',
+        items: 'React · CSS · Figma plugins',
+      },
+    ],
+    links: [
+      {
+        label: 'zaraquinn.design',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Nielsen Norman UX Certificate'],
+    custom: [
+      {
+        heading: 'Talks',
+        entries: [
+          {
+            title: 'Design systems at scale, Config',
+            detail: '2023',
+          },
+        ],
+      },
+    ],
+  },
+  lab: {
+    name: 'Dr. Nadia Petrov',
+    role: 'Senior Research Scientist',
+    contact: 'n.petrov@example.com · (617) 555-0155 · Cambridge, MA',
+    summary:
+      'Research scientist in cell biology and assay development. Takes assays from the bench to screening, with the controls that make the data trusted.',
+    experience: [
+      {
+        title: 'Senior Research Scientist',
+        org: 'Helix Therapeutics · Cambridge, MA',
+        dates: '2020-01 — Present',
+        bullets: [
+          'Developed 4 cell-based assays now used in screening.',
+          'Cut assay variability from 18% to 6%.',
+        ],
+      },
+      {
+        title: 'Postdoctoral Fellow',
+        org: 'Whitmore Institute · Boston, MA',
+        dates: '2016-09 — 2019-12',
+        bullets: ['Published 5 papers on stress signalling in T cells.'],
+      },
+      {
+        title: 'Research Associate',
+        org: 'Novabio · Worcester, MA',
+        dates: '2013-06 — 2016-08',
+        bullets: ['Ran ELISA and flow cytometry for 3 programs.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'PhD, Molecular Biology',
+        school: 'Brandeis University',
+        dates: '2010 — 2016',
+      },
+    ],
+    skills: [
+      {
+        group: 'Assays',
+        items: 'Cell-based assays · ELISA · Flow cytometry',
+      },
+      {
+        group: 'Molecular',
+        items: 'CRISPR · qPCR · Western blot',
+      },
+      {
+        group: 'Data',
+        items: 'GraphPad Prism · R · Benchling',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/nadiapetrov',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Good Laboratory Practice (GLP)'],
+    custom: [
+      {
+        heading: 'Publications',
+        entries: [
+          {
+            title: 'Stress signalling in effector T cells, Cell Reports',
+            detail: '2019',
+          },
+        ],
+      },
+    ],
+  },
+  frame: {
+    name: 'Gregory Ashford',
+    role: 'Compliance Manager',
+    contact: 'g.ashford@example.com · (860) 555-0137 · Hartford, CT',
+    summary:
+      'Compliance manager in insurance and financial services. Builds controls that pass the audit and that the business can live with.',
+    experience: [
+      {
+        title: 'Compliance Manager',
+        org: 'Constitution Mutual Insurance · Hartford, CT',
+        dates: '2019-04 — Present',
+        bullets: [
+          'Closed 23 regulatory findings ahead of the next exam.',
+          'Rolled out a conduct risk program for 900 staff.',
+        ],
+      },
+      {
+        title: 'Senior Internal Auditor',
+        org: 'Granite Bancorp · Providence, RI',
+        dates: '2016-02 — 2019-03',
+        bullets: ['Led 30 audits of lending and treasury controls.'],
+      },
+      {
+        title: 'Audit Associate',
+        org: 'Whitlock & Pryor LLP · Boston, MA',
+        dates: '2013-09 — 2016-01',
+        bullets: ['Tested SOX controls for 6 public clients.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BS, Accounting',
+        school: 'Boston College',
+        dates: '2009 — 2013',
+      },
+    ],
+    skills: [
+      {
+        group: 'Compliance',
+        items: 'Regulatory exams · Policies · Conduct risk',
+      },
+      {
+        group: 'Audit',
+        items: 'SOX · Control testing · Risk assessment',
+      },
+      {
+        group: 'Tools',
+        items: 'AuditBoard · Excel · Tableau',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/gregoryashford',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Internal Auditor (CIA)'],
+    custom: [
+      {
+        heading: 'Board roles',
+        entries: [
+          {
+            title: 'Treasurer, Hartford Food Bank',
+            detail: '2020 — Present',
+          },
+        ],
+      },
+    ],
+  },
+  haven: {
+    name: 'Rosa Delgado, LCSW',
+    role: 'Licensed Clinical Social Worker',
+    contact: 'r.delgado@example.com · (505) 555-0128 · Albuquerque, NM',
+    summary:
+      'Clinical social worker supporting families through crisis, grief and recovery. Coordinates care so no one has to tell their story twice.',
+    experience: [
+      {
+        title: 'Clinical Social Worker',
+        org: 'Mesa Family Health · Albuquerque, NM',
+        dates: '2019-08 — Present',
+        bullets: [
+          'Carries a caseload of 45 adults and families.',
+          'Started a grief group that has met weekly for four years.',
+        ],
+      },
+      {
+        title: 'Case Manager',
+        org: 'Sandia Youth Services · Santa Fe, NM',
+        dates: '2016-06 — 2019-07',
+        bullets: ['Placed 120 young people in stable housing.'],
+      },
+      {
+        title: 'Crisis Line Counselor',
+        org: 'Rio Grande Crisis Center · Las Cruces, NM',
+        dates: '2014-09 — 2016-05',
+        bullets: ['Answered more than 3,000 crisis calls.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'MSW, Social Work',
+        school: 'University of New Mexico',
+        dates: '2012 — 2014',
+      },
+    ],
+    skills: [
+      {
+        group: 'Clinical',
+        items: 'Trauma-informed care · CBT · Crisis intervention',
+      },
+      {
+        group: 'Practice',
+        items: 'Case management · Family therapy · Groups',
+      },
+      {
+        group: 'Languages',
+        items: 'English · Spanish',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/rosadelgado',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Licensed Clinical Social Worker, New Mexico'],
+    custom: [
+      {
+        heading: 'Volunteering',
+        entries: [
+          {
+            title: 'Board member, Casa de Paz shelter',
+            detail: '2018 — Present',
+          },
+        ],
+      },
+    ],
+  },
+  fold: {
+    name: 'Helen Brightwater',
+    role: 'Executive Assistant to the CEO',
+    contact: 'h.brightwater@example.com · (312) 555-0104 · Chicago, IL',
+    summary:
+      "Executive assistant who runs the CEO's calendar, travel and board meetings. Keeps the office calm and nothing falling through.",
+    experience: [
+      {
+        title: 'Executive Assistant to the CEO',
+        org: 'Lakefront Logistics · Chicago, IL',
+        dates: '2020-03 — Present',
+        bullets: [
+          'Prepares 4 board meetings and 12 investor visits a year.',
+          'Cut travel spend by 22% with a new booking policy.',
+        ],
+      },
+      {
+        title: 'Office Manager',
+        org: 'Prairie Analytics · Chicago, IL',
+        dates: '2016-05 — 2020-02',
+        bullets: ['Ran office moves for 140 staff across two floors.'],
+      },
+      {
+        title: 'Administrative Assistant',
+        org: 'Riverside Law Group · Milwaukee, WI',
+        dates: '2013-08 — 2016-04',
+        bullets: ['Managed calendars for five partners.'],
+      },
+    ],
+    education: [
+      {
+        degree: 'BA, Business Administration',
+        school: 'DePaul University',
+        dates: '2009 — 2013',
+      },
+    ],
+    skills: [
+      {
+        group: 'Support',
+        items: 'Calendar management · Travel · Board papers',
+      },
+      {
+        group: 'Office',
+        items: 'Vendors · Budgets · Onboarding',
+      },
+      {
+        group: 'Tools',
+        items: 'Outlook · Concur · Notion',
+      },
+    ],
+    links: [
+      {
+        label: 'linkedin.com/in/helenbrightwater',
+        url: 'https://example.com',
+      },
+    ],
+    certifications: ['Certified Administrative Professional (CAP)'],
+    custom: [
+      {
+        heading: 'Recognition',
+        entries: [
+          {
+            title: 'Employee of the year',
+            detail: '2022',
+          },
+        ],
+      },
+    ],
+  },
 };
