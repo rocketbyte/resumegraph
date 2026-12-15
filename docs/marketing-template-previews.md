@@ -106,7 +106,7 @@ These are not preferences. Each one fails a test or the CSP if broken.
   its root class.
 - **Weight:**
   - the gallery markup is ≤ 14 KB gzipped per locale (17 real pages measured about 13 KB per locale);
-  - the templates' stylesheet is ≤ 16 KB (15.4 KB since the template-fidelity pass), measured
+  - the templates' stylesheet is ≤ 40 KB (37.4 KB for fifty-one templates, resumekit 0.9.1), measured
     over what `papers.css` links: the shared sheet and the shown templates' sheets.
 
   A new panel means revisiting these on purpose.

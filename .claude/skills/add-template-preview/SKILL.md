@@ -50,4 +50,4 @@ upgrade, and keep each image ≤ 64 KB. Example pages and the hero still render 
    headings as `div[data-h]`, and no editor attributes.
 4. **Site rules must not leak into papers.** `render.spec.ts` fails naming a leaking rule. Guard
    it with `:not(:where(.tp *))`.
-5. **Budgets:** gallery markup ≤ 14 KB gzipped per locale; the linked templates' stylesheets ≤ 16 KB.
+5. **Budgets:** gallery markup ≤ 14 KB gzipped per locale; the linked templates' stylesheets ≤ 40 KB.
