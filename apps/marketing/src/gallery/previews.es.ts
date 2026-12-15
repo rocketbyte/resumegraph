@@ -3248,13 +3248,13 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
   },
   fold: {
     name: 'Montserrat Puig',
-    role: 'Asistente de dirección general',
+    role: 'Responsable de oficina',
     contact: 'm.puig@ejemplo.com · 666 555 104 · Barcelona',
     summary:
-      'Asistente de dirección que gestiona la agenda, los viajes y los consejos del consejero delegado. Mantiene la oficina en calma y que nada se quede sin hacer.',
+      'Responsable de oficina que gestiona la sede, los proveedores y los consejos del consejero delegado. Mantiene la oficina en calma y que nada se quede sin hacer.',
     experience: [
       {
-        title: 'Asistente de dirección general',
+        title: 'Responsable de oficina',
         org: 'Logística Llobregat · Barcelona',
         dates: '2020-03 — Actualidad',
         bullets: [
@@ -3263,7 +3263,7 @@ export const PREVIEWS_ES: Record<string, TemplatePreview> = {
         ],
       },
       {
-        title: 'Responsable de oficina',
+        title: 'Coordinadora de oficina',
         org: 'Prado Analytics · Barcelona',
         dates: '2016-05 — 2020-02',
         bullets: ['Organizó dos traslados de oficina para 140 personas.'],
