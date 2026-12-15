@@ -8,7 +8,12 @@
 - [x] 2.1 A thumbnail per new template, registered in `thumbnails.ts`
 - [x] 2.2 English and Spanish descriptions and screening lines, mapped in `core-text.ts`
 
-## 3. Verification
+## 3. Marketing
 
-- [x] 3.1 Each new template chosen, edited and exported to PDF in the app on the dev stack
-- [ ] 3.2 CI passes
+- [x] 3.1 A record per new template in `previews.en.ts` and `previews.es.ts`, its stylesheet linked
+- [x] 3.2 Gallery photographs regenerated as v4
+
+## 4. Verification
+
+- [x] 4.1 Each new template chosen, edited and exported to PDF in the app on the dev stack
+- [x] 4.2 CI passes

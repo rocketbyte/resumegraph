@@ -14,10 +14,12 @@ for them, each a distinct design with its own screening guarantees.
   translated (17 new lines).
 - The picker previews are rendered from the package by `tools/template-previews`, from the
   existing invented sample resumes.
+- The landing page's template gallery shows the ten new templates in both languages.
 
 ## Impact
 
 - Modifies `template-rendering` (ADDED requirement below). Web: thumbnails, previews, messages,
   `core-text.ts`. API: the PDF bundle comes from `@resumekit/export` 0.9.1 as before.
-- The marketing gallery is unchanged; adding the new templates there is a separate change.
+- Marketing: the landing page gallery shows the ten, each with its own invented candidate in
+  English and Spanish; gallery photographs regenerated as v4.
 - No API contract, data model or PII change; nothing is retained or deleted differently.

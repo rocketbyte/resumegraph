@@ -18,7 +18,7 @@ export function shotPath(name: string, lang: string): string {
  * (`--site`). One version for the whole set, because the generator re-renders
  * every template at once after a resumekit upgrade: bump it when you do.
  */
-export const TEMPLATE_IMAGES_VERSION = 3;
+export const TEMPLATE_IMAGES_VERSION = 4;
 
 /** The image's own size: US Letter, photographed 640 pixels wide. */
 export const TEMPLATE_IMAGE_SIZE = { width: 640, height: 828 } as const;
