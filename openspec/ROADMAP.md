@@ -2102,6 +2102,7 @@ search** (Applications · Calendar), above Workspace.
 | 171 | `extension-autofill`              | modifies `browser-extension`                                                                                     | 🔨     |
 | 172 | `board-saved-column`              | modifies `application-tracker`                                                                                   | 🔨     |
 | 173 | `career-profile-plain-editor`     | modifies `global-resume`                                                                                         | 🔨     |
+| 174 | `resumekit-0-9-templates`         | modifies `template-rendering`                                                                                    | 🔨     |
 
 - `extension-autofill`: on an employer's application form, the extension **shows the details it
   will use, from the chosen resume** (gaps named, an edit link), then **fills the contact and
@@ -2334,6 +2335,9 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
 - `career-profile-plain-editor`: the career profile shows the record alone, at full width, with
   **no template or style panel** (it is never sent anyone). A plain header holds Add a resume and
   Save changes, and Delete as a trash button; adding a resume is a dialog that can always be closed.
+- `resumekit-0-9-templates`: resumekit 0.9.1 and **ten new templates** — Frame, Halo, Reel,
+  Fern, Balance, Passport, Block, Lab, Haven and Fold — each in the choosers with a thumbnail, a
+  picker preview, and its description and screening lines in English and Spanish.
 
 - `interview-schedule`: **interview rounds** (`InterviewRound` in code — never confused with the
   tailoring interview) with kind, instant + IANA zone, duration or due time, format, link,

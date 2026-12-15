@@ -51,6 +51,16 @@ import { MatrixThumb } from './templates/matrix/MatrixThumb.js';
 import { CampusThumb } from './templates/campus/CampusThumb.js';
 import { CivicThumb } from './templates/civic/CivicThumb.js';
 import { DuoThumb } from './templates/duo/DuoThumb.js';
+import { FrameThumb } from './templates/frame/FrameThumb.js';
+import { HaloThumb } from './templates/halo/HaloThumb.js';
+import { ReelThumb } from './templates/reel/ReelThumb.js';
+import { FernThumb } from './templates/fern/FernThumb.js';
+import { BalanceThumb } from './templates/balance/BalanceThumb.js';
+import { PassportThumb } from './templates/passport/PassportThumb.js';
+import { BlockThumb } from './templates/block/BlockThumb.js';
+import { LabThumb } from './templates/lab/LabThumb.js';
+import { HavenThumb } from './templates/haven/HavenThumb.js';
+import { FoldThumb } from './templates/fold/FoldThumb.js';
 
 /**
  * A miniature per template, for the chooser.
@@ -117,4 +127,14 @@ export const TEMPLATE_THUMBS: Record<TemplateId, ComponentType> = {
   campus: CampusThumb,
   civic: CivicThumb,
   duo: DuoThumb,
+  frame: FrameThumb,
+  halo: HaloThumb,
+  reel: ReelThumb,
+  fern: FernThumb,
+  balance: BalanceThumb,
+  passport: PassportThumb,
+  block: BlockThumb,
+  lab: LabThumb,
+  haven: HavenThumb,
+  fold: FoldThumb,
 };
