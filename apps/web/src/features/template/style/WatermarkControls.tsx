@@ -41,7 +41,7 @@ const SELECT =
  * Every value is held to `WatermarkSchema` before it is reported, so the
  * document only ever draws — and the presentation only ever stores — a mark
  * the server and the PDF accept. While the text is empty the last valid mark
- * stays on the page rather than a blank one being saved.
+ * is kept rather than a blank one being saved.
  */
 export function WatermarkControls({
   watermark,
@@ -90,6 +90,9 @@ export function WatermarkControls({
 
       {on && (
         <>
+          <p className="text-[length:0.8125rem] text-(--color-text-muted)">
+            {m.wm_where()}
+          </p>
           <Input
             aria-label={m.wm_text()}
             value={draft.text}

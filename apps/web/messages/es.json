@@ -2477,6 +2477,7 @@
   "wm_title": "Marca de agua",
   "wm_none": "Ninguna",
   "wm_show": "Mostrar una marca de agua",
+  "wm_where": "Aparece en la vista previa y en la descarga, no mientras editas.",
   "wm_default_text": "Borrador",
   "wm_text": "Texto de la marca de agua",
   "wm_position": "Posición de la marca de agua",
