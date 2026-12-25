@@ -38,5 +38,5 @@
 ## 6. Verify
 
 - [x] 6.1 Run lint, typecheck, test and build for the affected projects and `pnpm exec tsc -b apps/web/tsconfig.spec.json`; check every view with the in-memory Google in a real browser, on desktop and phone sizes
-- [ ] 6.2 **Owner:** with a test Google account, connect, add, dismiss, move and delete in both places, remove the access at Google and reconnect, disconnect, and confirm that Sign in with Google still works and that no guest received an email
-- [ ] 6.3 **Owner:** create the production OAuth client and secrets before the merge, then submit the app for Google's verification
+- [x] 6.2 **Owner:** with a test Google account, connect, add, dismiss, move and delete in both places, remove the access at Google and reconnect, disconnect, and confirm that Sign in with Google still works and that no guest received an email
+- [x] 6.3 **Owner:** create the production OAuth client and secrets before the merge, then submit the app for Google's verification
