@@ -138,12 +138,18 @@ export function useRun(client: TailorClient): UseRun {
    * ONE batch — the wire contract is unchanged.
    */
   const [answers, setAnswers] = useState<Record<string, GivenAnswer>>({});
+  /**
+   * Set while the run being answered already HAS a resume. A failed rewrite of
+   * one leaves it as it was and stores nothing, so the answers to send again
+   * are the ones kept here (`sent`), not ones the server holds.
+   */
+  const followUp = useRef<{ sent?: Record<string, GivenAnswer> } | null>(null);
 
   const fail = useCallback((e: unknown, reference?: string) => {
     if (e instanceof UnauthorizedError) setSignedOut(true);
     // Transport failures carry developer text ("stream failed: 502"); only a
     // refusal this hook words itself is fit to show as it is.
-    const message =
+    const reason =
       e instanceof RunRefusal
         ? e.message
         : e instanceof TooManyAttemptsError
@@ -151,7 +157,12 @@ export function useRun(client: TailorClient): UseRun {
           : e instanceof ServiceBusyError ||
               (e instanceof RunFailedError && e.busy)
             ? m.run_err_busy()
-            : m.run_err_generic();
+            : followUp.current
+              ? m.run_err_rewrite()
+              : m.run_err_generic();
+    const message = followUp.current
+      ? `${reason} ${m.run_err_unchanged()}`
+      : reason;
     // The report's reference, when there is one, is what support asks for.
     setError(
       reference ? `${message} ${m.error_reference({ reference })}` : message,
@@ -163,6 +174,7 @@ export function useRun(client: TailorClient): UseRun {
     async (collected: Record<string, GivenAnswer>) => {
       setPhase('writing');
       setProgress('');
+      if (followUp.current) followUp.current.sent = collected;
       try {
         const tailored = await client.submitAnswers(
           runId.current as string,
@@ -196,6 +208,7 @@ export function useRun(client: TailorClient): UseRun {
       /** Tailoring for a tracked application (#125); `edited` when the posting was changed here. */
       application?: { id: string; edited: boolean },
     ) => {
+      followUp.current = null;
       setPhase('analyzing');
       setError(null);
       setSignedOut(false);
@@ -297,6 +310,7 @@ export function useRun(client: TailorClient): UseRun {
 
   const resume = useCallback(
     async (id: string) => {
+      followUp.current = null;
       setPhase('analyzing');
       setError(null);
       setSignedOut(false);
@@ -327,6 +341,7 @@ export function useRun(client: TailorClient): UseRun {
         setRunIdValue(id);
         setAnswers({});
         setCursor(0);
+        followUp.current = view.status === 'done' ? {} : null;
         setMatchScore(view.match_score ?? null);
         /* The score this resume already reached, kept: a follow-up improves an
            existing document, so blanking it would report the run as if it had
@@ -394,9 +409,44 @@ export function useRun(client: TailorClient): UseRun {
     [questions, cursor, answers],
   );
 
+  /*
+   * A follow-up that failed: send the same answers again — unless the first
+   * attempt did succeed and only the connection was lost, which the run shows
+   * by no longer asking any of them.
+   */
+  const resend = useCallback(
+    async (id: string, sent: Record<string, GivenAnswer>) => {
+      setPhase('analyzing');
+      setError(null);
+      try {
+        const view = await client.getRun(id);
+        const asked = new Set(view.questions?.map((q) => q.requirement_id));
+        const answered = Object.keys(sent);
+        if (
+          view.status === 'done' &&
+          view.result &&
+          answered.length > 0 &&
+          !answered.some((requirement) => asked.has(requirement))
+        ) {
+          setResult(view.result);
+          setMatchScoreAfter(view.match_score_after ?? null);
+          setPhase('review');
+          return;
+        }
+        await submit(sent);
+      } catch (e) {
+        fail(e);
+      }
+    },
+    [client, fail, submit],
+  );
+
   const retry = useCallback(() => {
-    if (runId.current) void resume(runId.current);
-  }, [resume]);
+    const id = runId.current;
+    if (!id) return;
+    const sent = followUp.current?.sent;
+    void (sent ? resend(id, sent) : resume(id));
+  }, [resend, resume]);
 
   return {
     phase,
