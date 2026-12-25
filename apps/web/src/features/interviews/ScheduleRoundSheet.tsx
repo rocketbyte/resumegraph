@@ -31,15 +31,9 @@ import {
 } from '@/components/form-sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { m } from '../../i18n/index.js';
+import { activeZone, m } from '../../i18n/index.js';
 import { ChoiceSelect } from '../applications/ApplicationDrawer.js';
-import {
-  formatLabel,
-  kindLabel,
-  knownZones,
-  timeOf,
-  viewerZone,
-} from './rounds.js';
+import { formatLabel, kindLabel, knownZones, timeOf } from './rounds.js';
 
 export interface RoundTarget {
   id: string;
@@ -73,12 +67,10 @@ interface Form {
   prep_notes: string;
 }
 
-/** The next full hour, in the viewer's zone. */
+/** The next full hour as that zone's clocks read it. */
 function nextHour(zone: string) {
-  const at = new Date();
-  at.setMinutes(0, 0, 0);
-  at.setHours(at.getHours() + 1);
-  return zonedDateTime(at, zone);
+  const { date, time } = zonedDateTime(new Date(Date.now() + 3_600_000), zone);
+  return { date, time: `${time.slice(0, 2)}:00` };
 }
 
 function formFrom(
@@ -86,7 +78,7 @@ function formFrom(
   prefill: { date: string; time: string } | undefined,
   application: string,
 ): Form {
-  const zone = editing?.time_zone ?? viewerZone();
+  const zone = editing?.time_zone ?? activeZone();
   const when = editing
     ? zonedDateTime(new Date(editing.starts_at), zone)
     : (prefill ?? nextHour(zone));

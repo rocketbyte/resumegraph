@@ -1,6 +1,8 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import {
   PayPeriodSchema,
+  zonedDateTime,
+  zonedWallTimeToInstant,
   type ApplicationView,
   type PayPeriod,
   type SubmissionRequest,
@@ -29,7 +31,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { ApplicationRefusedError } from '../../api.js';
 import { titleOf } from '../../documentTitle.js';
 import { letterTitle } from '../cover/CoverLetterItem.js';
-import { m } from '../../i18n/index.js';
+import { activeZone, m, todayKey } from '../../i18n/index.js';
 import { ChoiceSelect, localCurrency } from './ApplicationDrawer.js';
 import { periodLabel } from './labels.js';
 import type { LibraryState } from './useLibrary.js';
@@ -40,13 +42,6 @@ export interface MarkAppliedSheetProps {
   state: LibraryState;
   onClose: () => void;
   onSubmit: (submission: SubmissionRequest) => Promise<void>;
-}
-
-/** Today in the reader's calendar, as an `<input type="date">` value. */
-function today(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 const refusalMessage = (reason: string) =>
@@ -84,7 +79,7 @@ export function MarkAppliedSheet({
 
   const [runId, setRunId] = useState('');
   const [letterId, setLetterId] = useState('');
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(() => todayKey());
   const [asked, setAsked] = useState('');
   const [currency, setCurrency] = useState('');
   const [period, setPeriod] = useState<PayPeriod>('year');
@@ -95,7 +90,11 @@ export function MarkAppliedSheet({
     if (!open) return;
     setRunId(view.submission?.run_id ?? '');
     setLetterId(view.submission?.cover_letter_id ?? '');
-    setDate(view.submission?.at.slice(0, 10) ?? today());
+    setDate(
+      view.submission
+        ? zonedDateTime(new Date(view.submission.at), activeZone()).date
+        : todayKey(),
+    );
     setAsked(c?.asked?.toString() ?? '');
     setCurrency(c?.currency ?? localCurrency());
     setPeriod(c?.period ?? 'year');
@@ -122,8 +121,12 @@ export function MarkAppliedSheet({
         ...(letterId && { cover_letter_id: letterId }),
         /* Today is "now"; noon of an earlier day keeps it in that day anywhere. */
         ...(date &&
-          date !== today() && {
-            at: new Date(`${date}T12:00:00`).toISOString(),
+          date !== todayKey() && {
+            at: zonedWallTimeToInstant(
+              date,
+              '12:00',
+              activeZone(),
+            ).instant.toISOString(),
           }),
         ...(amount !== undefined && {
           asked: { amount, currency: currency.toUpperCase(), period },
@@ -223,7 +226,7 @@ export function MarkAppliedSheet({
                   id={`${formId}-date`}
                   type="date"
                   value={date}
-                  max={today()}
+                  max={todayKey()}
                   onChange={(e) => setDate(e.target.value)}
                 />
               </Field>

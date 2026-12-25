@@ -30,7 +30,10 @@ import type {
   InterviewKind,
   NewInterviewRound,
   ScheduleItem,
+  UpdateProfileRequest,
+  UserProfile,
 } from '@resumegraph/core';
+import { zonedDateTime, zonedWallTimeToInstant } from '@resumegraph/core';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Popover,
@@ -55,10 +58,18 @@ import {
   parseDay,
   startOfWeek,
   timeOf,
-  viewerZone,
 } from '../features/interviews/rounds.js';
 import { useUpNext } from '../features/reminders/upNext.js';
-import { formatDate, formatDateRange, m } from '../i18n/index.js';
+import { ZoneOffer } from '../features/time-zone/ZoneOffer.js';
+import {
+  activeZone,
+  formatDate,
+  formatDateRange,
+  formatDay,
+  m,
+  todayKey as zoneToday,
+  useActiveZone,
+} from '../i18n/index.js';
 import { PAGE, PAGE_HEAD, PAGE_LEDE, PAGE_TITLE } from '@/components/page';
 import { useSettled } from '../hooks/useSettled.js';
 import { LoadingState } from '@/components/LoadingState';
@@ -66,6 +77,9 @@ import { LoadingState } from '@/components/LoadingState';
 export interface CalendarProps {
   /** Injectable for tests; defaults to the shell's client. */
   client?: ApplicationClient;
+  /** The account, for the offer to use this device's zone. */
+  profile?: UserProfile | null;
+  onSaveProfile?: (input: UpdateProfileRequest) => Promise<UserProfile>;
 }
 
 type View = 'month' | 'week' | 'day' | 'agenda';
@@ -100,14 +114,30 @@ type Reminder = Extract<ScheduleItem, { type: 'reminder' }>;
 /** How an item draws: a line in a month cell, a row in the agenda, a block on the time grid. */
 type Face = 'chip' | 'row' | 'block';
 
-const itemDay = (item: ScheduleItem) =>
+/** The day an instant falls on in a zone. */
+const dayOfInstant = (iso: string, zone: string) =>
+  zonedDateTime(new Date(iso), zone).date;
+
+/** When a carried day starts in a zone, as the API is asked. */
+const startOfZoneDay = (day: Date, zone: string) =>
+  zonedWallTimeToInstant(dayKey(day), '00:00', zone).instant;
+
+/** Minutes past midnight as the account's clock reads an instant. */
+const wallMinutes = (at: Date) => {
+  const [hour, minute] = zonedDateTime(at, activeZone())
+    .time.split(':')
+    .map(Number) as [number, number];
+  return hour * 60 + minute;
+};
+
+const itemDay = (item: ScheduleItem, zone: string) =>
   item.type === 'deadline'
     ? item.date
     : item.type === 'reminder'
       ? 'date' in item.due
         ? item.due.date
-        : dayKey(new Date(item.due.at))
-      : dayKey(new Date(item.starts_at));
+        : dayOfInstant(item.due.at, zone)
+      : dayOfInstant(item.starts_at, zone);
 
 /** All-day items first, then by time. */
 const itemTime = (item: ScheduleItem) =>
@@ -184,12 +214,17 @@ const initialOf = (company: string) =>
  * This week's rounds and the coming ones, for the lede and "Up next" — read
  * apart from the view, so paging through months does not change them.
  */
-function useUpcoming(client: ApplicationClient, generation: number) {
+function useUpcoming(
+  client: ApplicationClient,
+  generation: number,
+  zone: string,
+) {
   const [rounds, setRounds] = useState<Interview[]>([]);
   useEffect(() => {
     let alive = true;
-    const from = startOfWeek(new Date());
-    const to = addDays(parseDay(dayKey(new Date())), UPCOMING_DAYS + 1);
+    const today = parseDay(zoneToday());
+    const from = startOfZoneDay(startOfWeek(today), zone);
+    const to = startOfZoneDay(addDays(today, UPCOMING_DAYS + 1), zone);
     client
       .schedule(from.toISOString(), to.toISOString())
       .then(
@@ -207,12 +242,13 @@ function useUpcoming(client: ApplicationClient, generation: number) {
     return () => {
       alive = false;
     };
-  }, [client, generation]);
+  }, [client, generation, zone]);
 
   return useMemo(() => {
     const now = new Date();
-    const weekStart = startOfWeek(now);
-    const weekEnd = addDays(weekStart, 7);
+    const monday = startOfWeek(parseDay(zoneToday(now)));
+    const weekStart = startOfZoneDay(monday, zone);
+    const weekEnd = startOfZoneDay(addDays(monday, 7), zone);
     const inWeek = rounds.filter((r) => {
       const at = Date.parse(r.starts_at);
       return at >= weekStart.getTime() && at < weekEnd.getTime();
@@ -223,7 +259,7 @@ function useUpcoming(client: ApplicationClient, generation: number) {
     );
     const earlier = inWeek.filter((r) => isPast(r, now)).at(-1);
     return { thisWeek: inWeek.length, upcoming, earlier };
-  }, [rounds]);
+  }, [rounds, zone]);
 }
 
 /**
@@ -231,7 +267,12 @@ function useUpcoming(client: ApplicationClient, generation: number) {
  * a month, a week, a day or an agenda — held in the address — with the rounds
  * coming up beside it. No calendar library: four views over one list of days.
  */
-export function Calendar({ client: injected }: CalendarProps) {
+export function Calendar({
+  client: injected,
+  profile = null,
+  onSaveProfile,
+}: CalendarProps) {
+  const zone = useActiveZone();
   const links = useDocumentLinks();
   const [client] = useState(
     () => injected ?? links.client ?? createApplicationClient(),
@@ -250,7 +291,7 @@ export function Calendar({ client: injected }: CalendarProps) {
       : wide
         ? 'week'
         : 'month';
-  const todayKey = dayKey(new Date());
+  const todayKey = zoneToday();
   const dateParam = params.get('date');
   const anchorKey =
     dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : todayKey;
@@ -275,8 +316,13 @@ export function Calendar({ client: injected }: CalendarProps) {
   const shown = useMemo(() => rangeOf(view, anchor), [view, anchor]);
   const first = shown[0] as Date;
   const last = shown.at(-1) as Date;
-  const from = first.toISOString();
-  const to = addDays(last, 1).toISOString();
+  /*
+   * Two days wider than what is shown: a date-only reminder is filed at
+   * midnight in the zone it was saved in, which may not be this one. Items
+   * are placed by their own day, so the extra ones are not drawn.
+   */
+  const from = startOfZoneDay(addDays(first, -2), zone).toISOString();
+  const to = startOfZoneDay(addDays(last, 3), zone).toISOString();
 
   const [items, setItems] = useState<ScheduleItem[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -297,16 +343,16 @@ export function Calendar({ client: injected }: CalendarProps) {
   const byDay = useMemo(() => {
     const map = new Map<string, ScheduleItem[]>();
     for (const item of items ?? []) {
-      const key = itemDay(item);
+      const key = itemDay(item, zone);
       map.set(key, [...(map.get(key) ?? []), item]);
     }
     for (const list of map.values()) {
       list.sort((a, b) => itemTime(a).localeCompare(itemTime(b)));
     }
     return map;
-  }, [items]);
+  }, [items, zone]);
 
-  const { thisWeek, upcoming, earlier } = useUpcoming(client, generation);
+  const { thisWeek, upcoming, earlier } = useUpcoming(client, generation, zone);
   const next = upcoming[0];
 
   /* Scheduling: the applications are read when the sheet first opens. */
@@ -337,9 +383,9 @@ export function Calendar({ client: injected }: CalendarProps) {
 
   const title =
     view === 'month'
-      ? formatDate(anchor, { month: 'long', year: 'numeric' })
+      ? formatDay(anchorKey, { month: 'long', year: 'numeric' })
       : view === 'day'
-        ? formatDate(anchor, {
+        ? formatDay(anchorKey, {
             weekday: 'long',
             month: 'long',
             day: 'numeric',
@@ -372,6 +418,10 @@ export function Calendar({ client: injected }: CalendarProps) {
           {m.round_schedule()}
         </Button>
       </header>
+
+      {onSaveProfile && profile && !profile.time_zone && (
+        <ZoneOffer profile={profile} onSaveProfile={onSaveProfile} />
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
@@ -532,14 +582,14 @@ function DayHeading({
           today && 'font-semibold text-(--color-accent)',
         )}
       >
-        {formatDate(day, { weekday: 'short' })}
+        {formatDay(key, { weekday: 'short' })}
         {today && ` · ${m.cal_today()}`}
       </span>
       {onDay ? (
         <button
           type="button"
           className="cursor-pointer rounded-md hover:text-(--color-accent)"
-          aria-label={formatDate(day, { dateStyle: 'full' })}
+          aria-label={formatDay(key, { dateStyle: 'full' })}
           onClick={() => onDay(key)}
         >
           {number}
@@ -552,9 +602,7 @@ function DayHeading({
 }
 
 /** Where each timed item sits in its day column, side by side where they overlap. */
-function layout(list: ScheduleItem[], day: Date) {
-  const origin = new Date(day);
-  origin.setHours(FIRST_HOUR, 0, 0, 0);
+function layout(list: ScheduleItem[]) {
   const span = (LAST_HOUR - FIRST_HOUR) * HOUR_PX;
   const placed = list.map((item) => {
     const start = Date.parse(itemTime(item));
@@ -563,7 +611,10 @@ function layout(list: ScheduleItem[], day: Date) {
         ? Date.parse(item.ends_at)
         : start + 45 * 60_000;
     const top = Math.min(
-      Math.max(0, ((start - origin.getTime()) / 3_600_000) * HOUR_PX),
+      Math.max(
+        0,
+        (wallMinutes(new Date(start)) - FIRST_HOUR * 60) * (HOUR_PX / 60),
+      ),
       span - MIN_EVENT_PX,
     );
     const height = Math.max(
@@ -632,8 +683,7 @@ function TimeGrid({
     gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(5.75rem, 1fr))`,
     minWidth: shown.length > 1 ? '45rem' : undefined,
   };
-  const nowTop =
-    ((now.getHours() - FIRST_HOUR) * 60 + now.getMinutes()) * (HOUR_PX / 60);
+  const nowTop = (wallMinutes(now) - FIRST_HOUR * 60) * (HOUR_PX / 60);
 
   return (
     <div className="overflow-x-auto rounded-lg border bg-card">
@@ -675,7 +725,10 @@ function TimeGrid({
         <div className="flex flex-col text-right text-[11px] leading-4 font-medium text-(--color-text-muted) tabular-nums">
           {hours.map((hour) => (
             <span key={hour} className="pt-1 pr-2" style={{ height: HOUR_PX }}>
-              {formatDate(new Date(2000, 0, 1, hour), { hour: 'numeric' })}
+              {formatDate(Date.UTC(2000, 0, 1, hour), {
+                hour: 'numeric',
+                timeZone: 'UTC',
+              })}
             </span>
           ))}
         </div>
@@ -702,7 +755,7 @@ function TimeGrid({
                     type="button"
                     tabIndex={-1}
                     aria-label={m.cal_schedule_at({
-                      date: formatDate(day, { dateStyle: 'medium' }),
+                      date: formatDay(key, { dateStyle: 'medium' }),
                       time,
                     })}
                     onClick={() => onSlot(key, time)}
@@ -714,23 +767,21 @@ function TimeGrid({
                   />
                 );
               })}
-              {layout(timed, day).map(
-                ({ item, top, height: h, lane, lanes }) => (
-                  <ItemChip
-                    key={itemKey(item)}
-                    item={item}
-                    client={client}
-                    face="block"
-                    tone={toneOf(item, nextId, now)}
-                    style={{
-                      top,
-                      height: h,
-                      left: `calc(${(lane / lanes) * 100}% + 4px)`,
-                      width: `calc(${100 / lanes}% - 8px)`,
-                    }}
-                  />
-                ),
-              )}
+              {layout(timed).map(({ item, top, height: h, lane, lanes }) => (
+                <ItemChip
+                  key={itemKey(item)}
+                  item={item}
+                  client={client}
+                  face="block"
+                  tone={toneOf(item, nextId, now)}
+                  style={{
+                    top,
+                    height: h,
+                    left: `calc(${(lane / lanes) * 100}% + 4px)`,
+                    width: `calc(${100 / lanes}% - 8px)`,
+                  }}
+                />
+              ))}
               {showNow && (
                 <div
                   aria-hidden="true"
@@ -827,7 +878,7 @@ function MonthGrid({
             role="columnheader"
             className="px-3 py-2 text-xs font-medium text-(--color-text-muted)"
           >
-            {formatDate(d, { weekday: 'short' })}
+            {formatDay(dayKey(d), { weekday: 'short' })}
           </div>
         ))}
       </div>
@@ -850,7 +901,7 @@ function MonthGrid({
                 data-day={key}
                 tabIndex={key === focusKey ? 0 : -1}
                 aria-selected={key === focusKey}
-                aria-label={`${formatDate(day, { dateStyle: 'full' })}, ${m.cal_day_count({ count: list.length })}`}
+                aria-label={`${formatDay(key, { dateStyle: 'full' })}, ${m.cal_day_count({ count: list.length })}`}
                 onFocus={() => setFocused(key)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && e.target === e.currentTarget) {
@@ -869,7 +920,7 @@ function MonthGrid({
                   <button
                     type="button"
                     tabIndex={-1}
-                    aria-label={formatDate(day, { dateStyle: 'full' })}
+                    aria-label={formatDay(key, { dateStyle: 'full' })}
                     onClick={() => onDay(key)}
                     className={cn(
                       'flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-md px-1 text-xs font-semibold tabular-nums hover:bg-(--color-surface-2)',
@@ -883,7 +934,7 @@ function MonthGrid({
                     type="button"
                     tabIndex={-1}
                     aria-label={m.cal_schedule_on({
-                      date: formatDate(day, { dateStyle: 'medium' }),
+                      date: formatDay(key, { dateStyle: 'medium' }),
                     })}
                     onClick={() => onSlot(key, '09:00')}
                     className="flex size-6 items-center justify-center rounded-md text-(--color-text-muted) opacity-0 transition-opacity group-hover/day:opacity-100 hover:bg-(--color-surface-2) focus-visible:opacity-100"
@@ -951,7 +1002,7 @@ function Agenda({
             ? m.cal_today()
             : key === tomorrowKey
               ? m.cal_tomorrow()
-              : formatDate(day, {
+              : formatDay(key, {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long',
@@ -1255,7 +1306,7 @@ function ReminderChip({
                 hour: 'numeric',
                 minute: '2-digit',
               })
-            : formatDate(`${item.due.date}T12:00:00`, {
+            : formatDay(item.due.date, {
                 weekday: 'short',
                 day: 'numeric',
                 month: 'short',
@@ -1280,7 +1331,7 @@ function ReminderChip({
               size="sm"
               variant="ghost"
               onClick={() =>
-                act(() => client.snoozeReminder(item.id, 1, viewerZone()))
+                act(() => client.snoozeReminder(item.id, 1, activeZone()))
               }
             >
               {m.reminder_snooze_days({ days: 1 })}

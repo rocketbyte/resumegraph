@@ -1,8 +1,20 @@
 import { z } from 'zod';
 import { LocaleSchema } from '@resumekit/schema';
+import { isValidTimeZone } from './time-zone.js';
 
 /** Longest display name accepted. A cap, not a validation of what names look like. */
 export const MAX_NAME_LENGTH = 60;
+
+/** The zone of an owner who has not chosen one: AST, UTC−4 all year. */
+export const DEFAULT_TIME_ZONE = 'America/Santo_Domingo';
+
+/*
+ * An IANA name the platform can format. Offsets such as "+05:00", which newer
+ * runtimes also accept, are not names and do not follow daylight saving.
+ */
+const TimeZoneSchema = z
+  .string()
+  .refine((zone) => isValidTimeZone(zone) && !/^[+-]/.test(zone));
 
 /**
  * A user account record. Created on first authenticated access. `email` and the
@@ -23,6 +35,8 @@ export const UserProfileSchema = z.object({
   last_name: z.string().max(MAX_NAME_LENGTH).optional(),
   /** The app language the owner chose. Absent means never chosen. */
   locale: LocaleSchema.optional(),
+  /** The IANA zone the owner chose. Absent means never chosen. */
+  time_zone: TimeZoneSchema.optional(),
   /** Applications a week the owner aims for (#128); absent means no goal. */
   weekly_application_goal: z.number().int().min(1).max(100).optional(),
   /**
@@ -34,9 +48,16 @@ export const UserProfileSchema = z.object({
 });
 export type UserProfile = z.infer<typeof UserProfileSchema>;
 
+/** The zone every time is shown in for this owner. */
+export function ownerTimeZone(
+  profile: Pick<UserProfile, 'time_zone'> | null,
+): string {
+  return profile?.time_zone ?? DEFAULT_TIME_ZONE;
+}
+
 /**
- * `PATCH /me` request. The display names and the app language, and nothing
- * else: `uid`, `email`, and
+ * `PATCH /me` request. The display names, the app language, the time zone and
+ * the weekly goal, and nothing else: `uid`, `email`, and
  * `created_at` are server-owned, so `.strict()` rejects a client that sends them
  * rather than silently dropping the field and returning a profile that does not
  * match what was asked for.
@@ -52,6 +73,8 @@ export const UpdateProfileRequestSchema = z
     last_name: z.string().trim().max(MAX_NAME_LENGTH).optional(),
     /** The app language. Absent leaves it unchanged. */
     locale: LocaleSchema.optional(),
+    /** The owner's time zone. Absent leaves it unchanged. */
+    time_zone: TimeZoneSchema.optional(),
     /** A weekly application goal; `null` clears it. */
     weekly_application_goal: z
       .number()

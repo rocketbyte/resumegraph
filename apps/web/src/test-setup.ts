@@ -4,7 +4,7 @@ import '@resumekit/react/all-templates';
 import { configure } from '@testing-library/react';
 import { beforeEach } from 'vitest';
 import { setLocale } from './paraglide/runtime.js';
-import { markLocaleUnsaved } from './i18n/index.js';
+import { deviceZone, markLocaleUnsaved, setActiveZone } from './i18n/index.js';
 
 /*
  * How long an async query may keep retrying.
@@ -67,3 +67,11 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
       dispatchEvent: () => false,
     }) as MediaQueryList;
 }
+
+/*
+ * Tests write times as this machine's local times, so they run as an account in
+ * the same zone; one that is about the two differing says so itself. Without
+ * this they would read in the default account zone, and pass or fail by where
+ * and when they ran.
+ */
+beforeEach(() => setActiveZone(deviceZone()));

@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { UpNext, UpNextItem } from '@resumegraph/core';
 import type { ApplicationClient } from '../../api.js';
-import { viewerZone } from '../interviews/rounds.js';
+import { useActiveZone } from '../../i18n/index.js';
 
 const REFRESH_MS = 5 * 60_000;
 
@@ -40,6 +40,7 @@ export function UpNextProvider({
   client: ApplicationClient;
   children: ReactNode;
 }) {
+  const zone = useActiveZone();
   const [data, setData] = useState<UpNext | null>(null);
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -48,7 +49,7 @@ export function UpNextProvider({
   useEffect(() => {
     let alive = true;
     client
-      .upNext(viewerZone())
+      .upNext(zone)
       .then((next) => {
         if (!alive) return;
         setData(next);
@@ -58,7 +59,7 @@ export function UpNextProvider({
     return () => {
       alive = false;
     };
-  }, [client, generation]);
+  }, [client, zone, generation]);
 
   useEffect(() => {
     const onFocus = () => refresh();

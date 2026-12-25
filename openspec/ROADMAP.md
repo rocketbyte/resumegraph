@@ -2104,7 +2104,7 @@ search** (Applications · Calendar), above Workspace.
 | 173 | `career-profile-plain-editor`     | modifies `global-resume`                                                                                         | 🔨     |
 | 174 | `resumekit-0-9-templates`         | modifies `template-rendering`, `marketing-site`                                                                  | 🔨     |
 | 175 | `marketing-story-slide-in`        | modifies `marketing-site`                                                                                        | ✅     |
-| 176 | `account-time-zone`               | modifies `user-profile`, `user-preferences`, `interview-schedule`                                                | ✅     |
+| 176 | `account-time-zone`               | modifies `user-profile`, `user-preferences`, `interview-schedule`                                                | 🔨     |
 | 177 | `google-calendar-sync`            | `google-calendar-sync` (modifies `interview-schedule`, `marketing-site`)                                         | ✅     |
 
 - `account-time-zone`: the account has a **time zone**, chosen in Settings and AST (`America/Santo_Domingo`) until then, used by the calendar, reminders, Up next and Insights instead of the browser's. The device's zone is offered once. **Zero LLM spend; one field on the profile.**

@@ -11,7 +11,7 @@ import type { ScheduleItem } from '@resumegraph/core';
 import { Calendar } from './Calendar';
 import type { ApplicationClient } from '../api';
 import { dayKey } from '../features/interviews/rounds';
-import { formatDate } from '../i18n/index.js';
+import { formatDate, setActiveZone } from '../i18n/index.js';
 
 const today = new Date();
 const at = (dayOffset: number, hour: number) => {
@@ -70,6 +70,8 @@ function client(items: ScheduleItem[] = [round]) {
   } as unknown as ApplicationClient;
 }
 
+const profile = { uid: 'u1', created_at: '2026-01-01T00:00:00.000Z' };
+
 function renderCalendar(c: ApplicationClient, path = '/calendar') {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -83,6 +85,8 @@ function renderCalendar(c: ApplicationClient, path = '/calendar') {
 const width = window.innerWidth;
 afterEach(() => {
   window.innerWidth = width;
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
 });
 
 describe('Calendar', () => {
@@ -125,5 +129,57 @@ describe('Calendar', () => {
     expect(
       (within(sheet).getByLabelText('Time') as HTMLInputElement).value,
     ).toBe('14:00');
+  });
+
+  it('keeps the days of the account zone on a device in another, and offers that one', async () => {
+    /* Thursday 19:30 for the account; already Friday morning on the device. */
+    vi.stubEnv('TZ', 'Asia/Tokyo');
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-22T23:30:00Z'));
+    setActiveZone('America/Santo_Domingo');
+    const items: ScheduleItem[] = [
+      { ...round, starts_at: '2026-10-23T02:00:00.000Z' },
+      {
+        type: 'deadline',
+        application_id: 'a2',
+        company: 'Globex',
+        title: 'Engineer',
+        date: '2026-10-23',
+      },
+    ];
+    const onSaveProfile = vi.fn(async () => profile);
+    const c = client(items);
+    render(
+      <MemoryRouter initialEntries={['/calendar?view=agenda']}>
+        <Calendar client={c} profile={profile} onSaveProfile={onSaveProfile} />
+      </MemoryRouter>,
+    );
+
+    const day = async (name: string) =>
+      (await screen.findByRole('heading', { level: 3, name })).closest(
+        'li',
+      ) as HTMLElement;
+    expect(
+      within(await day('Today')).getByRole('button', {
+        name: /10:00 PM.*Acme/,
+      }),
+    ).toBeTruthy();
+    expect(
+      within(await day('Tomorrow')).getByRole('link', { name: /Globex/ }),
+    ).toBeTruthy();
+
+    /* A reminder dated today under Tokyo time is filed on the 21st, 15:00 UTC:
+       the read has to reach back to it. */
+    const [from] = vi.mocked(c.schedule).mock.calls.at(-1) as [string, string];
+    expect(from <= '2026-10-21T15:00:00.000Z').toBe(true);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Keep Atlantic Standard Time' }),
+    );
+    await waitFor(() =>
+      expect(onSaveProfile).toHaveBeenCalledWith({
+        time_zone: 'America/Santo_Domingo',
+      }),
+    );
   });
 });

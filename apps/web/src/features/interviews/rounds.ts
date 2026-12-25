@@ -7,7 +7,7 @@ import {
   type InterviewKind,
   type InterviewRoundView,
 } from '@resumegraph/core';
-import { formatDate, m } from '../../i18n/index.js';
+import { activeZone, deviceZone, formatDate, m } from '../../i18n/index.js';
 import { getLocale } from '../../paraglide/runtime.js';
 
 export const kindLabel = (kind: InterviewKind): string =>
@@ -31,24 +31,15 @@ export const formatLabel = (format: InterviewFormat): string =>
     in_person: m.round_format_in_person,
   })[format]();
 
-/** The zone this browser is in. */
-export function viewerZone(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  } catch {
-    return 'UTC';
-  }
-}
-
 /** Every IANA zone the platform knows, for the zone field. */
 export function knownZones(): string[] {
   /*
    * The platform's list names canonical zones only: "UTC" — what a browser set
-   * to UTC reports as its own zone — is not in it. Without it, the reader's
-   * own default zone would fail the form's check and nothing could be
+   * to UTC reports as its own zone — is not in it. Without it, a default zone
+   * taken from such a browser would fail the form's check and nothing could be
    * scheduled. The server accepts any zone the platform can format.
    */
-  const own = [viewerZone(), 'UTC'];
+  const own = [activeZone(), deviceZone(), 'UTC'];
   try {
     const listed = Intl.supportedValuesOf('timeZone');
     return [...new Set([...listed, ...own])];
@@ -57,9 +48,22 @@ export function knownZones(): string[] {
   }
 }
 
+/* Cities the platform's zone list still names as they used to be. */
+const RENAMED_CITIES: Record<string, string> = {
+  Calcutta: 'Kolkata',
+  Faeroe: 'Faroe',
+  Godthab: 'Nuuk',
+  Katmandu: 'Kathmandu',
+  Kiev: 'Kyiv',
+  Rangoon: 'Yangon',
+  Saigon: 'Ho Chi Minh',
+};
+
 /** A zone's city, as people say it: "America/Chicago" → "Chicago". */
-export const zoneCity = (zone: string) =>
-  (zone.split('/').at(-1) ?? zone).replace(/_/g, ' ');
+export const zoneCity = (zone: string) => {
+  const city = (zone.split('/').at(-1) ?? zone).replace(/_/g, ' ');
+  return RENAMED_CITIES[city] ?? city;
+};
 
 export const timeOf = (iso: string, timeZone?: string) =>
   formatDate(iso, {
@@ -74,7 +78,7 @@ export const timeOf = (iso: string, timeZone?: string) =>
  */
 export function roundWhen(
   round: Pick<InterviewRoundView, 'starts_at' | 'time_zone'>,
-  zone = viewerZone(),
+  zone = activeZone(),
 ): { local: string; own?: string } {
   const local = formatDate(round.starts_at, {
     weekday: 'short',
@@ -151,7 +155,13 @@ export function saveBlob(blob: Blob, filename: string) {
 
 /* ---- Days ------------------------------------------------------------------ */
 
-/** `YYYY-MM-DD` of a local date. */
+/*
+ * A day in the calendar's arithmetic is a `Date` at this device's local
+ * midnight — only a carrier. Which day an instant falls on is asked of the
+ * account's zone (`zonedDateTime`), never of the carrier.
+ */
+
+/** `YYYY-MM-DD` of a day. */
 export function dayKey(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
