@@ -2103,7 +2103,12 @@ search** (Applications · Calendar), above Workspace.
 | 172 | `board-saved-column`              | modifies `application-tracker`                                                                                   | 🔨     |
 | 173 | `career-profile-plain-editor`     | modifies `global-resume`                                                                                         | 🔨     |
 | 174 | `resumekit-0-9-templates`         | modifies `template-rendering`, `marketing-site`                                                                  | 🔨     |
+| 175 | `marketing-story-slide-in`        | modifies `marketing-site`                                                                                        | ✍️     |
 
+- `marketing-story-slide-in`: the home page's four story steps **arrive softly from alternating sides** as
+  they scroll in, text and screen together. CSS only, still under reduced motion and in browsers
+  without scroll-driven animation. Replaces the switched-off rise effect. **No script, API, model or
+  PII change.**
 - `extension-autofill`: on an employer's application form, the extension **shows the details it
   will use, from the chosen resume** (gaps named, an edit link), then **fills the contact and
   education fields** (name, email, phone, location, LinkedIn, GitHub, website, current title and
