@@ -37,6 +37,7 @@ import { ShellToggle } from './ShellControls.js';
 import { useSidebarCollapse } from './SidebarCollapse.js';
 import { m } from '../i18n/index.js';
 import { useAttentionCount } from '../features/reminders/upNext.js';
+import { useSuggestionCount } from '../features/google-calendar/googleCalendar.js';
 import { BrandMark } from '@/components/BrandMark';
 import { cn } from '@/lib/utils';
 import { RAIL_FADE } from './shellStyles.js';
@@ -70,6 +71,8 @@ interface NavItem {
   owns: (pathname: string) => boolean;
   /** Things needing attention, shown when above zero and named for readers (#127). */
   count?: number;
+  /** The row's name with its count, when it is not things needing attention. */
+  countLabel?: (count: number) => string;
 }
 
 /** Creating a new document belongs to Tailor to Job, not to the library. */
@@ -147,7 +150,7 @@ interface NavGroup {
  * is always open: a heading that only toggles would read as a page that does
  * not open.
  */
-function groups(attention = 0): NavGroup[] {
+function groups(attention: number, suggestions: number): NavGroup[] {
   return [
     {
       id: 'workspace',
@@ -178,6 +181,9 @@ function groups(attention = 0): NavGroup[] {
           label: m.nav_calendar(),
           icon: IconCalendar,
           owns: (p) => p === '/calendar',
+          count: suggestions,
+          countLabel: (count) =>
+            m.nav_calendar_count({ label: m.nav_calendar(), count }),
         },
       ],
     },
@@ -229,6 +235,7 @@ export function Sidebar({
   const { pathname } = useLocation();
   const { collapsed } = useSidebarCollapse();
   const attention = useAttentionCount();
+  const suggestions = useSuggestionCount();
   const { setOpenMobile } = useSidebar();
   const idBase = useId();
   const navigate = () => {
@@ -252,9 +259,11 @@ export function Sidebar({
               navigate();
             }}
             aria-label={
-              item.count
-                ? m.nav_with_count({ label: item.label, count: item.count })
-                : item.label
+              !item.count
+                ? item.label
+                : item.countLabel
+                  ? item.countLabel(item.count)
+                  : m.nav_with_count({ label: item.label, count: item.count })
             }
             aria-current={item.owns(pathname) ? 'page' : undefined}
           />
@@ -334,7 +343,7 @@ export function Sidebar({
         </SidebarMenu>
 
         <SidebarContent className="gap-5 pt-1 group-data-[collapsible=icon]:gap-2">
-          {groups(attention).map((group) => {
+          {groups(attention, suggestions).map((group) => {
             const headingId = `${idBase}-${group.id}`;
             return (
               <SidebarGroup

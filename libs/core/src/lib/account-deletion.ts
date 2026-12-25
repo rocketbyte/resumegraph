@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { ActivityEntrySchema, ApplicationViewSchema } from './application.js';
 import { AssessmentResultSchema } from './assessment.js';
 import { CareerProfileSchema } from './career-profile.js';
+import {
+  CalendarSuggestionViewSchema,
+  ExportedCalendarConnectionSchema,
+} from './google-calendar.js';
 import { InterviewRoundViewSchema } from './interview-round.js';
 import { ReminderViewSchema } from './reminder.js';
 import { CoverLetterViewSchema } from './cover-letter.js';
@@ -103,6 +107,11 @@ export const PersonalDataExportSchema = z.object({
       }),
     )
     .default([]),
+  /** Events added from Google Calendar with no application yet (#177). */
+  interviews_without_application: z.array(InterviewRoundViewSchema).default([]),
+  /** The connected Google calendar, without its credentials, and what it suggests (#177). */
+  google_calendar: ExportedCalendarConnectionSchema.nullable().default(null),
+  calendar_suggestions: z.array(CalendarSuggestionViewSchema).default([]),
   /** Every reminder, done or open, with or without an application (#127). */
   reminders: z.array(ReminderViewSchema).default([]),
   /** Every language each resume was translated to (#100). */

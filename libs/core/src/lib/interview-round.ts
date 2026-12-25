@@ -1,5 +1,11 @@
 import { z } from 'zod';
 import { HttpsUrlSchema } from './application.js';
+import {
+  CalendarSuggestionViewSchema,
+  RoundGoogleViewSchema,
+  googleViewOf,
+  type GoogleLink,
+} from './google-calendar.js';
 import { InterviewKindSchema } from './interview-kind.js';
 import { ReminderDueSchema } from './reminder.js';
 import { isValidTimeZone } from './time-zone.js';
@@ -49,24 +55,34 @@ const roundFields = {
 
 export const InterviewRoundViewSchema = z.object({
   id: z.string(),
-  application_id: z.string(),
+  /** Absent on an event added from Google and not attached to one yet (#177). */
+  application_id: z.string().optional(),
   ...roundFields,
+  /** Any length: an event from Google may last days. */
+  duration_minutes: z.number().int().min(1).optional(),
   status: InterviewStatusSchema,
   reflection: z.string().max(10_000).optional(),
   thank_you_sent_at: z.iso.datetime().optional(),
   version: z.number().int().min(1),
   created_at: z.iso.datetime(),
   updated_at: z.iso.datetime(),
+  /** Present while the round is in the owner's connected Google calendar. */
+  google: RoundGoogleViewSchema.optional(),
 });
 export type InterviewRoundView = z.infer<typeof InterviewRoundViewSchema>;
 
-export type InterviewRound = InterviewRoundView & { owner_id: string };
+export type InterviewRound = Omit<InterviewRoundView, 'google'> & {
+  owner_id: string;
+  /** Server-owned; the owner sees {@link googleViewOf}. */
+  google?: GoogleLink;
+};
 
 export function toInterviewRoundView(
   round: InterviewRound,
 ): InterviewRoundView {
-  const { owner_id: _owner, ...view } = round;
-  return view;
+  const { owner_id: _owner, google: _link, ...view } = round;
+  const google = googleViewOf(round);
+  return { ...view, ...(google && { google }) };
 }
 
 /** `POST /applications/:id/interviews`. */
@@ -88,6 +104,8 @@ export const InterviewRoundPatchSchema = z
     status: InterviewStatusSchema,
     reflection: z.string().max(10_000).nullable(),
     thank_you_sent_at: z.iso.datetime().nullable(),
+    /** Only while the round has none. */
+    application_id: z.string().min(1).max(128),
   })
   .partial()
   .strict();
@@ -170,8 +188,10 @@ export const ScheduleItemSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('interview'),
     id: z.string(),
-    application_id: z.string(),
-    company: z.string(),
+    /** Absent, with the company, on an event with no application. */
+    application_id: z.string().optional(),
+    company: z.string().optional(),
+    /** The application's role, or the event's own title. */
     title: z.string(),
     kind: InterviewKindSchema,
     round_title: z.string().optional(),
@@ -199,20 +219,24 @@ export const ScheduleItemSchema = z.discriminatedUnion('type', [
     due: ReminderDueSchema,
     status: z.enum(['open', 'done']),
   }),
+  /* #177: an event in the owner's Google calendar, waiting for a decision. */
+  CalendarSuggestionViewSchema.extend({ type: z.literal('suggestion') }),
 ]);
 export type ScheduleItem = z.infer<typeof ScheduleItemSchema>;
 
 export function scheduleItemOf(
   round: InterviewRoundView,
-  app: { title: string; company: string },
+  app: { title: string; company: string } | null,
 ): ScheduleItem {
   const ends_at = roundEndsAt(round);
   return {
     type: 'interview',
     id: round.id,
-    application_id: round.application_id,
-    company: app.company,
-    title: app.title,
+    ...(app && {
+      application_id: round.application_id,
+      company: app.company,
+    }),
+    title: app?.title ?? round.title ?? '',
     kind: round.kind,
     ...(round.title && { round_title: round.title }),
     status: round.status,

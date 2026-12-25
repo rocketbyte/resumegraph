@@ -88,6 +88,7 @@ function stubClient(
     scheduleRound: vi.fn(),
     updateRound: vi.fn(),
     removeRound: vi.fn(),
+    getRound: vi.fn(),
     roundCalendarFile: vi.fn(),
     schedule: vi.fn(async () => []),
     listReminders: vi.fn(async () => []),

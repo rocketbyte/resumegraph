@@ -41,7 +41,7 @@ _Alternative:_ a separate "event" type, converted when an application is attache
 | `calendar_suggestions` | hash of `uid` and event id | title, start, end, zone, place, meeting link, event and series ids, etag                                                  | until decided, or TTL seven days after it ends |
 | `calendar_sync_jobs`   | hash of `uid` and event id | operation, round id, attempts, next attempt                                                                               | until sent                                     |
 
-Dismissal markers are keyed hashes of the event or series id. They are pruned when the event's date passes, series markers when they have not matched for a year, so the document stays small. All three join `DATA_INVENTORY`, the erasers and, except credentials and jobs, the export.
+Dismissal markers are keyed hashes of the event or series id. They are pruned when they have not matched for a year, so the document stays small. All three join `DATA_INVENTORY`, the erasers and, except credentials and jobs, the export.
 
 A round in Google also carries a server-owned `google` field: event id, origin (`app` or `google`), whether the owner organizes it, etag, link, and the values both sides last agreed on.
 
@@ -117,6 +117,21 @@ Google's `dateTime` with its offset is an instant, and is stored as one with the
 - [Revoking access may end Google's other grants to the same project] → Sign-in is through Firebase and asks again if needed. Checked in 6.2.
 - [A deploy fails without the new secrets] → They are created before the merge, listed first in the tasks.
 - [An old client meets a round without an application] → The API and web are released together, and the extension does not read rounds.
+
+## Settled while building
+
+- **The code leaves the address in the first inline script of `index.html`**, not in the page's module: the analytics script is parsed before the app's. Its hash is in the CSP. The browser's own page timing keeps the original address, and Sentry names page-load spans after it, so `instrument.ts` also removes the query of that address from every event.
+- **"The same calendar" on reconnecting is judged by the events the app holds**: up to three are looked up by id with the new access. The one scope names no calendar, and two accounts can give theirs the same name. The name decides only when the app holds no event. An account that has been disconnected keeps no connection to compare with; its rounds are recognised one by one.
+- **Every dismissal is remembered for a year after its event was last seen**, not only until the event's date, so one moved to a later day stays away too.
+- **Deleting an added Google event queues its marker** (`dismiss`) in the transaction that deletes the round, so a failure cannot bring it back.
+- **A deletion undone in Google** puts the round back on the schedule, unless the owner had cancelled it in the app. The link records when the deletion was seen and whether it cancelled the round.
+- **The app's own late write is not a change made in Google.** An edit remembers the values the app had there before it, until Google takes the edit.
+- **A round found again after a disconnect is sent once more**, because nothing is queued while no calendar is connected.
+- **An app event made all-day in Google** keeps its last time in the app, and other edits do not give it a time again.
+- **The description is written only when it changes** (`described` on the link), so what the owner adds to it in Google stays.
+- **An edit sends only the fields the owner changed**, and is made again on the current version after a `412`. A sync can touch a round while its form is open.
+- **A deletion notice for an added event is confirmed** by reading the event by id before the round is cancelled.
+- **Rounds with no application are left out of the reminders' Up next**, whose rows link to an application. They are in the Calendar's own Up next.
 
 ## Migration Plan
 

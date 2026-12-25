@@ -19,6 +19,7 @@ import {
   IconCode,
   IconFileText,
   IconFlag,
+  IconPencil,
   IconPhone,
   IconPlus,
   IconUsers,
@@ -28,12 +29,20 @@ import {
 import type {
   ApplicationSummary,
   InterviewKind,
+  InterviewRoundView,
   NewInterviewRound,
   ScheduleItem,
   UpdateProfileRequest,
   UserProfile,
 } from '@resumegraph/core';
 import { zonedDateTime, zonedWallTimeToInstant } from '@resumegraph/core';
+import { GoogleCalendarBar } from '../features/google-calendar/GoogleCalendarBar.js';
+import { useGoogleCalendar } from '../features/google-calendar/googleCalendar.js';
+import {
+  SuggestionActions,
+  SuggestionChip,
+  type SuggestionDecisions,
+} from '../features/google-calendar/Suggestion.js';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Popover,
@@ -56,6 +65,9 @@ import {
   kindLabel,
   monthGrid,
   parseDay,
+  patchFrom,
+  roundName,
+  saveEdit,
   startOfWeek,
   timeOf,
 } from '../features/interviews/rounds.js';
@@ -110,6 +122,13 @@ const KIND_ICONS: Record<InterviewKind, TablerIcon> = {
 type Interview = Extract<ScheduleItem, { type: 'interview' }>;
 
 type Reminder = Extract<ScheduleItem, { type: 'reminder' }>;
+
+/** What an item's own actions do on this page. */
+interface ItemActions extends SuggestionDecisions {
+  /** Opens a round with no application, which has no page of its own. */
+  open: (round: Interview) => void;
+  remove: (round: Interview) => void;
+}
 
 /** How an item draws: a line in a month cell, a row in the agenda, a block on the time grid. */
 type Face = 'chip' | 'row' | 'block';
@@ -166,6 +185,9 @@ const isPast = (item: Interview, now: Date) =>
 function toneOf(item: ScheduleItem, nextId: string | undefined, now: Date) {
   if (item.type === 'deadline')
     return 'border border-dashed border-(--color-warning-ink) bg-(--color-surface) text-(--color-text)';
+  /* Faded behind its text, never the text itself, and outlined as unsettled. */
+  if (item.type === 'suggestion')
+    return 'border border-dashed border-(--color-border-strong) bg-[color-mix(in_oklab,var(--color-surface-2)_60%,transparent)] text-(--color-text-muted)';
   if (item.type === 'reminder')
     return item.status === 'done'
       ? 'bg-(--color-surface-2) text-(--color-text-muted) line-through'
@@ -182,6 +204,7 @@ function toneOf(item: ScheduleItem, nextId: string | undefined, now: Date) {
 /** A row in the agenda carries no fill: only what is over or called off greys. */
 function rowToneOf(item: ScheduleItem, now: Date) {
   if (item.type === 'deadline') return '';
+  if (item.type === 'suggestion') return 'text-(--color-text-muted)';
   if (item.type === 'reminder')
     return item.status === 'done'
       ? 'text-(--color-text-muted) line-through'
@@ -195,6 +218,8 @@ function rowToneOf(item: ScheduleItem, now: Date) {
 const shortWhen = (at: string) =>
   `${formatDate(at, { weekday: 'short' })} ${formatDate(at, { day: 'numeric' })} · ${formatDate(at, { hour: 'numeric', minute: '2-digit' })}`;
 
+const isSuggested = (item: ScheduleItem) => item.type === 'suggestion';
+
 /** The days a view shows, and the range read for them. */
 function rangeOf(view: View, anchor: Date): Date[] {
   if (view === 'month') return monthGrid(anchor);
@@ -206,9 +231,12 @@ function rangeOf(view: View, anchor: Date): Date[] {
   return days(anchor, addDays(anchor, AGENDA_DAYS - 1));
 }
 
-/** The company's first letter, for the tiles beside a round. */
-const initialOf = (company: string) =>
-  (Array.from(company.trim())[0] ?? '').toLocaleUpperCase();
+/** Whose round it is: the company, or the event's own name without one. */
+const ownerOf = (round: Interview) => round.company ?? roundName(round);
+
+/** The first letter of that, for the tiles beside a round. */
+const initialOf = (round: Interview) =>
+  (Array.from(ownerOf(round).trim())[0] ?? '').toLocaleUpperCase();
 
 /**
  * This week's rounds and the coming ones, for the lede and "Up next" — read
@@ -216,7 +244,8 @@ const initialOf = (company: string) =>
  */
 function useUpcoming(
   client: ApplicationClient,
-  generation: number,
+  /** Reads again when it changes. */
+  generation: string,
   zone: string,
 ) {
   const [rounds, setRounds] = useState<Interview[]>([]);
@@ -328,6 +357,13 @@ export function Calendar({
   const [failed, setFailed] = useState(false);
   const settled = useSettled(items !== null || failed);
   const [generation, setGeneration] = useState(0);
+  const reload = useCallback(() => setGeneration((g) => g + 1), []);
+  /* A finished sync, or leaving Google, changes what the schedule holds. */
+  const google = useGoogleCalendar();
+  const inStep =
+    google.status && 'last_synced_at' in google.status
+      ? google.status.last_synced_at
+      : google.status?.state;
   useEffect(() => {
     let alive = true;
     setFailed(false);
@@ -338,7 +374,7 @@ export function Calendar({
     return () => {
       alive = false;
     };
-  }, [client, from, to, generation]);
+  }, [client, from, to, generation, inStep]);
 
   const byDay = useMemo(() => {
     const map = new Map<string, ScheduleItem[]>();
@@ -352,7 +388,11 @@ export function Calendar({
     return map;
   }, [items, zone]);
 
-  const { thisWeek, upcoming, earlier } = useUpcoming(client, generation, zone);
+  const { thisWeek, upcoming, earlier } = useUpcoming(
+    client,
+    `${generation} ${inStep}`,
+    zone,
+  );
   const next = upcoming[0];
 
   /* Scheduling: the applications are read when the sheet first opens. */
@@ -360,14 +400,57 @@ export function Calendar({
     date: string;
     time: string;
   } | null>(null);
+  /* An event with no application, just added from Google or opened later. */
+  const [editing, setEditing] = useState<InterviewRoundView | null>(null);
   const [applications, setApplications] = useState<ApplicationSummary[]>([]);
+  const choosing = scheduling !== null || editing !== null;
   useEffect(() => {
-    if (!scheduling || applications.length > 0) return;
+    if (!choosing || applications.length > 0) return;
     client
       .list({ limit: 200 })
       .then((page) => setApplications(page.items))
       .catch(() => toast.error(m.track_load_failed()));
-  }, [client, scheduling, applications.length]);
+  }, [client, choosing, applications.length]);
+  const targets = applications.map((a) => ({
+    id: a.id,
+    title: a.title,
+    company: a.company,
+  }));
+
+  const actions: ItemActions = {
+    open: (round) =>
+      void client
+        .getRound(round.id)
+        .then(setEditing)
+        .catch(() => toast.error(m.track_load_failed())),
+    remove: (round) =>
+      void client
+        .removeRound(round.id)
+        .then(reload)
+        .catch(() => toast.error(m.track_action_failed())),
+    /* Saved first: closing the panel keeps the event. */
+    add: async (suggestion) => {
+      try {
+        const round = await google.accept(suggestion.id);
+        if (round) setEditing(round);
+        else toast(m.gcal_gone());
+        reload();
+      } catch {
+        toast.error(m.track_action_failed());
+      }
+    },
+    dismiss: async (suggestion) => {
+      try {
+        await google.dismiss(suggestion.id);
+        toast(
+          suggestion.repeats ? m.gcal_dismissed_series() : m.gcal_dismissed(),
+        );
+        reload();
+      } catch {
+        toast.error(m.track_action_failed());
+      }
+    },
+  };
 
   const step = (direction: 1 | -1) => {
     const stepped =
@@ -423,6 +506,8 @@ export function Calendar({
         <ZoneOffer profile={profile} onSaveProfile={onSaveProfile} />
       )}
 
+      <GoogleCalendarBar />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <Button
@@ -475,11 +560,7 @@ export function Calendar({
           {failed ? (
             <div className="flex items-center gap-3 rounded-lg border bg-card p-4 text-sm">
               {m.track_load_failed()}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setGeneration((g) => g + 1)}
-              >
+              <Button variant="outline" size="sm" onClick={reload}>
                 {m.track_retry()}
               </Button>
             </div>
@@ -491,6 +572,7 @@ export function Calendar({
               byDay={byDay}
               todayKey={todayKey}
               client={client}
+              actions={actions}
             />
           ) : view === 'month' ? (
             <MonthGrid
@@ -499,6 +581,7 @@ export function Calendar({
               byDay={byDay}
               todayKey={todayKey}
               client={client}
+              actions={actions}
               nextId={next?.id}
               onDate={(key) => set({ date: key })}
               onDay={openDay}
@@ -510,6 +593,7 @@ export function Calendar({
               byDay={byDay}
               todayKey={todayKey}
               client={client}
+              actions={actions}
               nextId={next?.id}
               onDay={view === 'week' ? openDay : undefined}
               onSlot={(date, time) => setScheduling({ date, time })}
@@ -517,16 +601,17 @@ export function Calendar({
           )}
         </div>
 
-        <UpNextPanel upcoming={upcoming} earlier={earlier} client={client} />
+        <UpNextPanel
+          upcoming={upcoming}
+          earlier={earlier}
+          client={client}
+          actions={actions}
+        />
       </div>
 
       <ScheduleRoundSheet
         open={scheduling !== null}
-        applications={applications.map((a) => ({
-          id: a.id,
-          title: a.title,
-          company: a.company,
-        }))}
+        applications={targets}
         prefill={
           scheduling?.time
             ? { date: scheduling.date, time: scheduling.time }
@@ -536,8 +621,23 @@ export function Calendar({
         onSubmit={async (applicationId, round: NewInterviewRound) => {
           await client.scheduleRound(applicationId, round);
           links.refresh();
-          setGeneration((g) => g + 1);
+          reload();
           toast.success(m.round_scheduled());
+        }}
+      />
+      <ScheduleRoundSheet
+        open={editing !== null}
+        applications={targets}
+        editing={editing ?? undefined}
+        onClose={() => setEditing(null)}
+        onSubmit={async (applicationId, round) => {
+          if (!editing) return;
+          await saveEdit(client, editing, {
+            ...patchFrom(round, editing),
+            ...(applicationId && { application_id: applicationId }),
+          });
+          links.refresh();
+          reload();
         }}
       />
     </div>
@@ -607,7 +707,7 @@ function layout(list: ScheduleItem[]) {
   const placed = list.map((item) => {
     const start = Date.parse(itemTime(item));
     const end =
-      item.type === 'interview' && item.ends_at
+      'ends_at' in item && item.ends_at
         ? Date.parse(item.ends_at)
         : start + 45 * 60_000;
     const top = Math.min(
@@ -617,9 +717,10 @@ function layout(list: ScheduleItem[]) {
       ),
       span - MIN_EVENT_PX,
     );
-    const height = Math.max(
-      MIN_EVENT_PX,
-      ((end - start) / 3_600_000) * HOUR_PX,
+    /* An event from Google can run past the day's last hour, or for days. */
+    const height = Math.min(
+      Math.max(MIN_EVENT_PX, ((end - start) / 3_600_000) * HOUR_PX),
+      span - top,
     );
     return { item, top, height, lane: 0, lanes: 1 };
   });
@@ -652,6 +753,7 @@ function TimeGrid({
   byDay,
   todayKey,
   client,
+  actions,
   nextId,
   onDay,
   onSlot,
@@ -660,6 +762,7 @@ function TimeGrid({
   byDay: Map<string, ScheduleItem[]>;
   todayKey: string;
   client: ApplicationClient;
+  actions: ItemActions;
   nextId: string | undefined;
   onDay?: (key: string) => void;
   onSlot: (date: string, time: string) => void;
@@ -713,6 +816,7 @@ function TimeGrid({
                     key={itemKey(item)}
                     item={item}
                     client={client}
+                    actions={actions}
                     face="chip"
                     tone={toneOf(item, nextId, now)}
                   />
@@ -772,6 +876,7 @@ function TimeGrid({
                   key={itemKey(item)}
                   item={item}
                   client={client}
+                  actions={actions}
                   face="block"
                   tone={toneOf(item, nextId, now)}
                   style={{
@@ -812,6 +917,7 @@ function MonthGrid({
   byDay,
   todayKey,
   client,
+  actions,
   nextId,
   onDate,
   onDay,
@@ -822,6 +928,7 @@ function MonthGrid({
   byDay: Map<string, ScheduleItem[]>;
   todayKey: string;
   client: ApplicationClient;
+  actions: ItemActions;
   nextId: string | undefined;
   onDate: (key: string) => void;
   onDay: (key: string) => void;
@@ -835,9 +942,11 @@ function MonthGrid({
 
   useEffect(() => {
     if (!gridRef.current?.contains(document.activeElement)) return;
-    gridRef.current
-      ?.querySelector<HTMLElement>(`[data-day="${focusKey}"]`)
-      ?.focus();
+    const cell = gridRef.current.querySelector<HTMLElement>(
+      `[data-day="${focusKey}"]`,
+    );
+    /* An item reached inside the day keeps the focus it was given. */
+    if (!cell?.contains(document.activeElement)) cell?.focus();
   }, [focusKey]);
 
   const move = (event: KeyboardEvent) => {
@@ -893,7 +1002,15 @@ function MonthGrid({
             const list = byDay.get(key) ?? [];
             const outside = day.getMonth() !== month;
             const today = key === todayKey;
-            const shownItems = list.slice(0, 3);
+            /* What the owner arranged is never hidden behind a suggestion. */
+            const shownItems =
+              list.length > 3
+                ? [...list]
+                    .sort(
+                      (a, b) => Number(isSuggested(a)) - Number(isSuggested(b)),
+                    )
+                    .slice(0, 3)
+                : list;
             return (
               <div
                 key={key}
@@ -947,6 +1064,7 @@ function MonthGrid({
                     key={itemKey(item)}
                     item={item}
                     client={client}
+                    actions={actions}
                     face="chip"
                     tone={toneOf(item, nextId, now)}
                   />
@@ -976,11 +1094,13 @@ function Agenda({
   byDay,
   todayKey,
   client,
+  actions,
 }: {
   days: Date[];
   byDay: Map<string, ScheduleItem[]>;
   todayKey: string;
   client: ApplicationClient;
+  actions: ItemActions;
 }) {
   const tomorrowKey = dayKey(addDays(parseDay(todayKey), 1));
   const withItems = shown.filter((d) => byDay.has(dayKey(d)));
@@ -1021,11 +1141,16 @@ function Agenda({
               {(byDay.get(key) ?? []).map((item) => (
                 <li
                   key={itemKey(item)}
-                  className="flex min-w-0 items-center gap-3 px-4 py-3"
+                  className={cn(
+                    'flex min-w-0 items-center gap-3 px-4 py-3',
+                    isSuggested(item) &&
+                      'flex-wrap bg-[color-mix(in_oklab,var(--color-surface-2)_60%,transparent)]',
+                  )}
                 >
                   <ItemChip
                     item={item}
                     client={client}
+                    actions={actions}
                     face="row"
                     tone={rowToneOf(item, now)}
                   />
@@ -1042,6 +1167,9 @@ function Agenda({
                         {m.round_join()}
                       </a>
                     )}
+                  {item.type === 'suggestion' && (
+                    <SuggestionActions item={item} actions={actions} />
+                  )}
                 </li>
               ))}
             </ul>
@@ -1057,10 +1185,12 @@ function UpNextPanel({
   upcoming,
   earlier,
   client,
+  actions,
 }: {
   upcoming: Interview[];
   earlier: Interview | undefined;
   client: ApplicationClient;
+  actions: ItemActions;
 }) {
   const [next, ...later] = upcoming;
   const dayWord = (at: string) => soonLabel(at).split(',')[0];
@@ -1079,14 +1209,16 @@ function UpNextPanel({
               aria-hidden="true"
               className="flex size-8 flex-none items-center justify-center rounded-(--radius-sm) bg-(--color-accent-weak) text-sm font-bold text-(--color-accent-ink)"
             >
-              {initialOf(next.company)}
+              {initialOf(next)}
             </span>
             <div className="flex min-w-0 flex-col">
               <h3 className="truncate text-[0.9375rem] leading-[1.45] font-semibold">
-                {next.title}
+                {next.company ? next.title : roundName(next)}
               </h3>
               <span className="truncate text-[0.8125rem] text-(--color-text-muted)">
-                {next.company} · {next.round_title ?? kindLabel(next.kind)}
+                {next.company
+                  ? `${next.company} · ${roundName(next)}`
+                  : kindLabel(next.kind)}
               </span>
             </div>
           </div>
@@ -1110,16 +1242,28 @@ function UpNextPanel({
                 {m.round_join()}
               </a>
             )}
-            <Link
-              to={`/applications/${encodeURIComponent(next.application_id)}?tab=interviews`}
-              className={cn(
-                buttonVariants({ size: 'sm', variant: 'outline' }),
-                'flex-1',
-              )}
-            >
-              <IconFileText />
-              {m.cal_view_application()}
-            </Link>
+            {next.application_id ? (
+              <Link
+                to={`/applications/${encodeURIComponent(next.application_id)}?tab=interviews`}
+                className={cn(
+                  buttonVariants({ size: 'sm', variant: 'outline' }),
+                  'flex-1',
+                )}
+              >
+                <IconFileText />
+                {m.cal_view_application()}
+              </Link>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                className="flex-1"
+                onClick={() => actions.open(next)}
+              >
+                <IconPencil />
+                {m.track_edit()}
+              </Button>
+            )}
           </div>
         </article>
       ) : (
@@ -1132,6 +1276,8 @@ function UpNextPanel({
           key={round.id}
           round={round}
           client={client}
+          onEdit={() => actions.open(round)}
+          onDelete={() => actions.remove(round)}
           render={
             <button
               type="button"
@@ -1143,11 +1289,13 @@ function UpNextPanel({
             aria-hidden="true"
             className="flex size-8 flex-none items-center justify-center rounded-(--radius-sm) bg-(--color-accent-weak) text-sm font-bold text-(--color-accent-ink)"
           >
-            {initialOf(round.company)}
+            {initialOf(round)}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="truncate text-sm font-semibold">
-              {round.title} · {round.company}
+              {round.company
+                ? `${round.title} · ${round.company}`
+                : roundName(round)}
             </span>
             <span className="text-xs font-medium text-(--color-text-muted) tabular-nums">
               {shortWhen(round.starts_at)}
@@ -1159,7 +1307,7 @@ function UpNextPanel({
         <p className="mt-1 text-xs font-medium text-(--color-text-muted)">
           {m.cal_earlier({
             when: shortWhen(earlier.starts_at),
-            company: earlier.company,
+            company: ownerOf(earlier),
           })}
         </p>
       )}
@@ -1171,12 +1319,14 @@ function UpNextPanel({
 function ItemChip({
   item,
   client,
+  actions,
   face,
   tone,
   style,
 }: {
   item: ScheduleItem;
   client: ApplicationClient;
+  actions: ItemActions;
   face: Face;
   tone: string;
   style?: CSSProperties;
@@ -1213,10 +1363,27 @@ function ItemChip({
       />
     );
   }
+  if (item.type === 'suggestion') {
+    return (
+      <SuggestionChip
+        item={item}
+        actions={actions}
+        face={face}
+        className={cn(
+          face !== 'block' && faceClass(face),
+          /* On a phone its actions take the line below. */
+          face === 'row' && 'max-sm:basis-full',
+          tone,
+        )}
+        style={style}
+      />
+    );
+  }
   return (
     <InterviewChip
       item={item}
       client={client}
+      actions={actions}
       face={face}
       tone={tone}
       style={style}
@@ -1354,12 +1521,14 @@ function ReminderChip({
 function InterviewChip({
   item,
   client,
+  actions,
   face,
   tone,
   style,
 }: {
   item: Interview;
   client: ApplicationClient;
+  actions: ItemActions;
   face: Face;
   tone: string;
   style?: CSSProperties;
@@ -1367,15 +1536,17 @@ function InterviewChip({
   const Glyph = KIND_ICONS[item.kind];
   const cancelled = item.status === 'cancelled';
   const completed = item.status === 'completed';
-  const name = item.round_title ?? kindLabel(item.kind);
   return (
     <RoundPopover
       round={item}
       client={client}
+      onEdit={() => actions.open(item)}
+      onDelete={() => actions.remove(item)}
       render={
         <button
           type="button"
-          tabIndex={face === 'chip' ? -1 : 0}
+          /* A round with no application is reached only from here. */
+          tabIndex={face === 'chip' && item.application_id ? -1 : 0}
           style={style}
           className={cn(faceClass(face), tone)}
         />
@@ -1385,7 +1556,7 @@ function InterviewChip({
         <>
           <span className="flex max-w-full items-center gap-1.5 text-xs font-semibold">
             <Glyph className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">{item.company}</span>
+            <span className="truncate">{ownerOf(item)}</span>
           </span>
           <span className="max-w-full truncate text-[11px] font-medium tabular-nums">
             {timeOf(item.starts_at)}
@@ -1405,9 +1576,11 @@ function InterviewChip({
           <span className="shrink-0 tabular-nums">
             {timeOf(item.starts_at)}
           </span>
-          <span className="truncate font-semibold">{item.company}</span>
-          {face === 'row' && (
-            <span className="truncate text-(--color-text-muted)">· {name}</span>
+          <span className="truncate font-semibold">{ownerOf(item)}</span>
+          {face === 'row' && item.company && (
+            <span className="truncate text-(--color-text-muted)">
+              · {roundName(item)}
+            </span>
           )}
         </>
       )}

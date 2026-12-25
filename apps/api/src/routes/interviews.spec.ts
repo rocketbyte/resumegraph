@@ -184,7 +184,7 @@ describe('the schedule', () => {
     const items = ScheduleItemSchema.array().parse(JSON.parse(text).items);
 
     expect(
-      items.map((i) => [i.type, i.type === 'reminder' ? i.title : i.company]),
+      items.map((i) => [i.type, 'company' in i ? i.company : i.title]),
     ).toEqual([
       ['interview', 'Acme'],
       ['deadline', 'Acme'],

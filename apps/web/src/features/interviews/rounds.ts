@@ -7,6 +7,7 @@ import {
   type InterviewKind,
   type InterviewRoundView,
 } from '@resumegraph/core';
+import { ApplicationConflictError, type ApplicationClient } from '../../api.js';
 import { activeZone, deviceZone, formatDate, m } from '../../i18n/index.js';
 import { getLocale } from '../../paraglide/runtime.js';
 
@@ -23,6 +24,12 @@ export const kindLabel = (kind: InterviewKind): string =>
     final: m.round_kind_final,
     other: m.round_kind_other,
   })[kind]();
+
+/** A round's name on the schedule: its own, or its kind. */
+export const roundName = (round: {
+  round_title?: string;
+  kind: InterviewKind;
+}): string => round.round_title || kindLabel(round.kind);
 
 export const formatLabel = (format: InterviewFormat): string =>
   ({
@@ -125,9 +132,16 @@ export function googleCalendarUrl(
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-/** An edit from the full form: every optional field left empty is cleared. */
-export function patchFrom(round: NewInterviewRound): InterviewRoundPatch {
-  return {
+/**
+ * An edit from the full form: only what differs from the round it was opened
+ * on, so a change that arrived from Google meanwhile is not put back. An
+ * optional field left empty is cleared.
+ */
+export function patchFrom(
+  round: NewInterviewRound,
+  editing: InterviewRoundView,
+): InterviewRoundPatch {
+  const next = {
     kind: round.kind,
     starts_at: round.starts_at,
     time_zone: round.time_zone,
@@ -137,7 +151,31 @@ export function patchFrom(round: NewInterviewRound): InterviewRoundPatch {
     location: round.location ?? null,
     meeting_url: round.meeting_url ?? null,
     prep_notes: round.prep_notes ?? null,
-  };
+  } satisfies InterviewRoundPatch;
+  return Object.fromEntries(
+    Object.entries(next).filter(
+      ([key, value]) => value !== (editing[key as keyof typeof next] ?? null),
+    ),
+  );
+}
+
+/**
+ * Save an edit. A sync with Google can touch the round while its form is open;
+ * the patch holds only the owner's own changes, so it is made again on the
+ * version found.
+ */
+export async function saveEdit(
+  client: Pick<ApplicationClient, 'updateRound'>,
+  editing: InterviewRoundView,
+  patch: InterviewRoundPatch,
+): Promise<void> {
+  if (Object.keys(patch).length === 0) return;
+  try {
+    await client.updateRound(editing.id, editing.version, patch);
+  } catch (error) {
+    if (!(error instanceof ApplicationConflictError)) throw error;
+    await client.updateRound(editing.id, error.version, patch);
+  }
 }
 
 /** Save a blob under a name, through a temporary link. */

@@ -91,11 +91,13 @@ const asAccount = (uid = 'user-1') => ({
   'x-test-provider': 'password',
 });
 
-/* Routes no caller authenticates for: health, the provider's webhook, and the
+/* Routes no caller authenticates for: health, the providers' webhooks, and the
    public template catalog. */
 const PUBLIC = new Set([
   'GET /health',
   'POST /payments/webhook',
+  // Google Calendar's notifications, believed by their channel's secret (#177).
+  'POST /webhooks/google-calendar',
   'GET /templates',
   // A shared link, opened by anyone who has it (#142).
   'GET /public/resumes/:link',

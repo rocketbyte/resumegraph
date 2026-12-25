@@ -874,6 +874,19 @@ describe('the legal documents', () => {
     expect(es).toMatch(/Descargar tus datos/);
   });
 
+  /* Google verifies the app against these statements (#177). */
+  it('states what happens to Google Calendar data, in both languages', () => {
+    const en = pageHtml('privacy');
+    expect(en).toMatch(/We never store the guests or the description/);
+    expect(en).toMatch(/not sent to our AI model provider/);
+    expect(en).toMatch(/including the Limited Use requirements/);
+
+    const es = pageHtml('es/privacidad');
+    expect(es).toMatch(/Nunca guardamos los invitados ni la descripción/);
+    expect(es).toMatch(/no se envían a nuestro proveedor del modelo\s+de IA/);
+    expect(es).toMatch(/uso limitado \(Limited Use\)/);
+  });
+
   it('states what deleting an account does, in both languages', () => {
     const en = pageHtml('terms');
     expect(en).toMatch(/cancels any subscription/);

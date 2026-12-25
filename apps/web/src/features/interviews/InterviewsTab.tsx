@@ -41,6 +41,7 @@ import {
   patchFrom,
   roundWhen,
   saveBlob,
+  saveEdit,
 } from './rounds.js';
 
 export interface InterviewsTabProps {
@@ -102,11 +103,7 @@ export function InterviewsTab({
 
   const save = async (applicationId: string, round: NewInterviewRound) => {
     if (sheet?.mode === 'edit') {
-      await client.updateRound(
-        sheet.round.id,
-        sheet.round.version,
-        patchFrom(round),
-      );
+      await saveEdit(client, sheet.round, patchFrom(round, sheet.round));
     } else {
       await client.scheduleRound(applicationId, round);
       if (BEFORE_INTERVIEWING.has(view.stage)) setSuggest(true);
@@ -348,7 +345,9 @@ function RoundCard({
               render={(props) => (
                 <a
                   {...props}
-                  href={googleCalendarUrl(round, view, appUrl)}
+                  href={
+                    round.google?.url ?? googleCalendarUrl(round, view, appUrl)
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -357,7 +356,7 @@ function RoundCard({
               )}
             >
               <IconCalendarPlus />
-              {m.round_google()}
+              {round.google?.url ? m.gcal_open() : m.round_google()}
               <IconExternalLink className="ml-auto" />
             </DropdownMenuItem>
             <DropdownMenuSeparator />
