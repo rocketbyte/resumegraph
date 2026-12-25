@@ -93,15 +93,15 @@ application.
 ### Requirement: Times are entered in a zone and shown in the viewer's
 
 A round's time SHALL be entered as a date, a time and an IANA time zone, defaulting to the
-viewer's, and SHALL be stored as an instant with that zone. A round SHALL be displayed in the
-viewer's local time and, when its own zone differs, also in its own. A time that does not exist in
+owner's account zone, and SHALL be stored as an instant with that zone. A round SHALL be displayed in
+the owner's account zone and, when its own zone differs, also in its own. A time that does not exist in
 the zone because of a daylight-saving change SHALL be moved to the next valid time and the owner
 SHALL be told; an ambiguous time SHALL take the earlier offset.
 
 #### Scenario: An interview in another zone
 
-- **WHEN** a viewer in Europe/Berlin opens a round arranged for 10:00 America/Chicago
-- **THEN** it shows 17:00 local time and 10:00 Chicago time
+- **WHEN** an owner whose account zone is Europe/Berlin opens a round arranged for 10:00 America/Chicago
+- **THEN** it shows 17:00 Berlin time and 10:00 Chicago time
 
 #### Scenario: A time in the daylight-saving gap
 
@@ -112,8 +112,9 @@ SHALL be told; an ambiguous time SHALL take the earlier offset.
 
 The API SHALL return, for a window of at most 62 days, the owner's interview rounds and application
 deadlines that fall in it, across all non-archived applications, each with its application's id,
-role and company. Cancelled rounds SHALL be included and marked. A schedule item SHALL NOT carry
-prep notes or a reflection.
+role and company. It SHALL also return the rounds in the window that have no application, under their
+own title, and the pending calendar suggestions in the window, marked as suggestions. Cancelled rounds
+SHALL be included and marked. A schedule item SHALL NOT carry prep notes or a reflection.
 
 #### Scenario: Reading a month
 
@@ -125,6 +126,11 @@ prep notes or a reflection.
 
 - **WHEN** the schedule is requested for a window of 90 days
 - **THEN** the request is refused as invalid
+
+#### Scenario: An event with no application
+
+- **WHEN** the owner added a Google event and attached no application
+- **THEN** the schedule holds it under its own title, and it offers no link to an application
 
 ### Requirement: The Calendar shows the schedule by month, week or agenda
 
@@ -155,8 +161,8 @@ month and week grids SHALL be navigable by keyboard.
 
 The owner SHALL be able to download a round as an iCalendar file and to open a pre-filled Google
 Calendar event. Both SHALL carry the round's kind, company, role, time, location and meeting link
-and a link to the application page, and SHALL NOT carry prep notes or reflections. The file SHALL be generated on request and not stored. No calendar account SHALL be
-connected.
+and a link to the application page, and SHALL NOT carry prep notes or reflections. The file SHALL be
+generated on request and not stored. Neither SHALL require a connected calendar.
 
 #### Scenario: Downloading a round
 
@@ -185,3 +191,17 @@ when it is on an application, open the application.
 
 - **WHEN** the owner has a reminder due Thursday with no time
 - **THEN** the calendar shows it as an all-day item on Thursday
+
+### Requirement: The calendar follows the account's time zone
+
+The calendar's days, its hours, its "today" and the window it reads SHALL be those of the owner's account zone, whatever the device's zone. A date without a time SHALL be shown on that same date in every zone.
+
+#### Scenario: The device is in another zone
+
+- **WHEN** an owner whose account zone is Atlantic Standard Time opens the week view on a device set to Tokyo
+- **THEN** a round at 22:00 on Thursday, Atlantic Standard Time, is drawn on Thursday at 22:00, and "today" is the current date in Atlantic Standard Time
+
+#### Scenario: A deadline keeps its date
+
+- **WHEN** an application's deadline is 14 March and the owner changes their zone
+- **THEN** the deadline is still shown on 14 March
