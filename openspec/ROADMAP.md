@@ -2104,7 +2104,11 @@ search** (Applications · Calendar), above Workspace.
 | 173 | `career-profile-plain-editor`     | modifies `global-resume`                                                                                         | 🔨     |
 | 174 | `resumekit-0-9-templates`         | modifies `template-rendering`, `marketing-site`                                                                  | 🔨     |
 | 175 | `marketing-story-slide-in`        | modifies `marketing-site`                                                                                        | ✅     |
+| 176 | `account-time-zone`               | modifies `user-profile`, `user-preferences`, `interview-schedule`                                                | ✅     |
+| 177 | `google-calendar-sync`            | `google-calendar-sync` (modifies `interview-schedule`, `marketing-site`)                                         | ✅     |
 
+- `account-time-zone`: the account has a **time zone**, chosen in Settings and AST (`America/Santo_Domingo`) until then, used by the calendar, reminders, Up next and Insights instead of the browser's. The device's zone is offered once. **Zero LLM spend; one field on the profile.**
+- `google-calendar-sync`: **two-way sync with the owner's main Google calendar**. New Google events are faded suggestions to **Add** or **Dismiss**, counted on the Calendar menu; rounds scheduled here appear there. Narrowest scope, encrypted credentials, notifications backed by a six-hour check, never emails guests. A round may have no application. Hidden until its client id is set. Depends on #176. **Zero LLM spend; three new stores.**
 - `marketing-story-slide-in`: the home page's four story steps **arrive softly from alternating sides** as
   they scroll in, text and screen together. CSS only, still under reduced motion and in browsers
   without scroll-driven animation. Replaces the switched-off rise effect. **No script, API, model or
