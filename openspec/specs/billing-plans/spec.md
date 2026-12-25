@@ -8,11 +8,16 @@ TBD - created by archiving change usage-metering-billing. Update Purpose after a
 
 ### Requirement: Plan catalog with per-plan run limits
 
-`libs/core` SHALL define a plan catalog mapping each subscription plan id to a monthly run limit
+`libs/core` SHALL define a plan catalog mapping each subscription plan id to a run limit
 **and to the display metadata the account screen needs — a plan name, a price, a billing cadence,
 and the list of what the plan includes** — as data (changeable without code changes), and SHALL
 infer the plan-id type from it. The run limit SHALL have exactly one definition, which the meter
 and the display both read.
+
+Each plan SHALL state whether its allowances **renew**. A paid plan's allowances renew each month;
+the free plan's do not — they are a one-time grant. An inclusion stating an allowance SHALL say
+which: a monthly allowance "each month", the free grant as the account's to use at any time. No sentence
+SHALL describe the free plan's allowance as monthly.
 
 The catalog SHALL additionally define **one-time products**, each mapping a product id to a name, a
 price, and the number of resume credits it grants. A one-time product SHALL NOT carry a billing
@@ -27,6 +32,11 @@ advertise an unlimited allowance when a cap is enforced, nor name a feature that
 A tagline SHALL state positioning only and SHALL NOT claim a capability, because a claim outside
 `includes` escapes the rule that governs claims.
 
+**Every allowance figure an inclusion states SHALL be rendered from the catalog number the meter
+enforces** — the run limit, the global-resume additions and the translations — in the catalog's
+own inclusions and in every locale's copy. No surface SHALL type an allowance figure, so that
+changing an allowance in the catalog changes every sentence that states it.
+
 Prices in the catalog are the amounts the product charges. A price SHALL NOT be published for a
 plan or product that cannot be purchased, and the free plan SHALL be the absence of a subscription
 rather than a zero-amount one.
@@ -34,7 +44,7 @@ rather than a zero-amount one.
 #### Scenario: Plan limits are addressable
 
 - **WHEN** the catalog is read for a known plan id
-- **THEN** it yields that plan's monthly run limit
+- **THEN** it yields that plan's run limit and whether it renews
 
 #### Scenario: Plan display metadata is addressable
 
@@ -43,8 +53,14 @@ rather than a zero-amount one.
 
 #### Scenario: The advertised allowance matches the enforced cap
 
-- **WHEN** a plan's inclusions state a monthly resume allowance
+- **WHEN** a plan's inclusions state a resume allowance
 - **THEN** that number is the same limit the meter enforces for the plan
+
+#### Scenario: An allowance change reaches every locale
+
+- **WHEN** a plan's run limit, global-resume additions or translations change in the catalog
+- **THEN** every inclusion stating that allowance, in every locale, states the new number with no
+  copy edit
 
 #### Scenario: One-time products are addressable
 
@@ -65,6 +81,11 @@ rather than a zero-amount one.
 
 - **WHEN** a plan's tagline is read
 - **THEN** it describes who the plan suits and names no feature absent from that plan's inclusions
+
+#### Scenario: Free's allowance is not advertised as monthly
+
+- **WHEN** the free plan's inclusions are read, in any locale
+- **THEN** no allowance line says it renews, and each says it is the account's to use at any time
 
 ### Requirement: Each user has a plan defaulting to free
 
@@ -389,3 +410,43 @@ the server enforce one number.
 
 - **WHEN** an account holds credits
 - **THEN** they are spent only after the monthly allowance and they do not expire
+
+### Requirement: The catalog names the tailoring operation in the product's word for it
+
+The plan catalog's advertised inclusions SHALL describe the metered operation using the same
+noun the product's commercial and in-product surfaces use for it. The catalog is rendered
+verbatim by both the public pricing page and the in-app plan picker, so a word chosen here is
+the word a buyer reads in both places — and a catalog that names the operation differently from
+the page selling it presents two products.
+
+The guards that hold the catalog honest SHALL NOT be keyed to that noun where they can be keyed
+to something stabler. Where a guard must name it — the check that no plan advertises an
+unlimited allowance for a capped operation — the noun SHALL be updated with the copy, so the
+guard cannot silently stop matching the lines it exists to police.
+
+#### Scenario: The advertised operation and the page agree on its name
+
+- **WHEN** a plan's inclusions and the public pricing page are read together
+- **THEN** both name the metered operation with the same noun
+
+#### Scenario: The allowance guard still finds the line after a wording change
+
+- **WHEN** an inclusion's wording changes but its leading figure does not
+- **THEN** the guard that matches the advertised allowance against the enforced cap still finds
+  and checks that line
+
+#### Scenario: The unlimited-claim guard tracks the noun
+
+- **WHEN** the noun naming the metered operation changes in the catalog
+- **THEN** the guard forbidding an unlimited claim about a capped operation names the new noun,
+  and a line claiming an unlimited allowance for it still fails
+
+### Requirement: Plans state their assessment allowance
+
+Each plan on sale SHALL state its assessment allowance in `includes`, built from the number the
+meter enforces: a count on Free, and "unlimited" only on a plan with no cap.
+
+#### Scenario: The free card
+
+- **WHEN** the plan catalog renders Free
+- **THEN** it states three assessments, granted once

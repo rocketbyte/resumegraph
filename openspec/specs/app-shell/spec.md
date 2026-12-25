@@ -254,10 +254,13 @@ name SHALL be a derivation of that email and nothing further SHALL be asserted a
 
 ### Requirement: Documents is the landing section
 
-The document library SHALL be the landing section for a signed-in user, and the shell SHALL NOT
-present a separate dashboard. Unknown paths SHALL redirect there. Nothing the removed dashboard
-carried may be lost: the primary create action SHALL remain reachable from the shell chrome, and
-the plan and remaining quota SHALL remain visible in the sidebar and on the plan screen.
+The landing section for a signed-in user SHALL be **Applications** when the account has at least one
+non-archived application that is not closed, and the document library otherwise; while that is
+being determined, the shell SHALL show its loading state rather than either section. An address
+naming a section SHALL always open that section. The shell SHALL NOT present a separate dashboard.
+Unknown paths SHALL redirect to the document library. Nothing the removed dashboard carried may be
+lost: the primary create action SHALL remain reachable from the shell chrome, and the plan and
+remaining quota SHALL remain visible in the sidebar and on the plan screen.
 
 Documents SHALL list the user's saved work as cards showing role, recency, status, and match score
 where known, and SHALL show a guiding empty state with a start action when there is none. No card
@@ -265,8 +268,18 @@ SHALL expose resume text or interview answers.
 
 #### Scenario: Signing in lands on the documents library
 
-- **WHEN** an authenticated user opens the app root
+- **WHEN** an authenticated user with no active application opens the app root
 - **THEN** the document library is shown, and no dashboard section exists in the navigation
+
+#### Scenario: Signing in during a job search lands on Applications
+
+- **WHEN** an authenticated user with an active application opens the app root
+- **THEN** the Applications section is shown
+
+#### Scenario: An explicit address wins
+
+- **WHEN** a user with an active application opens the document library's address
+- **THEN** the document library is shown
 
 #### Scenario: Unknown path redirects to Documents
 
@@ -429,3 +442,54 @@ being told separately.
 - **WHEN** the sidebar collapses
 - **THEN** the layout beside it follows from the same width token, with no second width declared
   elsewhere
+
+### Requirement: The sidebar shows the plan as a compact usage line
+
+The sidebar SHALL present the plan as one line of the account card: a usage indicator, the plan
+name, the remaining allowance, and an upgrade action that is visible without opening anything.
+Activating the line SHALL show the plan's details — the usage meter, any bought resumes, and when
+the allowance returns — with a link to the plans. When the monthly allowance is spent and bought
+resumes remain, the line SHALL report the bought balance rather than an empty allowance. When the
+sidebar is collapsed, the usage indicator SHALL remain and SHALL open the same details.
+
+#### Scenario: Upgrade is one click away
+
+- **WHEN** the sidebar is expanded
+- **THEN** an upgrade action leading to the plans is visible in the plan line
+
+#### Scenario: A bought balance is reported in the line
+
+- **WHEN** the allowance is spent and the account holds bought resumes
+- **THEN** the plan line reports the bought balance
+
+#### Scenario: A collapsed rail still reports usage
+
+- **WHEN** the sidebar is collapsed
+- **THEN** the usage indicator is shown and opens the plan's details
+
+### Requirement: The sidebar groups the job search above the workspace
+
+The sidebar SHALL present a **Job search** group between the primary Tailor action and the
+Workspace group, as a labelled group for assistive technology. The group SHALL open with
+**Applications**. Further job-search sections SHALL join this group only when they are built.
+
+#### Scenario: Applications is in the Job search group
+
+- **WHEN** a signed-in user views the sidebar
+- **THEN** a Job search group sits above Workspace and contains Applications
+
+#### Scenario: The group is announced as a group
+
+- **WHEN** a screen reader reaches the Job search entries
+- **THEN** they are announced as belonging to the Job search group
+
+### Requirement: Applications is a routed section that owns its sub-paths
+
+The shell SHALL route to the Applications section and to each application's page without a full
+page reload, and the Applications entry SHALL be the one marked current for the section path and
+every path beneath it.
+
+#### Scenario: An application's page marks Applications current
+
+- **WHEN** the user opens an application's page
+- **THEN** Applications is the only sidebar entry marked current
