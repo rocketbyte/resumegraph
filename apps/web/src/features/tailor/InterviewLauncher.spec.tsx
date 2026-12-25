@@ -56,6 +56,8 @@ const client: TailorClient = {
   },
 };
 
+const noop = () => undefined;
+
 function Library() {
   const interviewLink = useInterviewLink();
   return <Link {...interviewLink('run-1')}>Continue</Link>;
@@ -125,5 +127,66 @@ describe('InterviewLauncher', () => {
     // Straight to the finished resume: no interview, no question.
     expect(await screen.findByText('The resume')).toBeTruthy();
     expect(retried).toEqual(['run-1']);
+  });
+
+  /* A follow-up on a finished resume whose first rewrite fails. `stored` says
+     whether the server finished it anyway, as when only the connection drops. */
+  async function failedFollowUp({ stored }: { stored: boolean }) {
+    const sent: unknown[] = [];
+    let finished = false;
+    const followUpClient: TailorClient = {
+      ...client,
+      getRun: async () => ({
+        ...(await client.getRun('run-1')),
+        status: 'done',
+        result: await client.submitAnswers('run-1', { answers: [] }, noop),
+        ...(finished && { questions: undefined }),
+      }),
+      submitAnswers: async (runId, req, onDelta) => {
+        sent.push(req);
+        if (sent.length === 1) {
+          finished = stored;
+          throw new Error('stream failed');
+        }
+        return client.submitAnswers(runId, req, onDelta);
+      },
+    };
+    render(
+      <MemoryRouter initialEntries={['/resumes']}>
+        <InterviewLauncherProvider client={followUpClient}>
+          <Routes>
+            <Route path="/resumes" element={<Library />} />
+            <Route path="/resumes/:id" element={<p>The resume</p>} />
+          </Routes>
+        </InterviewLauncherProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: 'Continue' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /start interview/i }),
+    );
+    fireEvent.change(screen.getByLabelText(/your answer to question/i), {
+      target: { value: 'yes' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /generate resume/i }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Your resume has not changed.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(await screen.findByText('The resume')).toBeTruthy();
+    return sent;
+  }
+
+  it('sends the same answers again after a failed follow-up', async () => {
+    const sent = await failedFollowUp({ stored: false });
+    expect(sent).toEqual([
+      { answers: [{ requirement_id: 'terraform', answer: 'yes' }] },
+      { answers: [{ requirement_id: 'terraform', answer: 'yes' }] },
+    ]);
+  });
+
+  it('opens the resume, without a second rewrite, when only the connection was lost', async () => {
+    expect(await failedFollowUp({ stored: true })).toHaveLength(1);
   });
 });

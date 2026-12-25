@@ -34,12 +34,16 @@ Base entries are paired between the previous and the new result, never using the
 | Section          | Same entry when                                           |
 | ---------------- | --------------------------------------------------------- |
 | `experience`     | same `roleKey` (employer, title, dates; `attribution.ts`) |
-| `education`      | same school and degree, normalized                        |
+| `education`      | same school, degree, field                                |
 | `skills`         | same category, normalized                                 |
 | `links`          | same address (`normalizeUrl`)                             |
 | `certifications` | same text, normalized                                     |
 
-Repeated keys pair in order. `set` paths, format paths, `reorder` slots and `hide` indexes are rewritten through this pairing. A path into an addition moves by the change in the base list's length, since additions sit after the base entries. Paths with no index (`summary`, `contact.email`, `section_headings.*`) are kept as they are: what the candidate wrote there stands. Additions, sections, the template, style, spacing, photo, language and watermark do not change.
+Repeated keys pair in order, identical entries first. What is still unpaired is matched once more on a looser identity, only when one entry on each side has it: a role on employer, start and end (any wording of "Present" alike), since a translated resume comes back in its first language with other titles and would otherwise keep an edited role as a second copy of itself; a degree on school and degree; a skills group on its set of skills, so that a renamed group stays hidden. Names beyond the Latin script are compared whole, since `roleKey` drops their letters.
+
+A changed entry that was also hidden and has no pair is not added back: it was not on the page, and an addition cannot be hidden.
+
+`set` paths, format paths, `reorder` slots and `hide` indexes are rewritten through this pairing. A path into an addition moves by the change in the base list's length, since additions sit after the base entries. Paths with no index (`summary`, `contact.email`, `section_headings.*`) are kept as they are: what the candidate wrote there stands. Additions, sections, the template, style, spacing, photo, language and watermark do not change.
 
 ### D3. Bullets: the candidate's list, then the new answers
 
@@ -49,7 +53,7 @@ A role with no bullet edit takes the new bullets whole. A format on a single bul
 
 ### D4. An edited entry with no match becomes the candidate's own
 
-If an entry holding a `set` edit has no pair in the new result, the entry as it was shown is added back as an `append` authored by the candidate, with an unused `ref`. A `reorder` slot that named it names the addition. For a skills group, items the new result already lists are left out, and an empty group is not added, since the writer often renames groups. An entry that was only hidden needs nothing: there is nothing left to hide.
+If an entry holding a `set` edit has no pair in the new result, the entry as it was shown is added back as an `append` authored by the candidate, with an unused `ref`. A `reorder` slot that named it names the addition. For a skills group, items the new result already lists are left out, and an empty group is not added, since the writer often renames groups. An entry that was only hidden needs nothing when it is gone. One the writer both renamed and changed (a skills group with other skills, a reworded certification) cannot be recognised, and shows again.
 
 The result is checked with `ResumeEditsSchema` and by applying it, as `PUT /runs/:id/presentation` does. If either fails, the rewrite fails and the resume stays as it was (D5).
 

@@ -42,6 +42,10 @@ export default defineConfig(() => ({
       PAYPAL_CLIENT_ID: '',
       PAYPAL_CLIENT_SECRET: '',
       PAYPAL_WEBHOOK_ID: '',
+      /* And no Google Calendar, which a filled-in `.env` would switch on. */
+      GOOGLE_CALENDAR_CLIENT_ID: '',
+      GOOGLE_CALENDAR_CLIENT_SECRET: '',
+      CALENDAR_TOKEN_KEY: '',
     },
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],

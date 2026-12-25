@@ -140,25 +140,25 @@ Every reported failure of a retryable process is also **recorded** in Firestore
 (`process_failures`, `process-failure-audit`, #96), by the same `reportFailure` call — a failure
 cannot be reported without being audited, or the reverse.
 
-| Process                 | Subject                   | Retry                                        |
-| ----------------------- | ------------------------- | -------------------------------------------- |
-| `run.analyze`           | run id                    | `server` — `POST /runs/:id/retry`            |
-| `run.write`             | run id                    | `server` — `POST /runs/:id/retry`            |
-| `run.import`            | —                         | `resend` — the app sends the text again      |
-| `cover_letter.generate` | run id, when there is one | `resend`                                     |
-| `profile.source_add`    | stored upload             | `resend`                                     |
-| `intake.extract`        | stored upload             | `resend`                                     |
-| `export.pdf`            | run or letter id          | `resend`                                     |
-| `payment.webhook`       | —                         | `provider` — PayPal redelivers a non-2xx     |
-| `payment.reconcile`     | provider subscription id  | `server` — `paymentReconcileSweep`, 6-hourly |
-| `account.delete`        | — (owner is the account)  | `server` — `accountDeletionSweep`, hourly    |
-| `run.translate`         | run id                    | `resend` — the app offers the language again |
-| `guest.claim`           | — (owner is the account)  | `resend` — the app holds the guest token     |
-| `guest.expire`          | guest uid                 | `server` — `guestExpirySweep`, hourly        |
-| `assessment.prepare`    | topic hash                | `resend` — the page offers Try again         |
-| `assessment.grade`      | topic hash                | `resend` — the take keeps its answers        |
-| `calendar.pull`         | the account uid           | `server` — `calendarSyncSweep`, 15-minutely  |
-| `calendar.push`         | sync job id               | `server` — `calendarSyncSweep`, 15-minutely  |
+| Process                 | Subject                   | Retry                                                             |
+| ----------------------- | ------------------------- | ----------------------------------------------------------------- |
+| `run.analyze`           | run id                    | `server` — `POST /runs/:id/retry`                                 |
+| `run.write`             | run id                    | `server` — `POST /runs/:id/retry`; `resend` for a finished resume |
+| `run.import`            | —                         | `resend` — the app sends the text again                           |
+| `cover_letter.generate` | run id, when there is one | `resend`                                                          |
+| `profile.source_add`    | stored upload             | `resend`                                                          |
+| `intake.extract`        | stored upload             | `resend`                                                          |
+| `export.pdf`            | run or letter id          | `resend`                                                          |
+| `payment.webhook`       | —                         | `provider` — PayPal redelivers a non-2xx                          |
+| `payment.reconcile`     | provider subscription id  | `server` — `paymentReconcileSweep`, 6-hourly                      |
+| `account.delete`        | — (owner is the account)  | `server` — `accountDeletionSweep`, hourly                         |
+| `run.translate`         | run id                    | `resend` — the app offers the language again                      |
+| `guest.claim`           | — (owner is the account)  | `resend` — the app holds the guest token                          |
+| `guest.expire`          | guest uid                 | `server` — `guestExpirySweep`, hourly                             |
+| `assessment.prepare`    | topic hash                | `resend` — the page offers Try again                              |
+| `assessment.grade`      | topic hash                | `resend` — the take keeps its answers                             |
+| `calendar.pull`         | the account uid           | `server` — `calendarSyncSweep`, 15-minutely                       |
+| `calendar.push`         | sync job id               | `server` — `calendarSyncSweep`, 15-minutely                       |
 
 A record holds the account uid, process, step, subject, error class and code, attempt number,
 Sentry event id, and timestamps. **Never the error message** (third-party messages can quote a

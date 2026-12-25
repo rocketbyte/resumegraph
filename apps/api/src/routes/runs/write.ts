@@ -23,6 +23,7 @@ import {
   type TailoredResume,
   ModelBusyError,
   carryFromRecord,
+  carryPresentation,
   presentationFromRecord,
 } from '@resumegraph/core';
 import { deriveQuestions, type WriterAnswer } from '@resumegraph/agents';
@@ -141,17 +142,50 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
     }
   }
 
+  /**
+   * MERGED onto what the run already holds, keyed by requirement.
+   *
+   * A replace was right while this endpoint only ever ended a fresh
+   * interview: there was nothing stored to lose. It stops being right the
+   * moment a candidate answers a follow-up about a gap, because answers never
+   * round-trip through the client — they are PII and no response carries them
+   * — so the client physically cannot resend the original batch. Replacing
+   * would quietly drop every answer from the first interview and re-run the
+   * writer with less to work from than it had the first time.
+   *
+   * For a fresh interview there are no stored answers, so a merge IS a
+   * replace and nothing about that path changes.
+   */
+  function mergeAnswers(
+    held: readonly InterviewAnswer[] = [],
+    added: readonly InterviewAnswer[],
+  ): InterviewAnswer[] {
+    const merged = [...held];
+    for (const answer of added) {
+      const at = merged.findIndex(
+        (a) => a.requirement_id === answer.requirement_id,
+      );
+      if (at === -1) merged.push(answer);
+      else merged[at] = answer;
+    }
+    return merged;
+  }
+
   /** What a write needs that the request decided: the answers, merged. */
   interface Prepared {
     groundingResume: ResumeObject | undefined;
     writerAnswers: WriterAnswer[];
+    storedAnswers: InterviewAnswer[];
     mergedAnswers: InterviewAnswer[];
     mergedWriterAnswers: WriterAnswer[];
   }
 
   /**
-   * Everything before the writer runs: answers reconciled against the record,
-   * merged onto what the run holds, and the run marked `writing`.
+   * Everything before the writer runs: answers reconciled against the record
+   * and merged onto what the run holds, and a first write marked `writing`.
+   *
+   * A run that already HAS a resume is not touched here: it stays as it is,
+   * and usable, until the new version replaces it whole.
    *
    * `requested` is what this request adds; everything the run already holds is
    * merged under it, so an empty list rewrites from the stored answers alone —
@@ -203,28 +237,7 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
       }),
     );
 
-    /*
-     * MERGED onto what the run already holds, keyed by requirement.
-     *
-     * A replace was right while this endpoint only ever ended a fresh
-     * interview: there was nothing stored to lose. It stops being right the
-     * moment a candidate answers a follow-up about a gap, because answers never
-     * round-trip through the client — they are PII and no response carries them
-     * — so the client physically cannot resend the original batch. Replacing
-     * would quietly drop every answer from the first interview and re-run the
-     * writer with less to work from than it had the first time.
-     *
-     * For a fresh interview there are no stored answers, so a merge IS a
-     * replace and nothing about that path changes.
-     */
-    const mergedAnswers = [...(run.answers ?? [])];
-    for (const answer of storedAnswers) {
-      const at = mergedAnswers.findIndex(
-        (a) => a.requirement_id === answer.requirement_id,
-      );
-      if (at === -1) mergedAnswers.push(answer);
-      else mergedAnswers[at] = answer;
-    }
+    const mergedAnswers = mergeAnswers(run.answers, storedAnswers);
 
     /* The same set the writer receives, in the shape it takes. Rebuilt from
        the merged record rather than from this request, so an answer stored by
@@ -237,13 +250,16 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
       ...(a.attributed_roles ? { roles: [...a.attributed_roles] } : {}),
     }));
 
-    await deps.runStore.update(run.run_id, owner, {
-      status: 'writing',
-      answers: mergedAnswers,
-    });
+    if (!run.result) {
+      await deps.runStore.update(run.run_id, owner, {
+        status: 'writing',
+        answers: mergedAnswers,
+      });
+    }
     return {
       groundingResume,
       writerAnswers,
+      storedAnswers,
       mergedAnswers,
       mergedWriterAnswers,
     };
@@ -273,7 +289,8 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
       mergedWriterAnswers,
     } = prepared;
     let tailored: TailoredResume | undefined;
-    let carriedPresentation: ResumePresentation | undefined;
+    let presentation: ResumePresentation | undefined;
+    let answers = mergedAnswers;
     for await (const ev of deps.pipeline.write({
       resume_text: run.resume_text,
       job_spec: jobSpec,
@@ -294,6 +311,20 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
 
     if (tailored) {
       /*
+       * Rewriting a finished resume: the run is read AGAIN, because it stayed
+       * usable all along. Edits saved and answers given while the writer
+       * worked are the ones that count, and the edits move from the text they
+       * were made on to the new one. Nothing was stored until now, so a
+       * failure anywhere above leaves the resume exactly as it was.
+       */
+      const held = run.result
+        ? await deps.runStore.get(run.run_id, owner)
+        : run;
+      if (run.result) {
+        answers = mergeAnswers(held?.answers, prepared.storedAnswers);
+      }
+
+      /*
        * A resume written FROM the career record keeps what the writer
        * cannot express of it: the person's contact details and links, and
        * the sections they wrote themselves. Deterministic, after the model,
@@ -305,17 +336,22 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
       if (run.resume_source === 'career_profile' && groundingResume) {
         const carried = carryFromRecord(groundingResume, tailored);
         tailored = carried.result;
-        if (!run.presentation && carried.edits.length > 0) {
-          carriedPresentation = presentationFromRecord(
-            carried.edits,
-            new Date(),
-          );
+        if (!held?.presentation && carried.edits.length > 0) {
+          presentation = presentationFromRecord(carried.edits, new Date());
         }
+      }
+      if (run.result && held?.result && held.presentation) {
+        presentation = carryPresentation(
+          held.result,
+          held.presentation,
+          tailored,
+        );
       }
       await deps.runStore.update(run.run_id, owner, {
         status: 'done',
         result: tailored,
-        ...(carriedPresentation && { presentation: carriedPresentation }),
+        ...(run.result && { answers }),
+        ...(presentation && { presentation }),
       });
       await deps.resolveFailure(owner, run.run_id, 'run.write');
 
@@ -336,7 +372,7 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
         score: scoreAfterTailoring({
           jobSpec,
           gapReport,
-          answers: mergedAnswers,
+          answers,
           stillMissing: tailored.still_missing,
           tailoredText: resumeObjectToText(
             asResumeObject(tailored.resume_object),
@@ -347,15 +383,19 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
     return null;
   }
 
-  /** A failed write: reported, audited for retry, and the run marked failed. */
-  async function failWrite(owner: string, runId: string, err: unknown) {
+  /**
+   * A failed write: reported and audited for retry. A run with no resume yet
+   * is marked failed and retried from what it stores. A finished one is left
+   * finished — its new answers were never stored, so they are sent again.
+   */
+  async function failWrite(owner: string, run: RunRecord, err: unknown) {
     await deps.reportFailure(err, {
       process: 'run.write',
-      subjectId: runId,
+      subjectId: run.run_id,
       ownerId: owner,
-      retry: 'server',
+      retry: run.result ? 'resend' : 'server',
     });
-    await markFailed(runId, owner);
+    if (!run.result) await markFailed(run.run_id, owner);
   }
 
   /**
@@ -373,9 +413,9 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
   ): Promise<Response> {
     const prepared = await prepare(owner, run, jobSpec, gapReport, requested);
     return streamSSE(c, async (stream) => {
-      /* Reported, audited for retry, and the run marked failed — then told. */
+      /* Reported and audited for retry — then told. */
       const fail = async (err: unknown, code: string) => {
-        await failWrite(owner, run.run_id, err);
+        await failWrite(owner, run, err);
         await stream.writeSSE({
           event: 'error',
           data:
@@ -449,7 +489,7 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
       if (out) return out;
       throw new Error('the writer produced no result');
     } catch (error) {
-      await failWrite(owner, run.run_id, error);
+      await failWrite(owner, run, error);
       return { error };
     }
   }

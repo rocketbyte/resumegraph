@@ -5,6 +5,7 @@ import { createTestMetering } from '../testing/in-memory-meter.js';
 import {
   createInMemoryCareerProfileStore,
   createInMemoryCoverLetterStore,
+  createInMemoryFailureLog,
 } from '../dev/memory.js';
 import {
   FakeLlm,
@@ -15,12 +16,14 @@ import {
 import {
   asResumeObject,
   roleKey,
+  shownResume,
   UnauthorizedError,
   type CareerProfileStore,
   type CoverLetterStore,
   type CreateRunResponse,
   type ResumeObject,
   type RunJobView,
+  type RunRecord,
   type RunStore,
   type RunSummary,
   type RunView,
@@ -1181,6 +1184,217 @@ describe('picking an unfinished interview back up', () => {
   });
 });
 
+describe('rewriting a finished resume', () => {
+  const role = (company: string, ...bullets: string[]) => ({
+    company,
+    title: 'SRE',
+    start: '2020-01',
+    end: 'Present',
+    bullets,
+    tech: [],
+  });
+  const written = (
+    experience: ReturnType<typeof role>[],
+    over: Partial<typeof sampleTailored> = {},
+  ) => ({
+    ...sampleTailored,
+    resume_object: { ...sampleTailored.resume_object, experience },
+    answer_placements: [],
+    still_missing: ['terraform'],
+    ...over,
+  });
+  const before = written([
+    role('Acme', 'Ran the Acme platform'),
+    role('Globex', 'Ran the Globex platform'),
+  ]);
+  /* The roles the other way round, and the answer written under Acme. */
+  const after = written(
+    [
+      role('Globex', 'Ran the Globex platform'),
+      role('Acme', 'Ran the Acme platform', 'Provisioned it with Terraform'),
+    ],
+    {
+      answer_placements: [
+        { entry_index: 1, bullet_index: 1, requirement_ids: ['terraform'] },
+      ],
+      still_missing: [],
+    },
+  );
+  const jobRoles = {
+    ...sampleGapReport,
+    roles: [
+      { company: 'Acme', title: 'SRE', start: '2020-01', end: 'Present' },
+      { company: 'Globex', title: 'SRE', start: '2020-01', end: 'Present' },
+    ],
+  };
+  const myEdit = {
+    template_id: 'harvard' as const,
+    edits: [
+      {
+        kind: 'set' as const,
+        path: 'experience.0.bullets',
+        value: ['My words about Acme'],
+      },
+    ],
+    updated_at: '2026-12-25T00:00:00Z',
+  };
+
+  /* The candidate placed the answer at Acme; only then may it be a bullet there. */
+  const attribution = {
+    kind: 'roles' as const,
+    role_keys: [roleKey(role('Acme'))],
+  };
+
+  async function finished(status: 'done' | 'failed' = 'done') {
+    const runStore = createInMemoryRunStore();
+    const run = await runStore.create({
+      owner_id: 'user-1',
+      resume_text: 'RESUME — SRE at Acme and at Globex (2020-01 – Present)',
+      job_text: 'JOB',
+    });
+    await runStore.update(run.run_id, 'user-1', {
+      status,
+      job_spec: sampleJobSpec,
+      gap_report: jobRoles,
+      result: before,
+      presentation: myEdit,
+      // What the failed follow-up of old had stored before the writer ran.
+      ...(status === 'failed' && {
+        answers: [
+          {
+            requirement_id: 'terraform',
+            question: 'Have you used Terraform?',
+            answer: 'I wrote the modules.',
+            attribution,
+          },
+        ],
+      }),
+    });
+    const read = async () => (await runStore.get(run.run_id, 'user-1'))!;
+    return { runStore, run, read };
+  }
+
+  const answer = (app: ReturnType<typeof appWith>['app'], id: string) =>
+    app.request(`/runs/${id}/answers`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        answers: [
+          {
+            requirement_id: 'terraform',
+            answer: 'I wrote the modules.',
+            attribution,
+          },
+        ],
+      }),
+    });
+
+  const shownByCompany = async (read: () => Promise<RunRecord>) => {
+    const run = await read();
+    return shownResume(run.result!, run.presentation).experience.map((e) => [
+      e.company,
+      e.bullets,
+    ]);
+  };
+
+  it('shows the edits and the new answer under the right employer', async () => {
+    const { runStore, run, read } = await finished();
+    const { app } = appWith([after], { runStore });
+
+    await (await answer(app, run.run_id)).text();
+
+    expect(await shownByCompany(read)).toEqual([
+      ['Globex', ['Ran the Globex platform']],
+      ['Acme', ['My words about Acme', 'Provisioned it with Terraform']],
+    ]);
+    expect((await read()).status).toBe('done');
+  });
+
+  it('leaves the resume as it was when the writer fails', async () => {
+    const { runStore, run, read } = await finished();
+    const failureLog = createInMemoryFailureLog();
+    const llm = new FakeLlm(['not a resume']);
+    const app = createApp(
+      buildDeps({
+        llm,
+        runStore,
+        routing,
+        failureLog,
+        meter: createTestMetering().meter,
+        owner: () => 'user-1',
+      }),
+    );
+    const was = await read();
+
+    const stream = await (await answer(app, run.run_id)).text();
+
+    expect(stream).toContain('event: error');
+    expect(await read()).toEqual(was);
+    const view = await jsonOf<RunView>(
+      await app.request(`/runs/${run.run_id}`),
+    );
+    expect(view.status).toBe('done');
+    expect(view.questions?.map((q) => q.requirement_id)).toEqual(['terraform']);
+    expect(failureLog.all()).toMatchObject([
+      { process: 'run.write', retry: 'resend', subject_id: run.run_id },
+    ]);
+  });
+
+  it('keeps an edit saved while the resume was being rewritten', async () => {
+    const { runStore, run, read } = await finished();
+    const llm = new FakeLlm([after]);
+    const structured = llm.structured.bind(llm);
+    let during: RunRecord | undefined;
+    llm.structured = async (schema, messages, opts) => {
+      during = await read();
+      await runStore.update(run.run_id, 'user-1', {
+        presentation: {
+          ...myEdit,
+          edits: [
+            { kind: 'set', path: 'summary', value: 'Saved meanwhile.' },
+            ...myEdit.edits,
+          ],
+        },
+      });
+      return structured(schema, messages, opts);
+    };
+    const app = createApp(
+      buildDeps({
+        llm,
+        runStore,
+        routing,
+        meter: createTestMetering().meter,
+        owner: () => 'user-1',
+      }),
+    );
+
+    await (await answer(app, run.run_id)).text();
+
+    expect(during).toMatchObject({ status: 'done', result: before });
+    const now = await read();
+    expect(shownResume(now.result!, now.presentation).summary).toBe(
+      'Saved meanwhile.',
+    );
+  });
+
+  it('finishes a resume an earlier failure had marked failed', async () => {
+    const { runStore, run, read } = await finished('failed');
+    const { app } = appWith([after], { runStore });
+
+    const res = await app.request(`/runs/${run.run_id}/retry`, {
+      method: 'POST',
+    });
+    await res.text();
+
+    expect((await read()).status).toBe('done');
+    // The answer was already on the run, so the new result is the first to use it.
+    expect((await shownByCompany(read))[1]).toEqual([
+      'Acme',
+      ['My words about Acme', 'Provisioned it with Terraform'],
+    ]);
+  });
+});
+
 describe('POST /runs/:id/answers', () => {
   it('streams deltas then a result and persists the tailored resume', async () => {
     const store = createInMemoryRunStore();
@@ -1713,7 +1927,7 @@ describe('closing the gaps on a finished resume', () => {
         },
       ],
     });
-    const { app } = appWith([JSON.stringify(sampleTailored)], { runStore });
+    const { app } = appWith([sampleTailored], { runStore });
 
     const res = await app.request(`/runs/${run.run_id}/answers`, {
       method: 'POST',
@@ -1746,7 +1960,7 @@ describe('closing the gaps on a finished resume', () => {
         },
       ],
     });
-    const { app } = appWith([JSON.stringify(sampleTailored)], { runStore });
+    const { app } = appWith([sampleTailored], { runStore });
 
     const res = await app.request(`/runs/${run.run_id}/answers`, {
       method: 'POST',

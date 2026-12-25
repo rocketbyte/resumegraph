@@ -131,6 +131,9 @@ export * from './lib/account-deletion.js';
 // A run's resume as its owner sees it, finished entries only.
 export * from './lib/finished-resume.js';
 
+// Moving a candidate's edits onto a rewritten resume.
+export * from './lib/carry-edits.js';
+
 // What a resume written from the career record keeps of it.
 export * from './lib/from-record.js';
 
