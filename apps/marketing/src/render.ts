@@ -733,9 +733,8 @@ ${renderTemplatePaper('contemporary', r.resume, copy.lang)}
 }
 
 /**
- * The product, one screen at a time. Each card is sticky, so the next one rises
- * over it: no script, no animation library, and the browser's own scrolling.
- * Below the sticky width they are an ordinary stack.
+ * The product, one screen at a time: an ordered stack of chapters, each with its
+ * text and its screen. `site.css` alternates their sides and slides them in.
  */
 export function renderStory(copy: SiteCopy = EN): string {
   const { story } = copy;

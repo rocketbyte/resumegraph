@@ -4806,9 +4806,9 @@ a.proof__panel:hover {
 /* ------------------------------------------------------- the refresh ------
  * `marketing-site-refresh` (#150): the product first. The hero stacks its
  * promise over a real screen that grows to fill the window as the visitor
- * scrolls, and each chapter is a sticky card the next one rises over. Sticky
- * works everywhere and needs no script; the growth is an enhancement where
- * scroll-driven animation exists. Without it the screen simply starts full size.
+ * scrolls, followed by the chapters, one screen each. The growth is an
+ * enhancement where scroll-driven animation exists and needs no script. Without
+ * it the screen simply starts full size.
  */
 .window {
   position: relative;
@@ -4927,56 +4927,6 @@ a.proof__panel:hover {
     border-top-left-radius: 1.5rem;
     border-top-right-radius: 1.5rem;
     box-shadow: 0 -18px 40px -32px rgb(33 85 150 / 0.4);
-  }
-}
-/*
- * A screen too short to hold a card would cut it off while it sticks. Each card
- * sticks to the very top and fills the screen: its colour runs behind the
- * masthead, and the top padding keeps its content clear of it.
- */
-@media (min-width: 62rem) and (min-height: 42rem) {
-  .story__card {
-    position: sticky;
-    top: 0;
-    min-height: 100svh;
-    padding-top: calc(var(--masthead) + clamp(2rem, 6vw, 3rem));
-    scroll-margin-top: 0;
-  }
-  /*
-   * The rounded top edge belongs to a card that is rising over the one below.
-   * Once it reaches the top of the screen the corners would show the page
-   * behind them, so they square off on the last stretch of the rise. A card is
-   * exactly one screen tall, so `entry 100%` is the moment it sticks.
-   */
-  @supports (animation-timeline: view()) {
-    .story__card {
-      animation: card-land linear both;
-      animation-timeline: view();
-      animation-range: entry 85% entry 100%;
-    }
-  }
-}
-@keyframes card-land {
-  to {
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    @media (min-width: 62rem) {
-      .story__shot {
-        animation: shot-rise linear both;
-        animation-timeline: view();
-        animation-range: entry 10% entry 80%;
-      }
-    }
-  }
-}
-@keyframes shot-rise {
-  from {
-    opacity: 0.4;
-    transform: translateY(2rem) scale(0.96);
   }
 }
 .clg-shot {
@@ -6074,19 +6024,60 @@ a.proof__panel:hover {
     order: 2;
   }
 }
-/* Still: no rise or fade as the screens scroll in. */
-.story__shot {
-  animation: none;
+/*
+ * A chapter fills no more than the window, so a link to one needs only the
+ * root's scroll padding to clear the masthead.
+ */
+@media (min-width: 62rem) and (min-height: 42rem) {
+  .story__card {
+    scroll-margin-top: 0;
+  }
 }
 .story {
   padding-top: 0;
 }
-@media (min-width: 62rem) and (min-height: 42rem) {
+
+/*
+ * `marketing-story-slide-in` (#175): each chapter arrives from the side as it
+ * scrolls in, the next one from the opposite side. The card stays put and times
+ * the movement; its text and screen travel together, and are at rest before the
+ * card reaches the middle of the window. The hidden start exists only where the
+ * visitor allows motion and the browser can drive it from the scroll, so
+ * everywhere else the chapters are simply there.
+ */
+.story__stack {
+  /* A chapter waiting off to the side must not widen the page. */
+  overflow-x: clip;
+}
+.story__card {
+  --story-side: -1;
+  --story-travel: 1.5rem;
+}
+.story__card:nth-child(even) {
+  --story-side: 1;
+}
+@media (min-width: 62rem) {
   .story__card {
-    position: static;
-    min-height: 0;
-    padding-top: clamp(3.5rem, 8vh, 5.5rem);
-    animation: none;
+    --story-travel: 4rem;
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .story__card {
+      view-timeline: --story-step block;
+    }
+    .story__copy,
+    .story__shot {
+      animation: story-enter ease-out both;
+      animation-timeline: --story-step;
+      animation-range: entry 10% entry 70%;
+    }
+  }
+}
+@keyframes story-enter {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--story-side) * var(--story-travel)));
   }
 }
 
