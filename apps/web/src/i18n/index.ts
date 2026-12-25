@@ -21,6 +21,15 @@ export {
   formatCurrency,
   formatDate,
   formatDateRange,
+  formatDay,
   formatNumber,
 } from './format.js';
+export {
+  activeZone,
+  deviceZone,
+  hasRememberedZone,
+  setActiveZone,
+  todayKey,
+  useActiveZone,
+} from './zone.js';
 export { rich } from './rich.js';

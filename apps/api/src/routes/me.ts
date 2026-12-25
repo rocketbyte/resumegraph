@@ -40,7 +40,8 @@ export function meRoutes(deps: ApiDeps): Hono {
   });
 
   /*
-   * PATCH /me — the caller's display names and app language, and only those. The schema is
+   * PATCH /me — the caller's display names, app language, time zone and weekly
+   * goal, and only those. The schema is
    * strict, so an attempt to set `uid`, `email`, or `created_at` is a 400 rather
    * than a silently ignored field: a client that asked for something it did not
    * get should hear about it.
@@ -67,6 +68,9 @@ export function meRoutes(deps: ApiDeps): Hono {
     }
     // The app language: absent leaves it as it was, like every field here.
     if (parsed.data.locale !== undefined) next.locale = parsed.data.locale;
+    if (parsed.data.time_zone !== undefined) {
+      next.time_zone = parsed.data.time_zone;
+    }
     const goal = parsed.data.weekly_application_goal;
     if (goal === null) delete next.weekly_application_goal;
     else if (goal !== undefined) next.weekly_application_goal = goal;

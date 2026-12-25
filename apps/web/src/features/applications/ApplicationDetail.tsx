@@ -47,7 +47,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { cn } from '@/lib/utils';
-import { formatCurrency, formatDate, m } from '../../i18n/index.js';
+import { formatCurrency, formatDate, formatDay, m } from '../../i18n/index.js';
 import type { ApplicationClient } from '../../api.js';
 import { daysInStage } from './board.js';
 import { stageTone } from './stageTone.js';
@@ -706,10 +706,7 @@ function Overview({
       ],
       [m.track_fact_source(), view.source && sourceLabel(view.source)],
       [m.track_fact_applied(), view.applied_at && formatDate(view.applied_at)],
-      [
-        m.track_fact_deadline(),
-        view.deadline && formatDate(`${view.deadline}T12:00:00`),
-      ],
+      [m.track_fact_deadline(), view.deadline && formatDay(view.deadline)],
       [
         m.track_fact_link(),
         view.posting_url && (

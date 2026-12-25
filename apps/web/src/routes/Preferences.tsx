@@ -20,6 +20,7 @@ import {
 import { signOut as realSignOut, type SignInMethod } from '../auth.js';
 import { TooManyAttemptsError } from '../api.js';
 import { DeleteAccountDialog } from './DeleteAccountDialog.js';
+import { TimeZoneRow } from '../features/time-zone/TimeZoneRow.js';
 import {
   LOCALE_NAMES,
   changeLocale,
@@ -345,6 +346,7 @@ export function Preferences({
                   {m.settings_language_unsaved()}
                 </p>
               )}
+              <TimeZoneRow profile={profile} onSaveProfile={onSaveProfile} />
               <SettingsRow
                 label={m.settings_theme()}
                 detail={m.settings_theme_detail()}

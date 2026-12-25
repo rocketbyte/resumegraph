@@ -128,6 +128,23 @@ describe('PATCH /me', () => {
     expect(reread.first_name).toBe('Ada');
   });
 
+  it('saves a chosen time zone and refuses an unknown one', async () => {
+    const store = createInMemoryProfileStore();
+    const a = app(() => 'user-1', store);
+    const created = await jsonOf<UserProfile>(await a.request('/me'));
+    /* Never chosen: the profile says so rather than holding the default. */
+    expect(created.time_zone).toBeUndefined();
+
+    await patch(a, { time_zone: 'Europe/Madrid' });
+    for (const time_zone of ['Mars/Olympus', '+05:00', '']) {
+      expect((await patch(a, { time_zone })).status).toBe(400);
+    }
+    await patch(a, { first_name: 'Ada' });
+
+    const reread = await jsonOf<UserProfile>(await a.request('/me'));
+    expect(reread.time_zone).toBe('Europe/Madrid');
+  });
+
   it('saves the app language without touching the names', async () => {
     const store = createInMemoryProfileStore();
     const a = app(() => 'user-1', store);

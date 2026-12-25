@@ -7,10 +7,10 @@ import {
   type ReactNode,
 } from 'react';
 import { IconCalendarEvent, IconVideo } from '@tabler/icons-react';
+import { zonedDateTime } from '@resumegraph/core';
 import type { ApplicationClient } from '../../api.js';
-import { formatDate, m } from '../../i18n/index.js';
+import { activeZone, formatDate, m, useActiveZone } from '../../i18n/index.js';
 import { RoundPopover, type ScheduledRound } from './RoundPopover.js';
-import { viewerZone } from './rounds.js';
 
 /** Each application's soonest scheduled round. */
 type Next = ReadonlyMap<string, ScheduledRound>;
@@ -78,13 +78,13 @@ export function NextRoundsProvider({
 
 /** "Tue 10:00": the day and local time of the application's next round. */
 export function NextRoundChip({ applicationId }: { applicationId: string }) {
+  useActiveZone();
   const round = useContext(Context).get(applicationId);
   if (!round) return null;
   const label = formatDate(round.starts_at, {
     weekday: 'short',
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: viewerZone(),
   });
   return (
     <RoundPopover
@@ -110,17 +110,13 @@ export function NextRoundChip({ applicationId }: { applicationId: string }) {
   );
 }
 
-/** The calendar day of an instant in the viewer's zone, as YYYY-MM-DD. */
-const dayIn = (at: Date, timeZone: string) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone }).format(at);
+/** The calendar day of an instant in the account's zone, as YYYY-MM-DD. */
+const dayIn = (at: Date) => zonedDateTime(at, activeZone()).date;
 
 /** "Tomorrow, 7:00 PM": today and tomorrow by name, a later day by weekday. */
 export function soonLabel(at: string, now = new Date()): string {
-  const timeZone = viewerZone();
   const ahead = Math.round(
-    (Date.parse(dayIn(new Date(at), timeZone)) -
-      Date.parse(dayIn(now, timeZone))) /
-      DAY,
+    (Date.parse(dayIn(new Date(at))) - Date.parse(dayIn(now))) / DAY,
   );
   const day =
     ahead === 0
@@ -131,14 +127,14 @@ export function soonLabel(at: string, now = new Date()): string {
             weekday: 'short',
             month: 'short',
             day: 'numeric',
-            timeZone,
           });
-  const time = formatDate(at, { hour: 'numeric', minute: '2-digit', timeZone });
+  const time = formatDate(at, { hour: 'numeric', minute: '2-digit' });
   return `${day}, ${time}`;
 }
 
 /** A card's "Next round" row: when the application's soonest round is. */
 export function NextRoundStrip({ applicationId }: { applicationId: string }) {
+  useActiveZone();
   const round = useContext(Context).get(applicationId);
   if (!round) return null;
   const when = soonLabel(round.starts_at);

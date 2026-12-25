@@ -21,7 +21,8 @@ import { track } from '../../analytics.js';
 import type { ApplicationClient } from '../../api.js';
 import {
   formatCurrency,
-  formatDate,
+  formatDay,
+  useActiveZone,
   formatNumber,
   m,
 } from '../../i18n/index.js';
@@ -30,7 +31,7 @@ import {
   sourceLabel,
   stageLabel,
 } from '../applications/labels.js';
-import { viewerZone, weekStart } from '../interviews/rounds.js';
+import { weekStart } from '../interviews/rounds.js';
 
 export interface InsightsViewProps {
   client: ApplicationClient;
@@ -193,7 +194,7 @@ function Weekly({
               <div
                 key={w.week_start}
                 className="flex h-full items-end justify-center"
-                title={`${formatDate(`${w.week_start}T12:00:00`, { day: 'numeric', month: 'short' })}: ${w.applied}`}
+                title={`${formatDay(w.week_start, { day: 'numeric', month: 'short' })}: ${w.applied}`}
               >
                 {w.applied > 0 && (
                   <span
@@ -210,7 +211,7 @@ function Weekly({
           </div>
           <div className="flex justify-between text-[11px] text-muted-foreground">
             <span>
-              {formatDate(`${weeks[0]?.week_start}T12:00:00`, {
+              {formatDay(weeks[0]?.week_start ?? '', {
                 day: 'numeric',
                 month: 'short',
               })}
@@ -234,7 +235,7 @@ function Weekly({
             {weeks.map((w) => (
               <TableRow key={w.week_start}>
                 <TableCell>
-                  {formatDate(`${w.week_start}T12:00:00`, {
+                  {formatDay(w.week_start, {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
@@ -565,6 +566,7 @@ export function InsightsView({
   onPeriod,
   onSetGoal,
 }: InsightsViewProps) {
+  const zone = useActiveZone();
   const [data, setData] = useState<Insights | null>(null);
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0);
@@ -574,13 +576,13 @@ export function InsightsView({
     setFailed(false);
     track(`insights-${period}`);
     client
-      .insights(period, viewerZone(), weekStart())
+      .insights(period, zone, weekStart())
       .then((next) => alive && setData(next))
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
-  }, [client, period, generation]);
+  }, [client, period, zone, generation]);
 
   const switcher = (
     <div

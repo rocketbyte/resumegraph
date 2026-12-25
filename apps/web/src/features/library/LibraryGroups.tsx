@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 
+import { useActiveZone } from '../../i18n/index.js';
 import { groupByRecency } from './groups.js';
 import type { Layout } from './LayoutToggle.js';
 import {
@@ -33,7 +34,11 @@ export function LibraryGroups<T extends { created_at: string }>({
   renderRow,
   lead,
 }: LibraryGroupsProps<T>) {
-  const groups = useMemo(() => groupByRecency(items), [items]);
+  const zone = useActiveZone();
+  const groups = useMemo(
+    () => groupByRecency(items, new Date(), zone),
+    [items, zone],
+  );
 
   return (
     <div className={LIBRARY}>

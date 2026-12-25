@@ -1,4 +1,5 @@
 import { getLocale } from '../paraglide/runtime.js';
+import { activeZone } from './zone.js';
 
 /*
  * Formatting in the active language, through the platform's `Intl`.
@@ -19,17 +20,30 @@ function cached<T>(kind: string, options: object, build: () => T): T {
   return formatter;
 }
 
+/** An instant, in the account's time zone unless the options name another. */
 export function formatDate(
   value: Date | string | number,
   options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' },
 ): string {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
+  const zoned = { ...options, timeZone: options.timeZone ?? activeZone() };
   return cached(
     'date',
-    options,
-    () => new Intl.DateTimeFormat(getLocale(), options),
+    zoned,
+    () => new Intl.DateTimeFormat(getLocale(), zoned),
   ).format(date);
+}
+
+/**
+ * A `YYYY-MM-DD` date, which names a day and not an instant: it reads the same
+ * in every zone.
+ */
+export function formatDay(
+  day: string,
+  options: Intl.DateTimeFormatOptions = { dateStyle: 'medium' },
+): string {
+  return formatDate(`${day}T12:00:00Z`, { ...options, timeZone: 'UTC' });
 }
 
 export function formatNumber(
@@ -51,7 +65,10 @@ export function formatCurrency(
   return formatNumber(value, { style: 'currency', currency, ...options });
 }
 
-/** A span of days, "October 18 – 24, 2026", shortened the way the locale does. */
+/**
+ * A span of days, "October 18 – 24, 2026", shortened the way the locale does.
+ * The two are days carried as local midnights, so no zone is applied to them.
+ */
 export function formatDateRange(
   from: Date,
   to: Date,

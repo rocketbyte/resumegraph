@@ -26,9 +26,8 @@ import {
 } from '@/components/form-sheet';
 import { Switch } from '@/components/ui/switch';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { m } from '../../i18n/index.js';
+import { activeZone, m, todayKey } from '../../i18n/index.js';
 import { ChoiceSelect } from '../applications/ApplicationDrawer.js';
-import { viewerZone } from '../interviews/rounds.js';
 
 export interface ReminderSheetProps {
   open: boolean;
@@ -40,8 +39,6 @@ export interface ReminderSheetProps {
   onClose: () => void;
   onSubmit: (reminder: NewReminder) => Promise<void>;
 }
-
-const todayKey = () => zonedDateTime(new Date(), viewerZone()).date;
 
 /**
  * A reminder: a title and a day, with a time only when the owner gives one —
@@ -59,7 +56,7 @@ export function ReminderSheet({
   const formId = useId();
   const fixed = isFixed ? applications[0] : undefined;
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState(todayKey);
+  const [date, setDate] = useState(() => todayKey());
   const [timed, setTimed] = useState(false);
   const [time, setTime] = useState('09:00');
   const [application, setApplication] = useState('');
@@ -72,7 +69,7 @@ export function ReminderSheet({
     const due = editing?.due;
     setTitle(editing?.title ?? '');
     if (due && 'at' in due) {
-      const local = zonedDateTime(new Date(due.at), viewerZone());
+      const local = zonedDateTime(new Date(due.at), activeZone());
       setDate(local.date);
       setTime(local.time);
       setTimed(true);
@@ -90,7 +87,7 @@ export function ReminderSheet({
     event.preventDefault();
     setChecked(true);
     if (!title.trim() || !date) return;
-    const zone = viewerZone();
+    const zone = activeZone();
     setBusy(true);
     setFailure(false);
     try {

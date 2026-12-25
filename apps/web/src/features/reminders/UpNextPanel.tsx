@@ -30,8 +30,8 @@ import {
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import type { ApplicationClient } from '../../api.js';
-import { formatDate, m } from '../../i18n/index.js';
-import { kindLabel, timeOf, viewerZone } from '../interviews/rounds.js';
+import { activeZone, formatDay, m } from '../../i18n/index.js';
+import { kindLabel, timeOf } from '../interviews/rounds.js';
 import { useUpNext } from './upNext.js';
 
 const SHOWN = 5;
@@ -65,7 +65,7 @@ export function suggestionText(s: Suggestion): string {
     case 'deadline':
       return m.suggest_deadline({
         company: s.company,
-        date: formatDate(`${s.due_date}T12:00:00`, {
+        date: formatDay(s.due_date, {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
@@ -95,8 +95,8 @@ const reminderTitle = (s: Suggestion) =>
 
 function dueText(reminder: ReminderView) {
   return 'at' in reminder.due
-    ? timeOf(reminder.due.at, viewerZone())
-    : formatDate(`${reminder.due.date}T12:00:00`, {
+    ? timeOf(reminder.due.at)
+    : formatDay(reminder.due.date, {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
@@ -218,7 +218,7 @@ export function UpNextRow({
                   key={days}
                   onClick={() =>
                     void run(() =>
-                      client.snoozeReminder(reminder.id, days, viewerZone()),
+                      client.snoozeReminder(reminder.id, days, activeZone()),
                     )
                   }
                 >
@@ -258,7 +258,7 @@ export function UpNextRow({
           void run(async () => {
             const outcome = await client.acceptSuggestion(
               suggestion.key,
-              viewerZone(),
+              activeZone(),
               reminderTitle(suggestion),
             );
             if (outcome.action === 'open') {

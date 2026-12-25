@@ -18,6 +18,7 @@ import {
 } from 'react-router-dom';
 import {
   holdsLiveSubscription,
+  ownerTimeZone,
   parseCheckoutCode,
   UnauthorizedError,
   type ReferralInvite as ReferralDiscountInvite,
@@ -87,6 +88,9 @@ import { BackgroundResumes } from './BackgroundResumes.js';
 import {
   adoptAccountLocale,
   hasRememberedLocale,
+  hasRememberedZone,
+  setActiveZone,
+  useActiveZone,
   markLocaleUnsaved,
 } from '../i18n';
 import { LoadingState } from '@/components/LoadingState';
@@ -307,9 +311,14 @@ function ShellLayout({
    * before the profile answers would paint it in one language and flip it to
    * the other; holding the loading screen one request longer means the first
    * words anyone reads are already in their language. A device that remembers
-   * one renders at once — every adoption and choice keeps it current.
+   * one renders at once — every adoption and choice keeps it current. The
+   * time zone is waited for the same way, so no time is drawn and then moved.
    */
-  const [localeSettled, setLocaleSettled] = useState(hasRememberedLocale);
+  const [accountSettled, setAccountSettled] = useState(
+    () => hasRememberedLocale() && hasRememberedZone(),
+  );
+  /* Held here so a change of zone redraws every screen under the shell. */
+  useActiveZone();
   /*
    * Billing (#25, #75) is held by `BillingProvider`, not here: the plan card,
    * the rail's plan chip, the quota bar and every AI action read the same
@@ -384,9 +393,10 @@ function ShellLayout({
        */
       .then((p) => {
         if (!alive) return;
+        setActiveZone(ownerTimeZone(p));
         setProfile(p.email ? p : { ...p, email: sessionEmail() });
         const unsaved = adoptAccountLocale(p.locale);
-        setLocaleSettled(true);
+        setAccountSettled(true);
         if (unsaved) {
           void client
             .updateMe({ locale: unsaved })
@@ -394,7 +404,7 @@ function ShellLayout({
         }
       })
       .catch((err) => {
-        if (alive) setLocaleSettled(true);
+        if (alive) setAccountSettled(true);
         on401(err);
       });
     return () => {
@@ -409,6 +419,7 @@ function ShellLayout({
   const saveProfile = useCallback(
     async (input: UpdateProfileRequest) => {
       const updated = await client.updateMe(input);
+      if (input.time_zone) setActiveZone(ownerTimeZone(updated));
       setProfile(updated);
       return updated;
     },
@@ -507,7 +518,7 @@ function ShellLayout({
    * usually /upgrade, but it is a paywall or a pasted link often enough that a
    * fixed destination would strand those readers.
    */
-  if (!localeSettled) return <LoadingState />;
+  if (!accountSettled) return <LoadingState />;
 
   if (location.pathname === '/upgrade') {
     return (
@@ -677,7 +688,15 @@ function ShellLayout({
                     {/* The job search (#123). `/new` opens the add dialog over
                   the board, so it can be linked and Back closes it. */}
                     <Route path="/applications" element={<Applications />} />
-                    <Route path="/calendar" element={<Calendar />} />
+                    <Route
+                      path="/calendar"
+                      element={
+                        <Calendar
+                          profile={profile}
+                          onSaveProfile={saveProfile}
+                        />
+                      }
+                    />
                     <Route
                       path="/referral"
                       element={<Referral client={referrals} />}

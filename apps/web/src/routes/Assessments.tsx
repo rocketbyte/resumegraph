@@ -13,7 +13,7 @@ import {
   type AssessmentList,
   type AssessmentTopicView,
 } from '@resumegraph/core';
-import { m, useLocale } from '../i18n/index.js';
+import { formatDate, m, useLocale } from '../i18n/index.js';
 import type { AssessmentsClient } from '../api/assessments.js';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -313,8 +313,7 @@ function TopicCard({
   topic: AssessmentTopicView;
   index: number;
 }) {
-  const locale = useLocale();
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+  useLocale();
   const result = t.result;
 
   return (
@@ -365,7 +364,7 @@ function TopicCard({
                   m.asm_best({ percent: result.best.percent }),
                   m.asm_attempts({ count: result.attempts }),
                   m.asm_taken_on({
-                    date: date.format(new Date(result.latest.taken_at)),
+                    date: formatDate(result.latest.taken_at),
                   }),
                 ]
               : [m.asm_not_taken(), m.asm_fact_questions({ count: QUESTIONS })]

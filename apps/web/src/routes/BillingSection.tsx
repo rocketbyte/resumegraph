@@ -8,7 +8,7 @@ import {
   type UsageView,
 } from '@resumegraph/core';
 import { SETTINGS_CARD, SettingsRow } from './SettingsSection.js';
-import { m, formatDate as formatDay } from '../i18n/index.js';
+import { m, formatDate as formatInstant, formatDay } from '../i18n/index.js';
 import {
   billingTermName,
   cadenceName,
@@ -41,7 +41,7 @@ type Busy = { kind: 'cancel' } | null;
 function formatDate(iso: string | undefined): string | null {
   if (!iso) return null;
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? null : formatDay(at);
+  return Number.isNaN(at.getTime()) ? null : formatInstant(at);
 }
 
 /**
@@ -351,7 +351,7 @@ export function BillingSection({
               >
                 <span className="">{purchaseLabel(p.item)}</span>
                 <span className="text-(--color-text-muted) max-[48rem]:row-[2] max-[48rem]:text-(length:--text-xs)">
-                  {formatDay(p.created_at)}
+                  {formatInstant(p.created_at)}
                 </span>
                 <span className="inline-flex min-w-[5.5rem] items-center justify-end gap-(--space-2) font-medium tabular-nums">
                   {formatMoney(p.amount_cents, p.currency)}

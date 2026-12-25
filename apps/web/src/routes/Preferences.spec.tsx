@@ -17,6 +17,7 @@ import {
 } from '@resumegraph/core';
 import { Preferences } from './Preferences';
 import { getLocale } from '../paraglide/runtime.js';
+import { setActiveZone } from '../i18n/index.js';
 
 const profile: UserProfile = {
   uid: 'u1',
@@ -44,6 +45,7 @@ function renderPrefs(
       first_name?: string;
       last_name?: string;
       locale?: 'en' | 'es';
+      time_zone?: string;
     }) => Promise<UserProfile>;
     onCancelSubscription?: () => Promise<void>;
     purchases?: PurchaseView[];
@@ -112,6 +114,38 @@ describe('Account settings — profile', () => {
     expect(
       (screen.getByLabelText('First name') as HTMLInputElement).value,
     ).toBe('Grace');
+  });
+});
+
+describe('Account settings — time zone', () => {
+  const choose = async (city: string) => {
+    fireEvent.click(screen.getByRole('button', { name: /UTC.*now/ }));
+    fireEvent.change(await screen.findByRole('combobox'), {
+      target: { value: city },
+    });
+    fireEvent.click(screen.getByRole('option', { name: new RegExp(city) }));
+  };
+
+  it('saves the chosen zone and shows it at once', async () => {
+    setActiveZone('America/Santo_Domingo');
+    const { onSaveProfile } = renderPrefs();
+    await choose('Madrid');
+
+    expect(onSaveProfile).toHaveBeenCalledWith({ time_zone: 'Europe/Madrid' });
+    expect(screen.getByRole('button', { name: /^Madrid/ })).toBeTruthy();
+  });
+
+  it('returns to the saved zone when the save fails', async () => {
+    setActiveZone('America/Santo_Domingo');
+    renderPrefs({
+      onSaveProfile: async () => {
+        throw new Error('offline');
+      },
+    });
+    await choose('Madrid');
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Santo Domingo/ })).toBeTruthy();
   });
 });
 
