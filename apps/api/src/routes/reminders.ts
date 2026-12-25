@@ -338,7 +338,7 @@ export function reminderRoutes(deps: ApiDeps): Hono {
     );
     const items: UpNextItem[] = [
       ...rounds.flatMap((round): UpNextItem[] => {
-        const app = active.get(round.application_id);
+        const app = round.application_id && active.get(round.application_id);
         if (!app || round.status !== 'scheduled') return [];
         if (Date.parse(round.starts_at) < now.getTime() - DAY) return [];
         return [

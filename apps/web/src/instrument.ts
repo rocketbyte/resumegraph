@@ -33,10 +33,18 @@ const SENSITIVE_KEYS = new Set([
 const REDACTED = '[redacted]';
 const MAX_SCRUB_DEPTH = 8;
 
+/**
+ * What Google puts in its return address (#177). `index.html` clears it before
+ * anything loads, but the browser's own timing record of the page keeps the
+ * address it was opened at, and the page-load spans are named after it.
+ */
+const GOOGLE_RETURN = /(\/calendar\/google\/return)\?[^\s"']*/g;
+
 /** See the API's copy of this: same rule, same reasons, other side of the wire. */
 function scrub(value: unknown, depth = 0): unknown {
   // Fail closed at the limit, so the recursion guard cannot become the leak.
   if (depth > MAX_SCRUB_DEPTH) return REDACTED;
+  if (typeof value === 'string') return value.replace(GOOGLE_RETURN, '$1');
   if (value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map((v) => scrub(v, depth + 1));
   const out: Record<string, unknown> = {};

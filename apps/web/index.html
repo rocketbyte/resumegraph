@@ -6,6 +6,16 @@
     <base href="/" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- First of all scripts: takes Google's one-time code out of the address
+         before analytics or error reporting can read it, and hands it to
+         src/features/google-calendar/returnAddress.ts in memory. -->
+    <script>
+      if (location.pathname === '/calendar/google/return' && location.search) {
+        window.__googleCalendarReturn = location.search;
+        history.replaceState(null, '', location.pathname);
+      }
+    </script>
+
     <!-- The only icon: a browser uses the last rel="icon" it supports. -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

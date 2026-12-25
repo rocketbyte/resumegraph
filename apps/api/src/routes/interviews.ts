@@ -7,15 +7,21 @@ import {
   InterviewRoundPatchSchema,
   NewInterviewRoundSchema,
   ScheduleQuerySchema,
+  ManagedInGoogleError,
+  RoundAlreadyAttachedError,
   applyRoundPatch,
+  changesManagedField,
+  noteEdits,
+  toSuggestionView,
   newInterviewRound,
   scheduleItemOf,
   toIcs,
   toInterviewRoundView,
-  type ActivityRecord,
   type InterviewRound,
   type ScheduleItem,
 } from '@resumegraph/core';
+import { logRoundEvent, type RoundEvent } from '../calendar/round-activity.js';
+import { NO_OUTBOX } from '../calendar/sync.js';
 import type { ApiDeps } from '../composition.js';
 import { allApplications } from './application-links.js';
 import {
@@ -25,12 +31,6 @@ import {
   taggedJson,
   ifMatchVersion,
 } from './http.js';
-
-type RoundEvent =
-  | 'interview_scheduled'
-  | 'interview_rescheduled'
-  | 'interview_completed'
-  | 'interview_cancelled';
 
 /**
  * Interview rounds on an application, and the schedule across all of them
@@ -49,21 +49,11 @@ export function interviewRoutes(deps: ApiDeps): Hono {
     status: 200 | 201 = 200,
   ) => taggedJson(c, round.version, toInterviewRoundView(round), status);
 
-  /** One entry on the application's log; the application's version is untouched. */
   const logEvent = (owner: string, round: InterviewRound, kind: RoundEvent) =>
-    applications.mutate(owner, round.application_id, (current) => {
-      const at = new Date().toISOString();
-      const entry: ActivityRecord = {
-        id: randomUUID(),
-        owner_id: owner,
-        application_id: current.id,
-        at,
-        kind,
-        round_id: round.id,
-        interview_kind: round.kind,
-      };
-      return { next: { ...current, updated_at: at }, put: [entry] };
-    });
+    logRoundEvent(applications, owner, round, kind);
+  /** Carries a change to the owner's Google calendar, when one is connected (#177). */
+  const outboxFor = async (owner: string) =>
+    deps.calendarSync ? deps.calendarSync.outbox(owner) : NO_OUTBOX;
 
   r.get('/applications/:id/interviews', async (c) => {
     const owner = await deps.owner(c);
@@ -88,14 +78,17 @@ export function interviewRoutes(deps: ApiDeps): Hono {
       { id: randomUUID(), owner_id: owner, application_id: id },
       new Date(),
     );
-    await rounds.create(round);
+    const outbox = await outboxFor(owner);
+    await rounds.create(round, outbox.created(round));
     /* The application went between the read and the write: take the round back. */
     if (!(await logEvent(owner, round, 'interview_scheduled'))) {
-      await rounds.remove(owner, round.id);
+      await rounds.remove(owner, round.id, outbox.removed);
+      await outbox.flush();
       return notFound(c);
     }
+    await outbox.flush();
     c.header('Location', `/interviews/${round.id}`);
-    return withEtag(c, round, 201);
+    return withEtag(c, (await rounds.get(owner, round.id)) ?? round, 201);
   });
 
   r.get('/interviews/:id', async (c) => {
@@ -111,19 +104,46 @@ export function interviewRoutes(deps: ApiDeps): Hono {
     const parsed = await readBody(c, InterviewRoundPatchSchema, {});
     if (!parsed.success) return invalidRequest(c, parsed.error);
 
-    let change: RoundEvent | undefined;
-    const updated = await rounds.update(owner, c.req.param('id'), (current) => {
-      if (expected !== current.version) {
-        throw new ApplicationVersionConflictError(current.version);
+    /* An event added from Google is given its application here (#177). */
+    const attaching = parsed.data.application_id;
+    if (attaching) {
+      if (!(await applications.get(owner, attaching))) return notFound(c);
+      const existing = await rounds.listForApplication(owner, attaching);
+      if (existing.length >= INTERVIEW_LIMITS.perApplication) {
+        throw new ApplicationLimitError('interviews');
       }
-      if (Object.keys(parsed.data).length === 0) return 'unchanged';
-      const result = applyRoundPatch(current, parsed.data, new Date());
-      change = result.change;
-      return result.next;
-    });
+    }
+
+    let events: RoundEvent[] = [];
+    const outbox = await outboxFor(owner);
+    const updated = await rounds.update(
+      owner,
+      c.req.param('id'),
+      (current) => {
+        events = [];
+        if (expected !== current.version) {
+          throw new ApplicationVersionConflictError(current.version);
+        }
+        if (Object.keys(parsed.data).length === 0) return 'unchanged';
+        if (attaching && current.application_id) {
+          throw new RoundAlreadyAttachedError();
+        }
+        if (changesManagedField(current, parsed.data)) {
+          throw new ManagedInGoogleError();
+        }
+        const now = new Date();
+        const { next, change } = applyRoundPatch(current, parsed.data, now);
+        events = [
+          ...(attaching ? (['interview_scheduled'] as const) : []),
+          ...(change ? [change] : []),
+        ];
+        return noteEdits(current, next, now);
+      },
+      outbox.changed,
+    );
     if (!updated) return notFound(c);
-    if (change) {
-      await logEvent(owner, updated, change).catch((error: unknown) =>
+    for (const event of events) {
+      await logEvent(owner, updated, event).catch((error: unknown) =>
         deps.reportFailure(error, {
           process: 'request',
           step: 'interview_activity',
@@ -132,12 +152,19 @@ export function interviewRoutes(deps: ApiDeps): Hono {
         }),
       );
     }
-    return withEtag(c, updated);
+    await outbox.flush();
+    return withEtag(c, (await rounds.get(owner, updated.id)) ?? updated);
   });
 
   r.delete('/interviews/:id', async (c) => {
     const owner = await deps.owner(c);
-    const removed = await rounds.remove(owner, c.req.param('id'));
+    const outbox = await outboxFor(owner);
+    const removed = await rounds.remove(
+      owner,
+      c.req.param('id'),
+      outbox.removed,
+    );
+    await outbox.flush();
     return removed ? c.body(null, 204) : notFound(c);
   });
 
@@ -146,12 +173,16 @@ export function interviewRoutes(deps: ApiDeps): Hono {
     const owner = await deps.owner(c);
     const round = await rounds.get(owner, c.req.param('id'));
     if (!round) return notFound(c);
-    const app = await applications.get(owner, round.application_id);
-    if (!app) return notFound(c);
+    const app = round.application_id
+      ? await applications.get(owner, round.application_id)
+      : null;
+    if (round.application_id && !app) return notFound(c);
     const body = toIcs(
       toInterviewRoundView(round),
       app,
-      `${appUrl}/applications/${encodeURIComponent(app.id)}?tab=interviews`,
+      app
+        ? `${appUrl}/applications/${encodeURIComponent(app.id)}?tab=interviews`
+        : `${appUrl}/calendar`,
     );
     return c.body(body, 200, {
       'content-type': 'text/calendar; charset=utf-8',
@@ -160,16 +191,20 @@ export function interviewRoutes(deps: ApiDeps): Hono {
     });
   });
 
-  /* Rounds and deadlines across active applications, summaries only. */
+  /* Rounds and deadlines across active applications, events with none, and what
+     Google suggests: summaries only. */
   r.get('/schedule', async (c) => {
     const owner = await deps.owner(c);
     const query = ScheduleQuerySchema.safeParse(c.req.query());
     if (!query.success) return invalidRequest(c, query.error);
     const { from, to } = query.data;
-    const [inWindow, apps, due] = await Promise.all([
+    const [inWindow, apps, due, suggested] = await Promise.all([
       rounds.listInWindow(owner, from, to),
       allApplications(deps, owner),
       deps.reminderStore.listInWindow(owner, from, to),
+      deps.calendarSync
+        ? deps.calendarSuggestionStore.listInWindow(owner, from, to)
+        : [],
     ]);
     const active = new Map(
       apps.filter((a) => !a.archived).map((a) => [a.id, a]),
@@ -178,8 +213,10 @@ export function interviewRoutes(deps: ApiDeps): Hono {
     const toDay = to.slice(0, 10);
     const items: ScheduleItem[] = [
       ...inWindow.flatMap((round) => {
+        if (!round.application_id)
+          return [scheduleItemOf(toInterviewRoundView(round), null)];
         const app = active.get(round.application_id);
-        return app ? [scheduleItemOf(round, app)] : [];
+        return app ? [scheduleItemOf(toInterviewRoundView(round), app)] : [];
       }),
       ...[...active.values()]
         .filter(
@@ -207,6 +244,10 @@ export function interviewRoutes(deps: ApiDeps): Hono {
           due: reminder.due,
           status: reminder.status,
         })),
+      ...suggested.map((s): ScheduleItem => ({
+        type: 'suggestion',
+        ...toSuggestionView(s),
+      })),
     ];
     return c.json({ items });
   });

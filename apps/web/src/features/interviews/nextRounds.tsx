@@ -45,6 +45,7 @@ export function useNextRounds(client: ApplicationClient, enabled: boolean) {
           if (item.type !== 'interview' || item.status !== 'scheduled')
             continue;
           if (item.starts_at < weekEnd) week += 1;
+          if (!item.application_id) continue;
           const held = soonest.get(item.application_id);
           if (!held || item.starts_at < held.starts_at)
             soonest.set(item.application_id, item);

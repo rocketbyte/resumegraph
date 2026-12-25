@@ -48,6 +48,7 @@ type NewActivity = ActivityEntry extends infer E
     ? Omit<E, 'id' | 'application_id' | 'at'>
     : never
   : never;
+import { NO_OUTBOX } from '../calendar/sync.js';
 import type { ApiDeps } from '../composition.js';
 import {
   allApplications,
@@ -452,9 +453,17 @@ export function applicationRoutes(deps: ApiDeps): Hono {
     if (!(await store.get(owner, id))) return notFound(c);
     /* Rounds first (#126): an orphan left by a crash still carries the owner,
        so the account eraser finds it. */
-    await deps.interviewRoundStore.removeForApplication(owner, id);
+    const outbox = deps.calendarSync
+      ? await deps.calendarSync.outbox(owner)
+      : NO_OUTBOX;
+    await deps.interviewRoundStore.removeForApplication(
+      owner,
+      id,
+      outbox.removed,
+    );
     await deps.reminderStore.removeForApplication(owner, id);
     const removed = await store.remove(owner, id);
+    await outbox.flush();
     return removed ? c.body(null, 204) : notFound(c);
   });
 

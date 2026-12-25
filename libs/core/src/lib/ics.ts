@@ -1,18 +1,5 @@
-import type { InterviewKind } from './interview-kind.js';
+import { kindTitle } from './google-calendar.js';
 import { roundEndsAt, type InterviewRoundView } from './interview-round.js';
-
-const KIND_NAMES: Record<InterviewKind, string> = {
-  recruiter_call: 'Recruiter call',
-  phone_screen: 'Phone screen',
-  technical: 'Technical interview',
-  behavioral: 'Behavioral interview',
-  case_study: 'Case study',
-  take_home: 'Take-home due',
-  panel: 'Panel interview',
-  onsite: 'Onsite',
-  final: 'Final interview',
-  other: 'Interview',
-};
 
 /** RFC 5545 §3.3.11: backslash, semicolon, comma and newlines are escaped. */
 export function escapeIcsText(value: string): string {
@@ -51,15 +38,17 @@ const stamp = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
  * Carries the kind, company, role, time, place and a link back — never prep
  * notes or a reflection.
  *
- * @param appUrl the application's page, linked from the event.
+ * @param app the round's application; null for an event that has none.
+ * @param appUrl the page linked from the event.
  */
 export function toIcs(
   round: InterviewRoundView,
-  app: { title: string; company: string },
+  app: { title: string; company: string } | null,
   appUrl: string,
   now: Date = new Date(),
 ): string {
   const ends = roundEndsAt(round);
+  const title = round.title ?? kindTitle(round.kind);
   const place = round.location ?? round.meeting_url;
   const lines = [
     'BEGIN:VCALENDAR',
@@ -72,10 +61,10 @@ export function toIcs(
     `DTSTAMP:${stamp(now.toISOString())}`,
     `DTSTART:${stamp(round.starts_at)}`,
     ...(ends ? [`DTEND:${stamp(ends)}`] : []),
-    `SUMMARY:${escapeIcsText(`${round.title ?? KIND_NAMES[round.kind]} — ${app.company}`)}`,
+    `SUMMARY:${escapeIcsText(app ? `${title} — ${app.company}` : title)}`,
     ...(place ? [`LOCATION:${escapeIcsText(place)}`] : []),
     ...(round.meeting_url ? [`URL:${round.meeting_url}`] : []),
-    `DESCRIPTION:${escapeIcsText(`${app.title} at ${app.company}\n${appUrl}`)}`,
+    `DESCRIPTION:${escapeIcsText(app ? `${app.title} at ${app.company}\n${appUrl}` : appUrl)}`,
     ...(round.status === 'cancelled' ? ['STATUS:CANCELLED'] : []),
     'END:VEVENT',
     'END:VCALENDAR',

@@ -5,9 +5,10 @@ import {
   toApplicationView,
   toInterviewRoundView,
   toReminderView,
+  toSuggestionView,
   type ApplicationRecord,
   type ApplicationStore,
-  type InterviewRoundStore,
+  type InterviewRound,
   type CoverLetterView,
   type DataStore,
   type PersonalDataExport,
@@ -29,6 +30,8 @@ type ExportDeps = Pick<
   | 'resumeVersionStore'
   | 'sharedResumeStore'
   | 'assessmentResultStore'
+  | 'calendarConnectionStore'
+  | 'calendarSuggestionStore'
 > & { readUsage: (uid: string) => Promise<PersonalDataExport['usage']> };
 
 function kept(store: DataStore): string {
@@ -64,10 +67,9 @@ async function allPages<T>(
 /** Each application, archived or not, with its whole activity log and its rounds. */
 async function exportApplications(
   store: ApplicationStore,
-  rounds: InterviewRoundStore,
+  allRounds: InterviewRound[],
   uid: string,
 ) {
-  const allRounds = await rounds.listAllForOwner(uid);
   const limit = 200;
   const records: ApplicationRecord[] = [
     ...(await allPages((cursor) =>
@@ -112,20 +114,32 @@ export async function buildPersonalDataExport(
       deps.subscriptionStore.get(uid),
       deps.purchaseStore.listByOwner(uid),
     ]);
-  const [runs, letters, versions, applications, reminders, shares, scores] =
-    await Promise.all([
-      Promise.all(summaries.map((s) => deps.runStore.get(s.run_id, uid))),
-      Promise.all(
-        letterSummaries.map((s) => deps.coverLetterStore.getById(uid, s.id)),
-      ),
-      Promise.all(
-        summaries.map((s) => deps.resumeVersionStore.listFull(s.run_id, uid)),
-      ),
-      exportApplications(deps.applicationStore, deps.interviewRoundStore, uid),
-      deps.reminderStore.listAllForOwner(uid),
-      deps.sharedResumeStore.listByOwner(uid),
-      deps.assessmentResultStore.listByOwner(uid),
-    ]);
+  const rounds = await deps.interviewRoundStore.listAllForOwner(uid);
+  const [
+    runs,
+    letters,
+    versions,
+    applications,
+    reminders,
+    shares,
+    scores,
+    calendar,
+    calendarSuggestions,
+  ] = await Promise.all([
+    Promise.all(summaries.map((s) => deps.runStore.get(s.run_id, uid))),
+    Promise.all(
+      letterSummaries.map((s) => deps.coverLetterStore.getById(uid, s.id)),
+    ),
+    Promise.all(
+      summaries.map((s) => deps.resumeVersionStore.listFull(s.run_id, uid)),
+    ),
+    exportApplications(deps.applicationStore, rounds, uid),
+    deps.reminderStore.listAllForOwner(uid),
+    deps.sharedResumeStore.listByOwner(uid),
+    deps.assessmentResultStore.listByOwner(uid),
+    deps.calendarConnectionStore.get(uid),
+    deps.calendarSuggestionStore.listAllForOwner(uid),
+  ]);
 
   return {
     format: PERSONAL_DATA_EXPORT_FORMAT,
@@ -137,6 +151,24 @@ export async function buildPersonalDataExport(
     cover_letters: letters.filter((l): l is CoverLetterView => l !== null),
     career_profile: career,
     applications,
+    interviews_without_application: rounds
+      .filter((r) => !r.application_id)
+      .map(toInterviewRoundView),
+    /* Field by field: the record also holds the sealed credential. */
+    google_calendar:
+      calendar && calendar.state !== 'pending'
+        ? {
+            calendar_name: calendar.calendar_name ?? '',
+            state: calendar.state,
+            ...(calendar.connected_at && {
+              connected_at: calendar.connected_at,
+            }),
+            ...(calendar.last_synced_at && {
+              last_synced_at: calendar.last_synced_at,
+            }),
+          }
+        : null,
+    calendar_suggestions: calendarSuggestions.map(toSuggestionView),
     reminders: reminders.map(toReminderView),
     resume_versions: versions.flat().map((v) => ({
       run_id: v.run_id,

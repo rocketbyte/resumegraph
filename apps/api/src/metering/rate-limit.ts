@@ -28,7 +28,9 @@ export type RateLimitedWork =
   | 'assessment_prepare'
   | 'assessment_grade'
   | 'referral_claim'
-  | 'coupon_redeem';
+  | 'coupon_redeem'
+  | 'calendar_connect'
+  | 'calendar_sync';
 
 const HOUR = 3600;
 
@@ -53,6 +55,10 @@ const DEFAULT_LIMITS: Record<RateLimitedWork, number> = {
   referral_claim: 20,
   // Coupons are hand-delivered: one entry, maybe a typo (#164).
   coupon_redeem: 10,
+  // Connecting a Google calendar: once, with a few false starts (#177).
+  calendar_connect: 20,
+  // Opening the app syncs at most every five minutes; the rest is the button.
+  calendar_sync: 60,
 };
 
 const ENV: Record<RateLimitedWork, string> = {
@@ -66,6 +72,8 @@ const ENV: Record<RateLimitedWork, string> = {
   assessment_grade: 'CVGS_LIMIT_ASSESSMENT_GRADE_PER_HOUR',
   referral_claim: 'CVGS_LIMIT_REFERRAL_CLAIM_PER_HOUR',
   coupon_redeem: 'CVGS_LIMIT_COUPON_REDEEM_PER_HOUR',
+  calendar_connect: 'CVGS_LIMIT_CALENDAR_CONNECT_PER_HOUR',
+  calendar_sync: 'CVGS_LIMIT_CALENDAR_SYNC_PER_HOUR',
 };
 
 function limitFor(work: RateLimitedWork): number {

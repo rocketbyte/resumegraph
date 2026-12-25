@@ -44,6 +44,11 @@ import {
   type UserProfile,
   type InterviewRound,
   type InterviewRoundStore,
+  type CalendarConnection,
+  type CalendarConnectionStore,
+  type CalendarSuggestion,
+  type CalendarSuggestionStore,
+  type CalendarSyncJob,
   type Reminder,
   type ReminderStore,
   claimRefusal,
@@ -907,7 +912,15 @@ export function createInMemoryApplicationStore(): ApplicationStore {
   };
 }
 
-export function createInMemoryInterviewRoundStore(): InterviewRoundStore {
+/** Changes waiting for Google, held where the round store can write them too. */
+export type InMemoryCalendarJobs = Map<string, CalendarSyncJob>;
+
+export function createInMemoryInterviewRoundStore(
+  jobs: InMemoryCalendarJobs = new Map(),
+): InterviewRoundStore {
+  const keep = (job: CalendarSyncJob | undefined) => {
+    if (job) jobs.set(job.id, { ...job });
+  };
   const rounds = new Map<string, InterviewRound>();
   const copy = <T>(value: T): T => structuredClone(value);
   const mine = (owner_id: string) =>
@@ -932,9 +945,10 @@ export function createInMemoryInterviewRoundStore(): InterviewRoundStore {
     return count;
   };
   return {
-    async create(round) {
+    async create(round, job) {
       if (rounds.has(round.id)) throw new Error('already exists');
       rounds.set(round.id, copy(round));
+      keep(job);
     },
     async get(owner_id, id) {
       const round = owned(id, owner_id);
@@ -950,29 +964,144 @@ export function createInMemoryInterviewRoundStore(): InterviewRoundStore {
         .filter((r) => r.starts_at >= from && r.starts_at < to)
         .map(copy);
     },
+    async listByGoogleEvents(owner_id, event_ids) {
+      return mine(owner_id)
+        .filter((r) => r.google && event_ids.includes(r.google.event_id))
+        .map(copy);
+    },
     async listAllForOwner(owner_id) {
       return mine(owner_id).map(copy);
     },
-    async update(owner_id, id, fn) {
+    async update(owner_id, id, fn, jobOf) {
       const current = owned(id, owner_id);
       if (!current) return null;
       const next = fn(copy(current));
       if (next === 'unchanged') return copy(current);
       rounds.set(id, copy(next));
+      keep(jobOf?.(current, next));
       return copy(next);
     },
-    async remove(owner_id, id) {
-      if (!owned(id, owner_id)) return false;
+    async remove(owner_id, id, jobOf) {
+      const round = owned(id, owner_id);
+      if (!round) return false;
       rounds.delete(id);
+      keep(jobOf?.(round));
       return true;
     },
-    async removeForApplication(owner_id, application_id) {
-      return dropWhere(
-        (r) => r.owner_id === owner_id && r.application_id === application_id,
+    async removeForApplication(owner_id, application_id, jobOf) {
+      const going = mine(owner_id).filter(
+        (r) => r.application_id === application_id,
       );
+      for (const round of going) {
+        rounds.delete(round.id);
+        keep(jobOf?.(round));
+      }
+      return going.length;
     },
     async removeAllForOwner(owner_id) {
       return dropWhere((r) => r.owner_id === owner_id);
+    },
+  };
+}
+
+export function createInMemoryCalendarConnectionStore(
+  jobs: InMemoryCalendarJobs = new Map(),
+): CalendarConnectionStore {
+  const connections = new Map<string, CalendarConnection>();
+  const copy = <T>(value: T): T => structuredClone(value);
+  return {
+    async get(owner_id) {
+      return copy(connections.get(owner_id) ?? null);
+    },
+    async update(owner_id, fn) {
+      const next = fn(copy(connections.get(owner_id) ?? null));
+      if (next) connections.set(owner_id, copy(next));
+      return copy(connections.get(owner_id) ?? null);
+    },
+    async findByChannel(channel_id) {
+      return copy(
+        [...connections.values()].find((c) => c.channel?.id === channel_id) ??
+          null,
+      );
+    },
+    async due(now, limit) {
+      return [...connections.values()]
+        .filter((c) => c.next_sync_at && c.next_sync_at <= now.toISOString())
+        .slice(0, limit)
+        .map((c) => c.owner_id);
+    },
+    async remove(owner_id) {
+      return connections.delete(owner_id);
+    },
+    async putJobs(list) {
+      for (const job of list) jobs.set(job.id, { ...job });
+    },
+    async dueJobs(now, limit) {
+      return [...jobs.values()]
+        .filter((j) => j.next_attempt_at <= now.toISOString())
+        .slice(0, limit)
+        .map(copy);
+    },
+    async listJobs(owner_id) {
+      return [...jobs.values()]
+        .filter((j) => j.owner_id === owner_id)
+        .map(copy);
+    },
+    async settleJob(job, next) {
+      if (jobs.get(job.id)?.revision !== job.revision) return;
+      if (next) jobs.set(job.id, { ...next });
+      else jobs.delete(job.id);
+    },
+    async removeJobs(owner_id) {
+      return removeWhere(jobs, (j) => j.owner_id === owner_id);
+    },
+  };
+}
+
+export function createInMemoryCalendarSuggestionStore(): CalendarSuggestionStore {
+  const store = new Map<string, CalendarSuggestion>();
+  const mine = (owner_id: string) =>
+    [...store.values()]
+      .filter(
+        (s) => s.owner_id === owner_id && Date.parse(s.expires_at) > Date.now(),
+      )
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+      .map((s) => ({ ...s }));
+  return {
+    async get(owner_id, id) {
+      return mine(owner_id).find((s) => s.id === id) ?? null;
+    },
+    async getMany(owner_id, ids) {
+      return mine(owner_id).filter((s) => ids.includes(s.id));
+    },
+    async put(suggestions) {
+      for (const s of suggestions) {
+        assertFirestoreStorable(s);
+        store.set(s.id, { ...s });
+      }
+    },
+    async remove(owner_id, ids) {
+      removeWhere(store, (s) => s.owner_id === owner_id && ids.includes(s.id));
+    },
+    async listInWindow(owner_id, from, to) {
+      return mine(owner_id).filter(
+        (s) => s.starts_at >= from && s.starts_at < to,
+      );
+    },
+    async listAllForOwner(owner_id) {
+      return mine(owner_id);
+    },
+    async countFrom(owner_id, from) {
+      return mine(owner_id).filter((s) => s.starts_at >= from).length;
+    },
+    async removeSeries(owner_id, series_id) {
+      return removeWhere(
+        store,
+        (s) => s.owner_id === owner_id && s.series_id === series_id,
+      );
+    },
+    async removeAllForOwner(owner_id) {
+      return removeWhere(store, (s) => s.owner_id === owner_id);
     },
   };
 }

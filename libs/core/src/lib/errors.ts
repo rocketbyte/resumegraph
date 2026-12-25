@@ -314,3 +314,96 @@ export class AssessmentExpiredError extends DomainError {
     super('the assessment expired', 'assessment_expired');
   }
 }
+
+/**
+ * Google refuses the stored access — the owner withdrew it, or it expired. Only
+ * reconnecting repairs it (`google-calendar-sync`, #177).
+ */
+export class GoogleAccessRevokedError extends DomainError {
+  constructor() {
+    super('Google refused the stored access', 'google_access_revoked');
+  }
+}
+
+/** Google is busy, limiting or unreachable: the same request may work later. */
+export class GoogleUnavailableError extends DomainError {
+  constructor(readonly status?: number) {
+    super(
+      `Google Calendar is unavailable (${status ?? 'no answer'})`,
+      'google_unavailable',
+    );
+  }
+}
+
+/** The saved sync position is too old: read the calendar again in full. */
+export class GoogleSyncExpiredError extends DomainError {
+  constructor() {
+    super('the sync position has expired', 'google_sync_expired');
+  }
+}
+
+/** The event is not there. */
+export class GoogleEventMissingError extends DomainError {
+  constructor() {
+    super('the event does not exist in Google', 'google_event_missing');
+  }
+}
+
+/** The event changed since it was read (`changed`), or its id is taken (`exists`). */
+export class GoogleEventConflictError extends DomainError {
+  constructor(readonly reason: 'changed' | 'exists') {
+    super(`the event conflicts (${reason})`, 'google_event_conflict');
+  }
+}
+
+/** Google refused the request itself. Never carries Google's message: it may quote the event. */
+export class GoogleRequestError extends DomainError {
+  constructor(
+    readonly status: number,
+    readonly reason: string,
+  ) {
+    super(`Google refused the request (${status} ${reason})`, 'google_request');
+  }
+}
+
+/** The return from Google's page is unknown here: not this account's, used, or older than ten minutes. */
+export class CalendarAuthorizationError extends DomainError {
+  constructor(readonly reason: 'invalid_state' | 'access_not_granted') {
+    super(`the calendar was not connected (${reason})`, reason);
+  }
+}
+
+/** The app's Google Calendar connection is not configured in this deployment. */
+export class CalendarNotConfiguredError extends DomainError {
+  constructor() {
+    super('Google Calendar is not configured', 'calendar_unavailable');
+  }
+}
+
+/** The owner has no working connection to sync. */
+export class CalendarNotConnectedError extends DomainError {
+  constructor() {
+    super('no Google calendar is connected', 'calendar_not_connected');
+  }
+}
+
+/** The calendar could not be read. Already reported where it failed, and retried by the server. */
+export class CalendarSyncFailedError extends DomainError {
+  constructor() {
+    super('the calendar could not be synced', 'calendar_sync_failed');
+  }
+}
+
+/** Time, title and place of this event change only in Google. */
+export class ManagedInGoogleError extends DomainError {
+  constructor() {
+    super('this event is managed in Google Calendar', 'managed_in_google');
+  }
+}
+
+/** The round already belongs to an application. */
+export class RoundAlreadyAttachedError extends DomainError {
+  constructor() {
+    super('the round already has an application', 'already_attached');
+  }
+}

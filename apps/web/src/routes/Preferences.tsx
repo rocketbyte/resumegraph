@@ -20,6 +20,7 @@ import {
 import { signOut as realSignOut, type SignInMethod } from '../auth.js';
 import { TooManyAttemptsError } from '../api.js';
 import { DeleteAccountDialog } from './DeleteAccountDialog.js';
+import { GoogleCalendarRow } from '../features/google-calendar/GoogleCalendarRow.js';
 import { TimeZoneRow } from '../features/time-zone/TimeZoneRow.js';
 import {
   LOCALE_NAMES,
@@ -353,6 +354,7 @@ export function Preferences({
               >
                 <ThemeToggle />
               </SettingsRow>
+              <GoogleCalendarRow />
             </div>
           </SettingsSection>
 

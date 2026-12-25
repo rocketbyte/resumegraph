@@ -439,6 +439,11 @@ jobs:
           # Skills assessments (#146). The key is the SYNAPSET_API_KEY secret in
           # Secret Manager, bound in main.ts; only the service's address is here.
           SYNAPSET_URL: ${{ vars.SYNAPSET_URL || 'https://synapset-dev-api-cwsrlaqchq-uc.a.run.app' }}
+          # Google Calendar (#177). Off while the client id is unset. Its secrets,
+          # GOOGLE_CALENDAR_CLIENT_SECRET and CALENDAR_TOKEN_KEY, are in Secret
+          # Manager and must exist before a deploy even while it is off.
+          GOOGLE_CALENDAR_CLIENT_ID: ${{ vars.GOOGLE_CALENDAR_CLIENT_ID }}
+          GOOGLE_CALENDAR_WEBHOOK_URL: ${{ vars.GOOGLE_CALENDAR_WEBHOOK_URL || 'https://api-vj3vuqcllq-uc.a.run.app/webhooks/google-calendar' }}
           RELEASE: ${{ needs.changes.outputs.release }}
         run: |
           set -euo pipefail
@@ -480,6 +485,8 @@ jobs:
             echo "CVGS_GUEST_RUNS_PER_DAY=${CVGS_GUEST_RUNS_PER_DAY}"
             echo "CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR=${CVGS_LIMIT_GUEST_EXTRACT_PER_IP_PER_HOUR}"
             echo "SYNAPSET_URL=${SYNAPSET_URL}"
+            echo "GOOGLE_CALENDAR_CLIENT_ID=${GOOGLE_CALENDAR_CLIENT_ID}"
+            echo "GOOGLE_CALENDAR_WEBHOOK_URL=${GOOGLE_CALENDAR_WEBHOOK_URL}"
           } > apps/api/.env.deploy
           for key in CVGS_CORS_ORIGIN CVGS_RESUME_BUCKET; do
             if ! grep -q "^${key}=." apps/api/.env.deploy; then

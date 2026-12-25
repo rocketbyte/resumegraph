@@ -9,6 +9,8 @@
  * decided the lifetime of — which is the failure this file exists to prevent.
  */
 
+import { CALENDAR_SYNC } from './google-calendar.js';
+
 /** Why a store may hold the data at all (GDPR Art. 6(1) terms, used worldwide). */
 export type LegalBasis =
   /** Needed to provide the service the account asked for. */
@@ -124,8 +126,44 @@ export const DATA_INVENTORY = [
     store: 'interview_rounds',
     medium: 'firestore',
     holds:
-      'Each interview round on an application: its kind, time and time zone, format, place or meeting link, the candidate’s prep notes and reflection.',
+      'Each interview round, and each event added from Google Calendar: its kind, time and time zone, format, place or meeting link, the candidate’s prep notes and reflection, and which Google event it matches.',
     category: 'content',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'calendar_connections',
+    medium: 'firestore',
+    holds:
+      'The connected Google calendar (#177): its name, the access Google granted, encrypted, when it last synced, and unreadable markers of the events dismissed. Deleted on disconnecting.',
+    category: 'account',
+    basis: 'contract',
+    retention: { kind: 'until_deleted' },
+    on_account_deletion: 'erase',
+  },
+  {
+    store: 'calendar_suggestions',
+    medium: 'firestore',
+    holds:
+      'Each upcoming Google Calendar event not decided on yet: its title, times, place and meeting link. Never guests or the description. Deleted when it is added or dismissed, or seven days after it ends.',
+    category: 'content',
+    basis: 'contract',
+    retention: {
+      kind: 'ttl',
+      hours:
+        (CALENDAR_SYNC.windowDays + CALENDAR_SYNC.suggestionDays) *
+        HOURS_PER_DAY,
+    },
+    on_account_deletion: 'erase',
+    ttl_field: 'expires_ttl',
+  },
+  {
+    store: 'calendar_sync_jobs',
+    medium: 'firestore',
+    holds:
+      'Which interview changes are still to be sent to Google Calendar. Ids and times only, deleted once sent.',
+    category: 'operational',
     basis: 'contract',
     retention: { kind: 'until_deleted' },
     on_account_deletion: 'erase',

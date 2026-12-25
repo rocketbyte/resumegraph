@@ -18,6 +18,8 @@ import type {
   ResumeVersionStore,
   ApplicationStore,
   InterviewRoundStore,
+  CalendarConnectionStore,
+  CalendarSuggestionStore,
   ReminderStore,
   SharedResumeStore,
   AssessmentProvider,
@@ -46,6 +48,11 @@ import { createLoadTestLlm, readLoadTestLatency } from './dev/load-test-llm.js';
 import { createFirestoreRunStore } from './adapters/firestore-run-store.js';
 import { createFirestoreApplicationStore } from './adapters/firestore-application-store.js';
 import { createFirestoreInterviewRoundStore } from './adapters/firestore-interview-round-store.js';
+import { createFirestoreCalendarConnectionStore } from './adapters/firestore-calendar-connection-store.js';
+import { createFirestoreCalendarSuggestionStore } from './adapters/firestore-calendar-suggestion-store.js';
+import { createGoogleCalendar } from './adapters/google-calendar.js';
+import { createSealer } from './calendar/seal.js';
+import { makeCalendarSync, type CalendarSync } from './calendar/sync.js';
 import { createFirestoreReminderStore } from './adapters/firestore-reminder-store.js';
 import { createFirestoreCoverLetterStore } from './adapters/firestore-cover-letter-store.js';
 import { createFirestoreProfileStore } from './adapters/firestore-profile-store.js';
@@ -103,6 +110,9 @@ import {
   createInMemoryPendingMergeStore,
   createInMemoryApplicationStore,
   createInMemoryInterviewRoundStore,
+  createInMemoryCalendarConnectionStore,
+  createInMemoryCalendarSuggestionStore,
+  type InMemoryCalendarJobs,
   createInMemoryReminderStore,
   createInMemoryCoverLetterStore,
   createInMemoryFileStore,
@@ -218,6 +228,12 @@ export interface ApiDeps {
   applicationStore: ApplicationStore;
   /** Interview rounds on those applications (#126). */
   interviewRoundStore: InterviewRoundStore;
+  /** The connected Google calendars, and the changes waiting for them (#177). */
+  calendarConnectionStore: CalendarConnectionStore;
+  /** Google events the owner has not decided on (#177). */
+  calendarSuggestionStore: CalendarSuggestionStore;
+  /** Keeps both calendars in step. Absent when not configured: nothing of it is shown. */
+  calendarSync?: CalendarSync;
   /** The owner's reminders (#127). */
   reminderStore: ReminderStore;
   profileStore: ProfileStore;
@@ -310,6 +326,10 @@ export interface DepOverrides {
   coverLetterStore?: CoverLetterStore;
   applicationStore?: ApplicationStore;
   interviewRoundStore?: InterviewRoundStore;
+  calendarConnectionStore?: CalendarConnectionStore;
+  calendarSuggestionStore?: CalendarSuggestionStore;
+  /** Stands in for the settings, with a `fetch` that reaches no real Google. */
+  googleCalendar?: GoogleCalendarSettings;
   reminderStore?: ReminderStore;
   profileStore?: ProfileStore;
   careerProfileStore?: CareerProfileStore;
@@ -556,6 +576,49 @@ function buildPayments(
   };
 }
 
+export interface GoogleCalendarSettings {
+  clientId: string;
+  clientSecret: string;
+  tokenKey: string;
+  appUrl: string;
+  webhookUrl?: string;
+  fetch?: typeof fetch;
+}
+
+/**
+ * The Google Calendar connection's settings, or absent (#177). An empty client
+ * id is how the feature is kept off, so it says nothing; a client id with
+ * something else missing is a mistake, and is reported.
+ */
+export function readGoogleCalendarSettings(
+  env: NodeJS.ProcessEnv = process.env,
+): GoogleCalendarSettings | undefined {
+  const clientId = env['GOOGLE_CALENDAR_CLIENT_ID']?.trim();
+  if (!clientId) return undefined;
+  const clientSecret = env['GOOGLE_CALENDAR_CLIENT_SECRET']?.trim();
+  const tokenKey = env['CALENDAR_TOKEN_KEY']?.trim();
+  const appUrl = (env['CVGS_APP_URL'] ?? '').replace(/\/$/, '');
+  if (!clientSecret || !tokenKey || !appUrl) {
+    /* Deploy-time discovery binds no secret; only a running service can judge. */
+    if (isDeployedRuntime(env)) {
+      const message =
+        '[calendar] GOOGLE_CALENDAR_CLIENT_ID is set, but the client secret, ' +
+        'CALENDAR_TOKEN_KEY or CVGS_APP_URL is missing; Google Calendar is off.';
+      console.error(message);
+      Sentry.captureMessage(message, 'error');
+    }
+    return undefined;
+  }
+  const webhookUrl = env['GOOGLE_CALENDAR_WEBHOOK_URL']?.trim();
+  return {
+    clientId,
+    clientSecret,
+    tokenKey,
+    appUrl,
+    ...(webhookUrl && { webhookUrl }),
+  };
+}
+
 /**
  * The same async function, reporting what it throws before re-throwing it — for
  * a dependency whose caller deliberately degrades on failure (the usage view
@@ -713,12 +776,28 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
         ? createInMemoryApplicationStore()
         : createFirestoreApplicationStore()),
   );
+  /* Shared, because a round and its waiting change are written together (#177). */
+  const memoryCalendarJobs: InMemoryCalendarJobs = new Map();
   const interviewRoundStore = traceStore(
     'interview_rounds',
     overrides.interviewRoundStore ??
       (memory
-        ? createInMemoryInterviewRoundStore()
+        ? createInMemoryInterviewRoundStore(memoryCalendarJobs)
         : createFirestoreInterviewRoundStore()),
+  );
+  const calendarConnectionStore = traceStore(
+    'calendar_connections',
+    overrides.calendarConnectionStore ??
+      (memory
+        ? createInMemoryCalendarConnectionStore(memoryCalendarJobs)
+        : createFirestoreCalendarConnectionStore()),
+  );
+  const calendarSuggestionStore = traceStore(
+    'calendar_suggestions',
+    overrides.calendarSuggestionStore ??
+      (memory
+        ? createInMemoryCalendarSuggestionStore()
+        : createFirestoreCalendarSuggestionStore()),
   );
   const reminderStore = traceStore(
     'reminders',
@@ -810,6 +889,26 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
       ? createInMemoryIdentityDirectory()
       : createFirebaseIdentityDirectory());
 
+  const calendarSettings =
+    overrides.googleCalendar ?? readGoogleCalendarSettings();
+  const calendarSync =
+    calendarSettings &&
+    makeCalendarSync({
+      google: createGoogleCalendar({
+        ...calendarSettings,
+        redirectUrl: `${calendarSettings.appUrl}/calendar/google/return`,
+      }),
+      sealer: createSealer(calendarSettings.tokenKey),
+      connections: calendarConnectionStore,
+      suggestions: calendarSuggestionStore,
+      rounds: interviewRoundStore,
+      applications: applicationStore,
+      appUrl: calendarSettings.appUrl,
+      notifications: Boolean(calendarSettings.webhookUrl),
+      reportFailure,
+      resolveFailure: makeResolveFailure(failureLog, reportFailure),
+    });
+
   /*
    * Account deletion erases through the same stores every route uses, so what
    * it deletes is what the product wrote — there is no second map of where
@@ -823,6 +922,17 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
     application_activity: (uid) =>
       applicationStore.removeAllActivityForOwner(uid),
     interview_rounds: (uid) => interviewRoundStore.removeAllForOwner(uid),
+    /* Disconnecting withdraws the access at Google too (#177). With the feature
+       off there is no client to do it with, and the record still goes. */
+    calendar_connections: async (uid) =>
+      (await (calendarSync
+        ? calendarSync.disconnect(uid)
+        : calendarConnectionStore.remove(uid)))
+        ? 1
+        : 0,
+    calendar_suggestions: (uid) =>
+      calendarSuggestionStore.removeAllForOwner(uid),
+    calendar_sync_jobs: (uid) => calendarConnectionStore.removeJobs(uid),
     reminders: (uid) => reminderStore.removeAllForOwner(uid),
     career_profiles: async (uid) => {
       const existed = (await careerProfileStore.get(uid)) !== null;
@@ -940,6 +1050,9 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
     coverLetterStore,
     applicationStore,
     interviewRoundStore,
+    calendarConnectionStore,
+    calendarSuggestionStore,
+    ...(calendarSync && { calendarSync }),
     reminderStore,
     profileStore,
     careerProfileStore,
@@ -1063,6 +1176,8 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
           resumeVersionStore,
           sharedResumeStore,
           assessmentResultStore,
+          calendarConnectionStore,
+          calendarSuggestionStore,
           readUsage: (owner) => counters.read(owner),
         },
         uid,

@@ -85,6 +85,7 @@ export interface ApplicationClient {
   clearSubmission(id: string): Promise<ApplicationView>;
   /** An application's interview rounds, soonest first (#126). */
   listRounds(id: string): Promise<InterviewRoundView[]>;
+  getRound(roundId: string): Promise<InterviewRoundView>;
   scheduleRound(
     id: string,
     round: NewInterviewRound,
@@ -280,6 +281,8 @@ export function createApplicationClient(base = BASE): ApplicationClient {
       json(call('PUT', `${path(id)}/submission`, submission)),
     clearSubmission: (id) => json(call('DELETE', `${path(id)}/submission`)),
     listRounds: (id) => json(call('GET', `${path(id)}/interviews`)),
+    getRound: (roundId) =>
+      json(call('GET', `/interviews/${encodeURIComponent(roundId)}`)),
     scheduleRound: (id, round) =>
       json(call('POST', `${path(id)}/interviews`, round)),
     updateRound: (roundId, version, patch) =>

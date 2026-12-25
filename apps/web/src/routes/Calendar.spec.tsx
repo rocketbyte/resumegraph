@@ -7,9 +7,10 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ScheduleItem } from '@resumegraph/core';
+import type { InterviewRoundView, ScheduleItem } from '@resumegraph/core';
 import { Calendar } from './Calendar';
-import type { ApplicationClient } from '../api';
+import type { ApplicationClient, CalendarClient } from '../api';
+import { GoogleCalendarProvider } from '../features/google-calendar/googleCalendar';
 import { dayKey } from '../features/interviews/rounds';
 import { formatDate, setActiveZone } from '../i18n/index.js';
 
@@ -66,6 +67,7 @@ function client(items: ScheduleItem[] = [round]) {
       ],
     })),
     scheduleRound: vi.fn(async () => ({})),
+    updateRound: vi.fn(async () => ({})),
     roundCalendarFile: vi.fn(),
   } as unknown as ApplicationClient;
 }
@@ -181,5 +183,107 @@ describe('Calendar', () => {
         time_zone: 'America/Santo_Domingo',
       }),
     );
+  });
+
+  it('adds what Google suggests before its panel opens, and dismisses the rest', async () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const suggestion = (id: string, title: string, hour: number) =>
+      ({
+        type: 'suggestion',
+        id,
+        title,
+        starts_at: at(1, hour).toISOString(),
+        ends_at: at(1, hour + 1).toISOString(),
+        time_zone: zone,
+        repeats: false,
+      }) satisfies ScheduleItem;
+    /* What the server holds: the screen reads it again after each decision. */
+    let held: ScheduleItem[] = [
+      suggestion('s1', 'Call with Acme', 10),
+      suggestion('s2', 'Dentist', 12),
+    ];
+    const without = (id: string) =>
+      held.filter((i) => i.type !== 'suggestion' || i.id !== id);
+    const added: InterviewRoundView = {
+      id: 'r9',
+      title: 'Call with Acme',
+      kind: 'other',
+      status: 'scheduled',
+      starts_at: at(1, 10).toISOString(),
+      /* A name Google sends and browsers list as Asia/Calcutta. */
+      time_zone: 'Asia/Kolkata',
+      google: { managed: true },
+      duration_minutes: 60,
+      version: 1,
+      created_at: today.toISOString(),
+      updated_at: today.toISOString(),
+    };
+    const c = client();
+    vi.mocked(c.schedule).mockImplementation(async () => held);
+    const google = {
+      status: vi.fn(async () => ({
+        state: 'connected',
+        calendar_name: 'Main',
+        last_synced_at: today.toISOString(),
+        stale: false,
+        suggestions: held.filter((i) => i.type === 'suggestion').length,
+      })),
+      accept: vi.fn(async (id: string) => {
+        held = [
+          ...without(id),
+          {
+            type: 'interview',
+            id: added.id,
+            title: 'Call with Acme',
+            round_title: 'Call with Acme',
+            kind: 'other',
+            status: 'scheduled',
+            starts_at: added.starts_at,
+            time_zone: zone,
+          },
+        ];
+        return added;
+      }),
+      dismiss: vi.fn(async (id: string) => {
+        held = without(id);
+        return 1;
+      }),
+    } as unknown as CalendarClient;
+    render(
+      <MemoryRouter initialEntries={['/calendar?view=agenda']}>
+        <GoogleCalendarProvider client={google}>
+          <Calendar client={c} />
+        </GoogleCalendarProvider>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Add Call with Acme' }),
+    );
+    const panel = await screen.findByRole('dialog', { name: 'Edit round' });
+    expect(within(panel).getByLabelText('Application')).toBeTruthy();
+    fireEvent.change(within(panel).getByLabelText('Prep notes'), {
+      target: { value: 'Ask about the team' },
+    });
+    fireEvent.click(within(panel).getByRole('button', { name: /^Save/ }));
+    await waitFor(() =>
+      expect(c.updateRound).toHaveBeenCalledWith('r9', 1, {
+        prep_notes: 'Ask about the team',
+      }),
+    );
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Dismiss Dentist' }),
+    );
+    await waitFor(() => expect(screen.queryByText('Dentist')).toBeNull());
+    expect(google.dismiss).toHaveBeenCalledWith('s2');
+
+    /* Added and left without an application: still there, and no suggestion. */
+    expect(
+      screen.getAllByRole('button', { name: /Call with Acme/ }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole('button', { name: 'Add Call with Acme' }),
+    ).toBeNull();
   });
 });

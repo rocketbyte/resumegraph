@@ -20,6 +20,8 @@ export const FailureProcessSchema = z.enum([
   'guest.expire',
   'assessment.prepare',
   'assessment.grade',
+  'calendar.pull',
+  'calendar.push',
 ]);
 export type FailureProcess = z.infer<typeof FailureProcessSchema>;
 

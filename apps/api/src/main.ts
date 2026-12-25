@@ -49,6 +49,17 @@ const PAYPAL_CLIENT_SECRET = defineSecret('PAYPAL_CLIENT_SECRET');
 const PAYPAL_WEBHOOK_ID = defineSecret('PAYPAL_WEBHOOK_ID');
 /** The assessment service's key (#146); its URL is plain config (`SYNAPSET_URL`). */
 const SYNAPSET_API_KEY = defineSecret('SYNAPSET_API_KEY');
+/**
+ * Google Calendar (#177): the OAuth client's secret, and the key that encrypts
+ * what Google grants. Bound like the others, so BOTH must exist before a deploy,
+ * even while the feature is off (`GOOGLE_CALENDAR_CLIENT_ID` empty). See "Google
+ * Calendar" in the README.
+ */
+const GOOGLE_CALENDAR_CLIENT_SECRET = defineSecret(
+  'GOOGLE_CALENDAR_CLIENT_SECRET',
+);
+const CALENDAR_TOKEN_KEY = defineSecret('CALENDAR_TOKEN_KEY');
+const CALENDAR_SECRETS = [GOOGLE_CALENDAR_CLIENT_SECRET, CALENDAR_TOKEN_KEY];
 
 /*
  * Capacity, tuned per environment in `.env.deploy` rather than in code
@@ -94,6 +105,7 @@ const SECRETS = [
   PAYPAL_CLIENT_SECRET,
   PAYPAL_WEBHOOK_ID,
   SYNAPSET_API_KEY,
+  ...CALENDAR_SECRETS,
 ];
 
 /**
@@ -163,7 +175,8 @@ export const apiWork = onRequest(
  * after the identity is removed and a retry's shortest backoff is an hour.
  *
  * Bound to the PayPal secrets because a pending deletion may still have a
- * subscription to cancel. Refuses to run on a misconfigured deployment for the
+ * subscription to cancel, and to the calendar's because it may still have
+ * access at Google to withdraw. Refuses to run on a misconfigured deployment for the
  * same reason the API refuses requests there.
  */
 export const accountDeletionSweep = onSchedule(
@@ -173,7 +186,12 @@ export const accountDeletionSweep = onSchedule(
     timeoutSeconds: 540,
     memory: '256MiB',
     maxInstances: 1,
-    secrets: [PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET, PAYPAL_WEBHOOK_ID],
+    secrets: [
+      PAYPAL_CLIENT_ID,
+      PAYPAL_CLIENT_SECRET,
+      PAYPAL_WEBHOOK_ID,
+      ...CALENDAR_SECRETS,
+    ],
   },
   async () => {
     const misconfigured = deployedMisconfiguration();
@@ -266,6 +284,40 @@ export const paymentReconcileSweep = onSchedule(
     } catch (error) {
       await deps.reportFailure(error, {
         process: 'payment.reconcile',
+        step: 'sweep',
+      });
+      throw error;
+    } finally {
+      await flush(2000).catch(() => undefined);
+    }
+  },
+);
+
+/**
+ * Keeps connected Google calendars in step (`google-calendar-sync`, #177):
+ * sends the changes that could not be sent when they were made, and reads the
+ * calendars whose turn has come — every six hours, sooner after a failure. Both
+ * are one indexed query, so accounts with nothing to do cost nothing.
+ */
+export const calendarSyncSweep = onSchedule(
+  {
+    schedule: 'every 15 minutes',
+    region: 'us-central1',
+    timeoutSeconds: 540,
+    memory: '256MiB',
+    maxInstances: 1,
+    secrets: CALENDAR_SECRETS,
+  },
+  async () => {
+    const misconfigured = deployedMisconfiguration();
+    if (misconfigured) throw new Error(misconfigured);
+    if (!deps.calendarSync) return;
+    try {
+      await deps.calendarSync.sweep();
+    } catch (error) {
+      // Each account reports its own failure; this is the sweep itself failing.
+      await deps.reportFailure(error, {
+        process: 'calendar.pull',
         step: 'sweep',
       });
       throw error;

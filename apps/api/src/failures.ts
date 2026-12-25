@@ -4,6 +4,12 @@ import {
   AssessmentsNotConfiguredError,
   AssessmentTopicRejectedError,
   ApplicationVersionConflictError,
+  CalendarAuthorizationError,
+  CalendarNotConfiguredError,
+  CalendarNotConnectedError,
+  CalendarSyncFailedError,
+  ManagedInGoogleError,
+  RoundAlreadyAttachedError,
   DomainError,
   FailureProcessSchema,
   PaymentDeclinedError,
@@ -49,6 +55,15 @@ const EXPECTED_OUTCOMES = [
   AssessmentsNotConfiguredError,
   AssessmentTopicRejectedError,
   AssessmentExpiredError,
+  // The Google calendar (#177): consent refused or stale, the feature off, no
+  // calendar connected, a failed sync that already reported itself, and edits
+  // that belong in Google or to a round that already has its application.
+  CalendarAuthorizationError,
+  CalendarNotConfiguredError,
+  CalendarNotConnectedError,
+  CalendarSyncFailedError,
+  ManagedInGoogleError,
+  RoundAlreadyAttachedError,
 ] as const;
 
 export function isExpectedOutcome(error: unknown): boolean {
@@ -72,6 +87,7 @@ export type Operation =
   | 'guest_limit'
   | 'public_limit'
   | 'share.view'
+  | 'calendar.disconnect'
   | 'failure_log';
 
 export interface FailureContext {

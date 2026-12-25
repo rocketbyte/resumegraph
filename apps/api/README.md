@@ -157,6 +157,8 @@ cannot be reported without being audited, or the reverse.
 | `guest.expire`          | guest uid                 | `server` — `guestExpirySweep`, hourly        |
 | `assessment.prepare`    | topic hash                | `resend` — the page offers Try again         |
 | `assessment.grade`      | topic hash                | `resend` — the take keeps its answers        |
+| `calendar.pull`         | the account uid           | `server` — `calendarSyncSweep`, 15-minutely  |
+| `calendar.push`         | sync job id               | `server` — `calendarSyncSweep`, 15-minutely  |
 
 A record holds the account uid, process, step, subject, error class and code, attempt number,
 Sentry event id, and timestamps. **Never the error message** (third-party messages can quote a
@@ -330,6 +332,52 @@ completed payments, so a lost notification is recorded within one sweep.
   (`UnmappedPaymentNotificationError`). An unknown provider plan answers 500 so PayPal redelivers
   it once configuration is fixed; one with no account reference is acknowledged.
 
+## Google Calendar
+
+`google-calendar-sync` (#177) keeps an owner's interviews and their main Google calendar in step.
+It is **off while `GOOGLE_CALENDAR_CLIENT_ID` is empty**: `GET /calendar/google` answers
+`unavailable` and the app shows nothing of it.
+
+**Setup**, once per environment:
+
+1. In the Google Cloud console, enable the **Google Calendar API** and create an **OAuth client**
+   of type _Web application_. Use a client of its own, not the one Firebase sign-in uses.
+2. Give it the redirect address `<CVGS_APP_URL>/calendar/google/return`, exactly.
+3. On the consent screen, add the scope `https://www.googleapis.com/auth/calendar.events.owned`
+   and the privacy policy's address. While the screen is in _Testing_, only listed test users can
+   connect and their access ends after 7 days; anyone else needs Google's verification.
+4. Set the values:
+
+| Name                            | Where          | What                                                                  |
+| ------------------------------- | -------------- | --------------------------------------------------------------------- |
+| `GOOGLE_CALENDAR_CLIENT_ID`     | `.env.deploy`  | the client's public id; empty turns the feature off                   |
+| `GOOGLE_CALENDAR_WEBHOOK_URL`   | `.env.deploy`  | the `api` function's address plus `/webhooks/google-calendar` (https) |
+| `GOOGLE_CALENDAR_CLIENT_SECRET` | Secret Manager | the client's secret                                                   |
+| `CALENDAR_TOKEN_KEY`            | Secret Manager | `1:` and the output of `openssl rand -base64 32`                      |
+| `CVGS_APP_URL`                  | `.env.deploy`  | already set; the return address is built from it                      |
+
+The two secrets are bound to the functions, so **they must exist before a deploy** even while the
+feature is off. Put any value in them until the client exists.
+
+**How it runs.** Google's notification, opening the app after five minutes, and **Sync now** each
+read what changed. `calendarSyncSweep` runs every 15 minutes: it sends changes that failed, renews
+notification channels before they expire, and reads any calendar not read for six hours. Without a
+webhook address everything still works, only later. A change to a round is queued in the same
+transaction that saves it (`calendar_sync_jobs`), so saving never waits for Google.
+
+**TTL.** `calendar_suggestions` expires by the Firestore policy on `expires_ttl` in
+`firestore.indexes.json`, seven days after each event ends. It is applied with the indexes.
+
+**Replacing the key.** `CALENDAR_TOKEN_KEY` is a comma-separated list of `version:key`: the first
+encrypts, the rest only decrypt. To replace it, put a new version first (`2:<new>,1:<old>`) and
+deploy; each connection is encrypted again the next time it syncs. Once every connection has
+synced (a day is ample), remove the old one. Removing it earlier makes the remaining owners
+reconnect.
+
+**Access withdrawn.** When Google refuses the stored access, the connection becomes
+`needs_reconnect`, nothing more is sent for that account, and the app asks the owner to reconnect.
+That is an expected outcome, not a failure.
+
 ## Deploying to Firebase
 
 **First deploy only** — store the credentials in Secret Manager and write the non-secret config:
@@ -339,6 +387,8 @@ tools/apply-data-retention.sh <project-id> <bucket>   # bucket lifecycle + Fires
 firebase functions:secrets:set ANTHROPIC_API_KEY
 firebase functions:secrets:set STRIPE_SECRET_KEY        # only if billing is enabled
 firebase functions:secrets:set SYNAPSET_API_KEY         # skills assessments (#146)
+firebase functions:secrets:set GOOGLE_CALENDAR_CLIENT_SECRET  # "Google Calendar" below; required even while it is off
+firebase functions:secrets:set CALENDAR_TOKEN_KEY             # the same
 cp apps/api/.env.deploy.example apps/api/.env.deploy    # then set CVGS_CORS_ORIGIN
 ```
 

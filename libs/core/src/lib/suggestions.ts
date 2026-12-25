@@ -145,7 +145,7 @@ export function deriveSuggestions(input: {
   }
 
   for (const round of input.rounds) {
-    const app = active.get(round.application_id);
+    const app = round.application_id && active.get(round.application_id);
     if (!app || round.status === 'cancelled') continue;
     const ended = roundEndsAt(round) ?? round.starts_at;
     if (Date.parse(ended) > now.getTime()) continue;

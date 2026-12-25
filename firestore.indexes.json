@@ -107,6 +107,20 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "calendar_suggestions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "owner_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "starts_at",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [
@@ -156,6 +170,17 @@
       "collectionGroup": "account_deletions",
       "fieldPath": "expires_ttl",
       "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "calendar_suggestions",
+      "fieldPath": "expires_ttl",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "calendar_connections",
+      "fieldPath": "markers",
       "indexes": []
     }
   ]

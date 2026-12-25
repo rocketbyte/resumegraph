@@ -20,6 +20,14 @@ import {
   EmailUnverifiedError,
   AppCheckFailedError,
   AccountRequiredError,
+  CalendarAuthorizationError,
+  CalendarNotConfiguredError,
+  CalendarNotConnectedError,
+  CalendarSyncFailedError,
+  GoogleRequestError,
+  GoogleUnavailableError,
+  ManagedInGoogleError,
+  RoundAlreadyAttachedError,
   GuestLimitError,
   PaymentDeclinedError,
   PaymentUnavailableError,
@@ -55,6 +63,7 @@ import { assessmentRoutes } from './routes/assessments.js';
 import { extensionRoutes } from './routes/extension.js';
 import { applicationRoutes } from './routes/applications.js';
 import { interviewRoutes } from './routes/interviews.js';
+import { calendarRoutes, calendarWebhookRoutes } from './routes/calendar.js';
 import { reminderRoutes } from './routes/reminders.js';
 import { insightsRoutes } from './routes/insights.js';
 import type { ApiDeps } from './composition.js';
@@ -281,15 +290,16 @@ export function createApp(deps: ApiDeps): Hono {
   );
 
   /*
-   * The provider's callback, mounted on its own and BEFORE the owner-scoped
-   * routes. It is the only route in this app that carries no session: PayPal has
-   * none, and a signature over the raw body is what authorizes it instead.
+   * The providers' callbacks, mounted on their own and BEFORE the owner-scoped
+   * routes. They carry no session: PayPal and Google have none. A signature over
+   * the raw body authorizes PayPal's; a secret only Google was given, its.
    *
    * Its own mount rather than an exclusion inside the authenticated block, so
    * "which routes skip auth" is answered by reading this line, not by trusting a
    * matcher that a later refactor could widen without anyone noticing.
    */
   app.route('/', paymentsWebhookRoutes(deps));
+  app.route('/', calendarWebhookRoutes(deps));
 
   app.route('/', meRoutes(deps));
   app.route('/', accountRoutes(deps));
@@ -304,6 +314,7 @@ export function createApp(deps: ApiDeps): Hono {
   app.route('/', coverLetterRoutes(deps));
   app.route('/', applicationRoutes(deps));
   app.route('/', interviewRoutes(deps));
+  app.route('/', calendarRoutes(deps));
   app.route('/', reminderRoutes(deps));
   app.route('/', insightsRoutes(deps));
   app.route('/', billingRoutes(deps));
@@ -386,6 +397,23 @@ export function createApp(deps: ApiDeps): Hono {
       // The paper expired during the take; the app offers a fresh start.
       return c.json({ error: 'assessment_expired' }, 410);
     }
+    if (err instanceof CalendarNotConfiguredError) {
+      return c.json({ error: 'calendar_unavailable' }, 503);
+    }
+    if (err instanceof CalendarSyncFailedError) {
+      // Reported where it failed, and retried by the server (#177).
+      return c.json({ error: 'calendar_sync_failed' }, 503);
+    }
+    if (err instanceof CalendarAuthorizationError) {
+      return c.json({ error: err.reason }, 400);
+    }
+    if (
+      err instanceof CalendarNotConnectedError ||
+      err instanceof ManagedInGoogleError ||
+      err instanceof RoundAlreadyAttachedError
+    ) {
+      return c.json({ error: err.code }, 409);
+    }
     const reference = await deps.reportFailure(err, {
       process: 'request',
       step: `${c.req.method} ${c.req.routePath}`,
@@ -400,6 +428,13 @@ export function createApp(deps: ApiDeps): Hono {
     if (err instanceof AssessmentServiceError) {
       c.header('Retry-After', String(err.retryAfterSeconds));
       return c.json({ error: 'assessment_service_error', ...refer }, 503);
+    }
+    if (
+      err instanceof GoogleUnavailableError ||
+      err instanceof GoogleRequestError
+    ) {
+      // Google did not answer, or refused, while the owner was connecting (#177).
+      return c.json({ error: 'google_unavailable', ...refer }, 503);
     }
     if (err instanceof MisconfiguredError) {
       // The caller learns only that the service is not serving, never which

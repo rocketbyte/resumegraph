@@ -101,6 +101,9 @@ export * from './lib/time-zone.js';
 export * from './lib/interview-round.js';
 export * from './lib/ics.js';
 
+// The owner's Google calendar, kept in step with the schedule (#177).
+export * from './lib/google-calendar.js';
+
 // Reminders, suggested next steps and Up next (#127).
 export * from './lib/reminder.js';
 export * from './lib/suggestions.js';

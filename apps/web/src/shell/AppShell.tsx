@@ -33,6 +33,7 @@ import {
   createGetStartedClient,
   createReferralClient,
   createShareClient,
+  createCalendarClient,
   type AccountClient,
   type ApplicationClient,
   type BillingClient,
@@ -41,6 +42,7 @@ import {
   type GetStartedClient,
   type ReferralClient,
   type ShareClient,
+  type CalendarClient,
   type ResumeClient,
 } from '../api.js';
 import {
@@ -69,6 +71,9 @@ import { InterviewLauncherProvider } from '../features/tailor/InterviewLauncher.
 import { DocumentLinksProvider } from '../features/applications/documentLinks.js';
 import { SharesProvider } from '../features/sharing/sharing.js';
 import { UpNextProvider, useUpNext } from '../features/reminders/upNext.js';
+import { GoogleCalendarProvider } from '../features/google-calendar/googleCalendar.js';
+import { GoogleCalendarReturn } from '../features/google-calendar/GoogleCalendarReturn.js';
+import { GOOGLE_RETURN_PATH } from '../features/google-calendar/returnAddress.js';
 import { Preferences } from '../routes/Preferences.js';
 import { CoverLetters } from '../routes/CoverLetters.js';
 import { Assessments } from '../routes/Assessments.js';
@@ -156,6 +161,8 @@ export interface AppShellProps {
   applicationClient?: ApplicationClient;
   /** Injectable for tests; resumes shared as links and their counts (#142). */
   shareClient?: ShareClient;
+  /** Injectable for tests; the owner's Google calendar (#177). */
+  calendarClient?: CalendarClient;
   /** Injectable for tests; skills assessments and their scores (#146). */
   assessmentsClient?: AssessmentsClient;
   /** Injectable for tests; the referral program (#160). */
@@ -257,6 +264,10 @@ export function AppShell(props: AppShellProps) {
     () => props.shareClient ?? createShareClient(),
     [props.shareClient],
   );
+  const calendar = useMemo(
+    () => props.calendarClient ?? createCalendarClient(),
+    [props.calendarClient],
+  );
   return (
     <BillingProvider
       accountClient={client}
@@ -266,9 +277,11 @@ export function AppShell(props: AppShellProps) {
       <DocumentLinksProvider client={applications}>
         <SharesProvider client={shares}>
           <UpNextProvider client={applications}>
-            <InterviewLauncherProvider>
-              <ShellLayout {...props} client={client} />
-            </InterviewLauncherProvider>
+            <GoogleCalendarProvider client={calendar}>
+              <InterviewLauncherProvider>
+                <ShellLayout {...props} client={client} />
+              </InterviewLauncherProvider>
+            </GoogleCalendarProvider>
           </UpNextProvider>
         </SharesProvider>
       </DocumentLinksProvider>
@@ -696,6 +709,10 @@ function ShellLayout({
                           onSaveProfile={saveProfile}
                         />
                       }
+                    />
+                    <Route
+                      path={GOOGLE_RETURN_PATH}
+                      element={<GoogleCalendarReturn />}
                     />
                     <Route
                       path="/referral"

@@ -38,6 +38,21 @@ describe('the outgoing-event scrubber', () => {
     expect(out.tags.run_id).toBe('keep-me');
   });
 
+  it('removes the one-time code from a page-load span named after its address', () => {
+    const out = scrubEvent({
+      spans: [
+        {
+          op: 'browser.request',
+          description:
+            'https://app.example.com/calendar/google/return?code=4%2FSECRET&state=abc',
+        },
+      ],
+    });
+    expect(out.spans[0]?.description).toBe(
+      'https://app.example.com/calendar/google/return',
+    );
+  });
+
   it('fails closed past the depth limit', () => {
     let deep: Record<string, unknown> = { some_field: 'a resume lives here' };
     for (let i = 0; i < 40; i++) deep = { nested: deep };

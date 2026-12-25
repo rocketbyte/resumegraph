@@ -66,24 +66,27 @@ drafts a document, and the person decides what to do with it.
 The source of truth is `DATA_INVENTORY` in `libs/core/src/lib/retention.ts`. The table below
 restates it.
 
-| Store                                          | Holds                                               | Retention                                   | Enforced by                                     | On account deletion |
-| ---------------------------------------------- | --------------------------------------------------- | ------------------------------------------- | ----------------------------------------------- | ------------------- |
-| `runs`                                         | resume text, posting, answers, result, design, name | until the owner deletes it                  | owner delete / account deletion                 | erased              |
-| `cover_letters`                                | letters                                             | until deleted; deleted with their run       | owner delete / cascade                          | erased              |
-| `applications`                                 | tracked jobs: role, company, stage, posting, salary | until the owner deletes it                  | owner delete / account deletion                 | erased              |
-| `application_activity`                         | stage changes and notes on each application         | until deleted; deleted with its application | owner delete (cascade) / account deletion       | erased              |
-| `career_profiles`                              | the career record                                   | until deleted                               | owner delete (self-service)                     | erased              |
-| `resume_versions`                              | each resume in every language it was translated to  | until the owner deletes the resume          | owner delete (cascade) / account deletion       | erased              |
-| `pending_merges`                               | two resumes, briefly                                | 24 h                                        | Firestore TTL `expires_ttl`                     | erased              |
-| `storage:exports/`                             | rendered PDFs                                       | 30 days; deleted with their document        | bucket lifecycle + cascade                      | erased              |
-| `storage:resumes/`                             | uploaded files                                      | **not retained**                            | not written; 1-day lifecycle sweeps old objects | erased              |
-| `process_failures`                             | ids and codes                                       | 30 days                                     | Firestore TTL `expires_ttl`                     | erased              |
-| `rate_limits`                                  | counts                                              | about 2 h                                   | Firestore TTL `expires_at`                      | erased              |
-| `usage`                                        | counts, credit balance                              | account lifetime                            | account deletion                                | erased              |
-| `users`                                        | email, names, language                              | account lifetime                            | account deletion                                | erased              |
-| Firebase Auth                                  | the sign-in identity                                | account lifetime                            | account deletion (last step)                    | erased              |
-| `subscriptions`, `purchases`, `payment_events` | plan, amounts, provider refs                        | account lifetime **+ 10 years**             | TTL `expires_ttl`, stamped at deletion          | legal hold          |
-| `account_deletions`                            | uid, timestamps, counts                             | 3 years after completion                    | TTL `expires_ttl`                               | receipt             |
+| Store                                          | Holds                                                                                  | Retention                                      | Enforced by                                     | On account deletion                |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------- | ---------------------------------- |
+| `runs`                                         | resume text, posting, answers, result, design, name                                    | until the owner deletes it                     | owner delete / account deletion                 | erased                             |
+| `cover_letters`                                | letters                                                                                | until deleted; deleted with their run          | owner delete / cascade                          | erased                             |
+| `applications`                                 | tracked jobs: role, company, stage, posting, salary                                    | until the owner deletes it                     | owner delete / account deletion                 | erased                             |
+| `application_activity`                         | stage changes and notes on each application                                            | until deleted; deleted with its application    | owner delete (cascade) / account deletion       | erased                             |
+| `career_profiles`                              | the career record                                                                      | until deleted                                  | owner delete (self-service)                     | erased                             |
+| `resume_versions`                              | each resume in every language it was translated to                                     | until the owner deletes the resume             | owner delete (cascade) / account deletion       | erased                             |
+| `calendar_connections`                         | the Google calendar's name, the access granted (encrypted), dismissal markers (hashes) | until disconnected                             | owner disconnect / account deletion             | erased; access withdrawn at Google |
+| `calendar_suggestions`                         | title, times, place and link of each Google event not decided on                       | until added or dismissed; 7 days after it ends | owner / Firestore TTL `expires_ttl`             | erased                             |
+| `calendar_sync_jobs`                           | ids of rounds still to be sent to Google                                               | until sent                                     | the sync worker                                 | erased                             |
+| `pending_merges`                               | two resumes, briefly                                                                   | 24 h                                           | Firestore TTL `expires_ttl`                     | erased                             |
+| `storage:exports/`                             | rendered PDFs                                                                          | 30 days; deleted with their document           | bucket lifecycle + cascade                      | erased                             |
+| `storage:resumes/`                             | uploaded files                                                                         | **not retained**                               | not written; 1-day lifecycle sweeps old objects | erased                             |
+| `process_failures`                             | ids and codes                                                                          | 30 days                                        | Firestore TTL `expires_ttl`                     | erased                             |
+| `rate_limits`                                  | counts                                                                                 | about 2 h                                      | Firestore TTL `expires_at`                      | erased                             |
+| `usage`                                        | counts, credit balance                                                                 | account lifetime                               | account deletion                                | erased                             |
+| `users`                                        | email, names, language                                                                 | account lifetime                               | account deletion                                | erased                             |
+| Firebase Auth                                  | the sign-in identity                                                                   | account lifetime                               | account deletion (last step)                    | erased                             |
+| `subscriptions`, `purchases`, `payment_events` | plan, amounts, provider refs                                                           | account lifetime **+ 10 years**                | TTL `expires_ttl`, stamped at deletion          | legal hold                         |
+| `account_deletions`                            | uid, timestamps, counts                                                                | 3 years after completion                       | TTL `expires_ttl`                               | receipt                            |
 
 Processor-side stores:
 
@@ -93,6 +96,13 @@ Processor-side stores:
 | Cloud Logging                    | request logs with ids and counts, no content                      | 30 days (the `_Default` bucket)                                        |
 | Sentry                           | error and performance events, with the uid as the only identifier | up to 90 days                                                          |
 | Anthropic                        | request and response for each model call                          | up to 30 days; none under zero-data-retention; never used for training |
+
+**Google Calendar (`google-calendar-sync`, #177).** Connecting is optional and uses one scope,
+`calendar.events.owned`. Guests and descriptions are read past and never stored. An event the owner
+adds becomes a round (`interview_rounds`) and follows that store's retention. Calendar data is never
+sent to the model provider, never used for advertising or training, and never appears in a log, a
+trace or a failure record. The use is bound by the Google API Services User Data Policy, including
+Limited Use, and the privacy policy says so in both languages.
 
 **Why 10 years for financial records.** Tax and bookkeeping retention runs from 5 to 10 years
 across the jurisdictions a global business can be subject to. Germany, France and Italy require 10. The records hold no name, contact or instrument, and after deletion nothing in our systems
@@ -179,6 +189,9 @@ subscription exists.
 - Least privilege: the API's service account, and the render service reachable only by it.
 - Observability carries no content (`sentry-observability`, #24). No payloads, bounded scalar
   attributes, the uid as the only identifier, and no session replay.
+- The access Google grants to a calendar is encrypted in the application (AES-256-GCM, bound to the
+  account) with a key held in Secret Manager, so the database alone opens no calendar. Replacing
+  the key: "Google Calendar" in `apps/api/README.md`.
 - Failure records never hold messages or inputs (`process-failure-audit`, #96).
 - Abuse controls: per-account rate limits, body-size bounds and an instance ceiling
   (`api-protection`, #94).
@@ -206,7 +219,7 @@ subscription exists.
 - [ ] Apply the bucket lifecycle and Firestore point-in-time recovery:
       `tools/apply-data-retention.sh <project> <bucket>`.
 - [ ] Deploy the TTL policies: `firebase deploy --project prod --only firestore:indexes`. Then check that
-      Firestore → TTL lists `pending_merges`, `process_failures`, `rate_limits`,
+      Firestore → TTL lists `calendar_suggestions`, `pending_merges`, `process_failures`, `rate_limits`,
       `subscriptions`, `purchases`, `payment_events` and `account_deletions`.
 - [ ] Deploy `accountDeletionSweep` with the API. Cloud Scheduler must be enabled.
 - [ ] Accept the Google Cloud, Anthropic and Sentry DPAs. Request Anthropic zero-data-retention.
