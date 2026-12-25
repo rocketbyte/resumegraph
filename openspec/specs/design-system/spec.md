@@ -138,3 +138,75 @@ state transitions remain unchanged.
 
 - **WHEN** the re-skinned tailoring flow runs intake → interview → review
 - **THEN** the same states and transitions occur as before, now rendered via the design system
+
+### Requirement: The web app carries no unused UI code
+
+`apps/web` SHALL NOT keep components, stylesheet rules or translation strings that nothing renders
+or calls. When a component stops being used — replaced by the shared component library or removed
+from every screen — its source, its CSS rules and its strings SHALL be deleted in the same change.
+
+#### Scenario: A component is replaced
+
+- **WHEN** a screen moves from a legacy component to the shared component library and no other
+  screen uses the legacy one
+- **THEN** the legacy component, its stylesheet rules and its tests are removed
+
+#### Scenario: A string loses its caller
+
+- **WHEN** no code references a translation key any more
+- **THEN** the key is removed from every locale file
+
+### Requirement: One component library, no hand-rolled equivalents
+
+`apps/web` SHALL build its interface from one component library — the shadcn/Base UI components in
+`components/ui` — and from established packages for concerns they cover (Tabler for icons, sonner
+for toasts, `react-dropzone` for file drops). It SHALL NOT keep a second component API over that
+library, nor hand-written implementations of behaviour a library provides (tab keyboard handling,
+outside-click dismissal, toast queues). App-specific components with no library equivalent live in
+`components/` and are composed from the library.
+
+#### Scenario: A screen needs a dialog, menu or tabs
+
+- **WHEN** a screen needs a dialog, a dropdown menu, a popover or tabs
+- **THEN** it uses the component from `components/ui`, not a local implementation
+
+#### Scenario: A screen needs an icon
+
+- **WHEN** a screen shows an icon
+- **THEN** it imports the Tabler icon component directly
+
+### Requirement: The web app is styled with utilities
+
+`apps/web` SHALL style its components with Tailwind utilities that read the design tokens. Its only
+stylesheets SHALL be `styles.css` (the Tailwind entry) and `theme.css` (the token mapping and theme
+animations). A component SHALL NOT import a stylesheet of its own.
+
+#### Scenario: A component needs styling
+
+- **WHEN** a component in `apps/web` needs layout, colour or typography
+- **THEN** it uses Tailwind utilities in its markup, not a class targeted by a stylesheet
+
+#### Scenario: A value comes from the design system
+
+- **WHEN** a utility needs a spacing, colour, radius or type value
+- **THEN** it reads the design token (for example `gap-(--space-4)`), not a literal
+
+### Requirement: The web app reads as one calm family
+
+`apps/web` SHALL paint its page ground as the product's own (a faint accent light with a graph-paper
+dot grid and a soft accent glow), SHALL draw surfaces, fills and borders from one neutral grey scale, and SHALL reserve the accent colour for primary actions, links, focus and progress.
+Hover and selection in controls SHALL use neutral fills; the current navigation row SHALL be marked
+by the accent mixed lightly into the surface, with accent-ink text. The interface face SHALL
+be Figtree; controls SHALL share one radius scale (6px, 8px, 12px), and cards SHALL be outlined by a
+hairline without a resting shadow.
+
+#### Scenario: Choosing a view
+
+- **WHEN** the owner switches the applications board to List
+- **THEN** the chosen option is a white raised segment on a neutral track, not a tinted one
+
+#### Scenario: The current page in the sidebar
+
+- **WHEN** the owner is on Applications
+- **THEN** its sidebar row has a light accent tint with deep accent text and icon, and hovering
+  another row shows a fainter tint

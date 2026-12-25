@@ -14,6 +14,10 @@ rather than inheriting another's.
 A guarantee SHALL describe what that template's renderer actually does. A template whose layout is
 not single-column SHALL NOT claim to be.
 
+A template whose design is not built to be read by a screening system SHALL say so plainly in its
+guarantees, and SHALL NOT be shown on any surface that promises every template it shows is easy
+for hiring software to read.
+
 #### Scenario: Each template states guarantees true of itself
 
 - **WHEN** the catalog is read
@@ -23,6 +27,13 @@ not single-column SHALL NOT claim to be.
 
 - **WHEN** a template renders any part of its content in visual columns
 - **THEN** its guarantees do not claim a single column, and instead state how a parser reads it
+
+#### Scenario: A design for a reader discloses it
+
+- **WHEN** the guarantees of Prism, Hipster or Portrait are read
+- **THEN** one of them states that the template is not built for screening systems
+- **AND** the marketing gallery, whose heading promises every template shown is easy for hiring
+  software to read, does not show it
 
 ### Requirement: The Executive template reproduces its reference
 
@@ -229,6 +240,22 @@ Content that would cross a page boundary SHALL be moved whole onto the following
 split across the gap, applying the same rule the template's print stylesheet applies — so that
 where a page ends on screen is where it ends on paper.
 
+A template MAY declare **independent flows** — regions whose content is laid out side by side
+rather than one after another. Pagination SHALL be measured **per flow**: a flow's content SHALL be
+broken by its own height, and SHALL NOT be displaced by content that belongs to another flow. The
+number of sheets SHALL be the deepest sheet any flow reaches. A template that declares no flow
+SHALL be paginated as a single flow, unchanged.
+
+A template MAY declare that a region's **list items**, rather than the region itself, are what moves
+onto the following sheet. A region so declared SHALL break between its items. A region not so
+declared SHALL move whole, so that an entry is never separated from its own bullets.
+
+A heading SHALL be held with what follows it ONLY when what follows could fit on a sheet by itself.
+A heading SHALL NOT be moved on account of content that overflows a sheet wherever it begins.
+
+Nothing SHALL be drawn in the gap between two sheets, because that gap belongs to no page. This
+SHALL NOT apply on paper, where there is no gap.
+
 The number of sheets SHALL follow the content: it SHALL grow when the document grows, when the
 size scale increases, and shrink when either reduces.
 
@@ -253,6 +280,33 @@ content in full.
 
 - **WHEN** a block would cross a page boundary
 - **THEN** it begins on the following sheet instead
+
+#### Scenario: A column is broken by its own content
+
+- **WHEN** a template lays two flows side by side and one of them overflows a page
+- **THEN** only that flow's content is moved onto the following sheet, and the other flow keeps
+  its own position
+
+#### Scenario: A long list breaks between its items
+
+- **WHEN** a region declared as breakable holds more items than fit on one sheet
+- **THEN** the items that do not fit begin on the following sheet, and none is drawn in the gap
+
+#### Scenario: A heading is not moved for a block that fits nowhere
+
+- **WHEN** a heading is followed by a block taller than a whole sheet
+- **THEN** the heading stays where it is, rather than being moved to a sheet the block will
+  overflow anyway
+
+#### Scenario: The gap between sheets stays empty
+
+- **WHEN** any part of the document would paint across the gap between two sheets
+- **THEN** nothing is visible there on screen, and the printed document is unaffected
+
+#### Scenario: A single-flow document is unaffected
+
+- **WHEN** a template declares no independent flow
+- **THEN** its pages break exactly where they broke before flows existed
 
 #### Scenario: Enlarging the document repaginates it
 
@@ -417,3 +471,215 @@ card's accessible name SHALL remain its template's name.
 
 - **WHEN** a template's card is read by a screen reader
 - **THEN** it is announced by its template's name, and the miniature contributes no separate label
+
+### Requirement: The Meridian template reproduces its reference
+
+The catalog SHALL include a `meridian` template rendering a US-Letter document with:
+
+- a full-bleed **crown band** carrying a monogram derived from the candidate's name, flanked by a
+  rule on each side, above the name set in serif small capitals;
+- a full-bleed **contact rule** in the template's accent colour, holding the contact details the
+  resume has, separated by drawn bullets;
+- a body of **two columns** divided by a full-height hairline: a main column carrying the summary,
+  experience, education, certifications, languages, personal information and locations; and a
+  sidebar carrying the technical skills and the websites/profiles;
+- a **marker on the hairline beside each sidebar heading**, centred on that heading.
+
+Every section SHALL be omitted rather than rendered empty when the resume holds no data for it.
+
+The monogram SHALL be derived from the name and SHALL NOT be separately editable, so it cannot
+disagree with the name below it.
+
+The skills group naming the candidate's languages SHALL be rendered once, in the languages section,
+and SHALL NOT also appear in the sidebar's technical skills.
+
+#### Scenario: The document renders the reference's sections
+
+- **WHEN** a resume populating every section is rendered
+- **THEN** the crown band, contact rule, summary, experience, education, languages, personal
+  information, locations, technical skills and websites sections all appear
+
+#### Scenario: An absent section is omitted
+
+- **WHEN** a resume has no links
+- **THEN** no websites section and no empty heading is rendered
+
+#### Scenario: The monogram follows the name
+
+- **WHEN** the candidate's name is edited
+- **THEN** the monogram reflects the new name and was never separately editable
+
+#### Scenario: A sidebar heading is marked on the divider
+
+- **WHEN** the sidebar renders a section heading
+- **THEN** a marker is drawn on the dividing hairline beside it
+
+#### Scenario: The bands print their colour
+
+- **WHEN** the document is printed
+- **THEN** the crown band's and the contact rule's colours are forced rather than left to the
+  browser's background setting
+
+### Requirement: A structural two-column template discloses its reading order
+
+A template laid out as **structural columns** SHALL state in its guarantees that it is two columns
+and SHALL state the order in which its text is read. Structural columns are separate regions of
+content set side by side, rather than one list reflowed into visual tracks.
+
+Such a template SHALL write its main column **before** its sidebar in the document, so that reading
+in document order yields the resume in full and then the sidebar.
+
+Its guarantees SHALL NOT reuse the phrasing of a template whose columns are visual, because the
+property that makes those safe does not hold here.
+
+#### Scenario: The catalog states the arrangement
+
+- **WHEN** a structurally two-column template's guarantees are read
+- **THEN** they say the layout is two columns and say which column is read first
+
+#### Scenario: The main column precedes the sidebar
+
+- **WHEN** the document is rendered
+- **THEN** every main-column section appears before the first sidebar section in document order
+
+#### Scenario: It does not borrow a visual-column claim
+
+- **WHEN** a structurally two-column template's guarantees are read
+- **THEN** they do not claim that the extracted text is linear
+
+### Requirement: Skills, certifications and languages print in aligned columns
+
+A template SHALL NOT print several skills groups, or several certifications, as one comma-separated
+run. Skills groups laid out as a grid SHALL print one row per group, the group's category in a
+label column of fixed width and its skills in a grid of columns, one skill per cell, with no
+separator characters and no borders; in a column too narrow for two cells the category SHALL print
+above its skills, one skill per line. Each skill SHALL be its own list item. Certifications SHALL
+print one per line. A language's name, level word and meter SHALL each occupy a column of their
+own, so that the levels and meters of different languages line up.
+
+Every editing capability SHALL remain: each skills group is an entry with a rail, space, move and
+remove; its category and each skill are editable; a skill is added and removed on its own.
+
+#### Scenario: Two skills groups in a wide column
+
+- **WHEN** a resume with the groups "Marketing" (four skills) and "Analysis" (two skills) is
+  rendered in a template that lays skills out as a grid, in its main column
+- **THEN** "Marketing" and "Analysis" each head a row, the six skills are six list items in cells,
+  and the section's text holds no comma
+
+#### Scenario: The same groups in a sidebar
+
+- **WHEN** the same groups are rendered in a sidebar narrower than two cells
+- **THEN** each category prints as a subheading over its skills, one skill per line
+
+#### Scenario: Certifications are a list
+
+- **WHEN** a resume with three certifications is rendered in any catalog template
+- **THEN** each certification is its own list item, and none is joined to another by a comma
+
+#### Scenario: Language levels line up
+
+- **WHEN** a resume lists English (native) and Spanish (intermediate)
+- **THEN** both level words start at the same horizontal position, and so do both meters
+
+### Requirement: Recorded space moves the first supporting entry
+
+Recorded space SHALL move the first achievement, course or passion under a heading, every
+first-row cell of their two-column variant, and the first language, added below the heading's own
+margin rather than collapsed into it. With no recorded space they SHALL sit where they did.
+
+#### Scenario: Space on the first achievement
+
+- **WHEN** 20px of space is recorded on the first achievement under its heading
+- **THEN** the achievement moves down 20px and the heading does not move
+
+### Requirement: Skills print as underlined tags where the reference draws them
+
+Timeline, Stylish, Creative, Double Column and Double Column with Logos SHALL print each skill as
+its own list item standing on a rule as wide as the skill and its padding, several to a row,
+wrapping onto further rows. Stylish SHALL print each group's category above its tags; the other
+four SHALL print every group's skills as one run with no category, as their references do. Each
+skill SHALL extract from the printed PDF as a unit of its own, never joined to its neighbour by a
+single space.
+
+Every editing capability SHALL remain: each skill is edited, added and removed on its own, and in
+Stylish each group is an entry with a rail, space, move and remove, and an editable category.
+
+#### Scenario: One run of tags
+
+- **WHEN** a resume with the groups "Marketing" (four skills) and "Analysis" (two skills) is
+  rendered in Timeline
+- **THEN** the six skills are six list items in one wrapping run, each with its own bottom rule,
+  and neither category is printed
+
+#### Scenario: Labelled groups
+
+- **WHEN** the same resume is rendered in Stylish
+- **THEN** "Marketing" and "Analysis" each print above their own tags, and each group is an entry
+
+#### Scenario: A parser reads one skill at a time
+
+- **WHEN** a template printing tags is exported to PDF and its text extracted
+- **THEN** "Microsoft Excel" and "Data Analysis" are separate units of text rather than one line
+  reading "Microsoft Excel Data Analysis"
+
+### Requirement: The catalog offers ten designs reproduced from published LaTeX references
+
+The catalog SHALL include `crimson`, `engineer`, `split`, `academic`, `alta`, `prism`, `hipster`,
+`scholar`, `portrait` and `curve`, each reproducing the reference recorded for it in
+`docs/template-references/`, on a US-Letter page. No template's name or description SHALL name the
+author or the project of the design it follows.
+
+Each SHALL place every section of the resume — summary, experience, education, skills,
+achievements, courses, languages, certifications, passions, custom sections, contact details and
+links — even where its reference has none, and SHALL meet the editing contract
+(`docs/template-contract.md`).
+
+Skills SHALL NOT print as a comma-separated run: each skill is a unit of its own, under its
+category where the reference labels groups. Skill rating bars, charts and logos SHALL NOT be drawn;
+a photograph SHALL be drawn as the candidate's initials.
+
+#### Scenario: Every section is offered
+
+- **WHEN** any of the ten is opened for editing on a resume with every section filled
+- **THEN** every section is drawn as a renameable section with its own rail
+
+#### Scenario: Skills are units, not a comma run
+
+- **WHEN** a resume with the group "Languages" holding "Java", "Python" and "Go" is rendered in
+  any of the ten
+- **THEN** each of the three skills is its own element, and no element's text reads
+  "Java, Python, Go"
+
+#### Scenario: What the resume does not hold is not drawn
+
+- **WHEN** a template whose reference shows skill bars, a chart, logos or a photograph is rendered
+- **THEN** no bar, chart or logo is drawn, and the photograph's slot holds the initials
+
+### Requirement: The marketing site links only the stylesheets of the templates it shows
+
+The static build SHALL write the templates' shared stylesheet and each template's own stylesheet
+as separate files. A site that shows some templates SHALL link the shared sheet and the sheets of
+exactly the templates it shows, and its stylesheet budget SHALL be measured over those.
+
+#### Scenario: A catalog template the gallery does not show costs the site nothing
+
+- **WHEN** a template is added to the catalog and not to the gallery
+- **THEN** the stylesheets the marketing pages link, and their measured size, are unchanged
+
+### Requirement: Every catalog template is offered in both languages
+
+Every template in the pinned catalog SHALL be offered in the template choosers with its own
+thumbnail and picker preview, and with its description and its "what a screener sees" lines in
+English and in Spanish.
+
+#### Scenario: A new template in Spanish
+
+- **WHEN** a Spanish-speaking candidate opens the template chooser after an upgrade that adds a
+  template
+- **THEN** the new template shows its thumbnail, and its description and screening lines in Spanish
+
+#### Scenario: A new template exports
+
+- **WHEN** the candidate picks a new template and downloads the PDF
+- **THEN** the PDF is drawn by that template

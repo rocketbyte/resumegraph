@@ -637,3 +637,168 @@ motion, they SHALL be instantaneous rather than merely shortened.
 
 - **WHEN** the candidate's system asks for reduced motion
 - **THEN** the editor's transitions complete instantaneously
+
+### Requirement: The editor points out a date that breaks chronological order
+
+The editor SHALL indicate, **on the date field itself**, when that date disagrees with the
+resume's chronological order — not in a separate list the candidate has to go and read.
+
+The indication SHALL explain what was noticed in plain language. The explanation SHALL be available
+to a candidate who is not using a pointer, and the MARK itself SHALL be visible without any
+interaction at all.
+
+The explanation SHALL NOT be drawn over the document while a field is being typed into: a note
+covering the words the candidate is writing is chrome in the way of the work.
+
+#### Scenario: An inverted range is marked where it is
+
+- **WHEN** an entry ends before it starts
+- **THEN** the editor marks that entry's date fields and says what it noticed
+
+#### Scenario: An out-of-order entry is marked
+
+- **WHEN** an entry sits above one that started more recently
+- **THEN** the editor marks it and says that the most recent comes first
+
+#### Scenario: The mark needs no interaction
+
+- **WHEN** a date disagrees with the order
+- **THEN** it is marked without the candidate hovering, focusing or pressing anything
+
+#### Scenario: The explanation does not require a pointer
+
+- **WHEN** a marked field is reached without a pointer
+- **THEN** what was noticed is available to the candidate
+
+#### Scenario: The explanation waits while the candidate types
+
+- **WHEN** a field is being typed into
+- **THEN** no explanation is drawn over the document, and the mark remains
+
+### Requirement: The editor reports the date without refusing it
+
+The indication SHALL NOT block saving, exporting, or any other action, SHALL NOT change the date,
+and SHALL NOT reorder the entries. A candidate whose history genuinely reads that way SHALL be able
+to keep it exactly as typed.
+
+#### Scenario: A marked date still saves
+
+- **WHEN** a date is marked and the candidate leaves it as it is
+- **THEN** it is stored as typed and the document can still be exported
+
+#### Scenario: Nothing is corrected on the candidate's behalf
+
+- **WHEN** a date is marked
+- **THEN** neither the date nor the order of the entries is changed by the product
+
+### Requirement: The marking is editor chrome and never prints
+
+The indication SHALL appear only where the resume is being edited. The read-only preview and the
+exported document SHALL be unchanged by it — no marker, no message, and no attribute that a reader
+of the exported file could mistake for content.
+
+#### Scenario: The preview is unmarked
+
+- **WHEN** a resume with a disagreeing date is shown read-only
+- **THEN** no marking appears
+
+#### Scenario: The export is unchanged
+
+- **WHEN** a resume with a disagreeing date is exported
+- **THEN** the output carries no marking and no message
+
+### Requirement: Every template offers the same editing controls
+
+Every registered template SHALL offer the same editing controls. The controls SHALL be provided by
+shared components, and a template SHALL decide only where they sit and how they look. In the
+editor, every template SHALL:
+
+- draw each named section (summary, skills, experience, education, certifications) with its own
+  rail and adjustable space above it;
+- render experience and education entries as collection items, which can be added, moved and
+  removed, with their own rails;
+- let every skill be edited, and offer an add when the section is empty — as containers with their
+  own rails where the template prints the group's category, and as a flat list where it does not,
+  since a box around something the page does not show matches nothing;
+- offer every contact field (email, phone, location) while the document is being authored, filled
+  or not;
+- add the recorded space to the margins of its sections and entries, so that a gap which is set is
+  drawn and one which is not set changes nothing.
+
+A container in a column against the page's right edge SHALL show its rail in the right margin
+rather than over another column.
+
+#### Scenario: A section in any template can be spaced
+
+- **WHEN** the candidate points at the Experience section in any template
+- **THEN** its rail offers "Space above Experience"
+- **AND** dragging that control moves the section down by the space recorded
+
+#### Scenario: An entry's recorded space is drawn
+
+- **WHEN** an experience entry carries a recorded gap in any template
+- **THEN** the entry sits lower by exactly that gap, including when it is the first entry under its
+  heading
+
+#### Scenario: A document with no recorded space is unchanged
+
+- **WHEN** a document with no recorded space is rendered in any template
+- **THEN** every block is at the position it had before this change
+
+#### Scenario: A rail in the right-hand column
+
+- **WHEN** the candidate points at a container in Meridian's sidebar or Cobalt's main column
+- **THEN** its rail appears in the page's right margin
+
+#### Scenario: A new template is held to the contract
+
+- **WHEN** a template is added to the registry
+- **THEN** the conformance spec checks it for section rails, collection skills groups, contact
+  fields and margins that carry the space, and fails if any is missing
+
+### Requirement: Entries can be added from the career profile
+
+When the candidate has a career profile, every entry in a section the candidate can add to SHALL
+offer adding entries from that profile. The offer SHALL list the profile's entries of the same
+section that are not already on the resume, SHALL let the candidate choose any number of them, and
+SHALL insert the chosen entries below the entry it was opened from as candidate additions, in one
+undoable step. When no profile entry of that section is missing from the resume, the offer SHALL
+say so rather than disappear. A role offered this way SHALL list its bullets, each of which the
+candidate MAY leave out before adding.
+
+Opened from a role, the offer SHALL also list the bullets the career profile holds for that same
+role — the same employer and start — that the resume's version of it does not carry, and SHALL add
+the chosen ones to that role. A role already on the resume SHALL NOT hide the bullets it left out. The offer SHALL be absent when there is no career profile and in the
+career profile's own editor. Adding SHALL NOT call a model.
+
+#### Scenario: A role from the profile joins the resume
+
+- **WHEN** the candidate opens the offer from an experience entry and chooses a role the resume
+  does not carry
+- **THEN** that role is inserted below the entry, and can be edited, moved and removed
+
+#### Scenario: A role is added with only the bullets chosen
+
+- **WHEN** the candidate chooses a profile role and leaves one of its bullets out
+- **THEN** the role is added without that bullet
+
+#### Scenario: Bullets join a role the resume already has
+
+- **WHEN** the candidate opens the offer from a role the profile holds with more bullets
+- **THEN** the bullets the resume lacks are listed under "More from this role", and the chosen ones
+  are added to that role
+
+#### Scenario: What is already there is not offered
+
+- **WHEN** a profile role has the same employer and start as a role on the resume
+- **THEN** it is not listed
+
+#### Scenario: Nothing new to add is said, not hidden
+
+- **WHEN** every profile role is already on the resume and the candidate opens the offer
+- **THEN** it says every role is already on the resume and offers nothing to add
+
+#### Scenario: No profile, no offer
+
+- **WHEN** the candidate has no career profile
+- **THEN** no entry offers adding from it

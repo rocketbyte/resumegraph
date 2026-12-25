@@ -494,3 +494,238 @@ A run created without a supplied document SHALL be marked as written from the ca
 
 - **WHEN** a resume is written from a document the person supplied
 - **THEN** nothing is carried from the record
+
+### Requirement: A run's posting is readable by its owner
+
+The API SHALL expose a read that returns, for a single run, **the job posting that run was tailored
+against** — the text as it was submitted — together with the requirements the pipeline extracted
+from it. The read SHALL be scoped to the authenticated owner: a caller who does not own the run
+SHALL be refused, and the refusal SHALL NOT disclose whether the run exists.
+
+The read SHALL be **separate from the single-run response**, so that fetching a run to display,
+edit, or interview does not carry the posting. A run that has no posting — one started from a blank
+page — SHALL have no posting to return, and the read SHALL say so rather than returning an empty
+posting.
+
+The response SHALL contain **no resume text and no interview answers**.
+
+#### Scenario: An owner reads the posting their resume was tailored against
+
+- **WHEN** the owner requests the posting for one of their tailored runs
+- **THEN** the response carries the posting text as it was submitted, and the requirements
+  extracted from it
+
+#### Scenario: A non-owner is refused without disclosure
+
+- **WHEN** a signed-in caller requests the posting for a run they do not own
+- **THEN** the request is refused, and the response does not reveal that the run exists
+
+#### Scenario: An unauthenticated caller is refused
+
+- **WHEN** an unauthenticated caller requests a run's posting
+- **THEN** the request is refused
+
+#### Scenario: A document started from a blank page has no posting
+
+- **WHEN** the owner requests the posting for a run started from a blank page
+- **THEN** the response reports that there is no posting, rather than an empty one
+
+#### Scenario: The single-run response is unchanged
+
+- **WHEN** a run is fetched for display
+- **THEN** the response does not carry the posting text, and is otherwise as it was
+
+#### Scenario: The posting read carries no personal data of the candidate
+
+- **WHEN** a run's posting is returned
+- **THEN** the response contains no resume text and no interview answers
+
+### Requirement: Each requirement reports whether the tailored resume evidences it
+
+The posting read SHALL report, for **each requirement** the pipeline extracted, whether the
+tailored resume evidences it or it remains a gap, alongside the requirement's priority and the
+keyword strings the pipeline recorded for it.
+
+That outcome SHALL be **derived when the run is read**, by the **same rule** that produces the
+requirement coverage count already reported for the run, so that the per-requirement outcomes and
+the count can never disagree. It SHALL be derived from data the run already stored, so a run
+finished before this existed reports its outcomes with no migration, and it SHALL NOT cause a model
+call and SHALL NOT consume any usage allowance.
+
+For a run that has **not produced a tailored resume**, only a requirement the original resume
+already evidenced SHALL be reported as evidenced; every other requirement SHALL be reported as a
+gap, rather than being credited on the strength of an answered question alone.
+
+An outcome SHALL be an enumerated value derived from whether an answer was given, never from what
+an answer said.
+
+#### Scenario: A finished run reports an outcome per requirement
+
+- **WHEN** the owner reads the posting for a run that produced a tailored resume
+- **THEN** each extracted requirement carries whether that resume evidences it or it remains a gap
+
+#### Scenario: The outcomes agree with the coverage count
+
+- **WHEN** a run reports both its requirement coverage and its per-requirement outcomes
+- **THEN** the number of requirements reported as evidenced equals the coverage count reported for
+  that run
+
+#### Scenario: A run finished before this existed reports outcomes
+
+- **WHEN** the owner reads the posting for a run finished before per-requirement outcomes existed
+- **THEN** the outcomes are present, derived from that run's stored audit
+
+#### Scenario: An unfinished run credits only what the original resume proved
+
+- **WHEN** the owner reads the posting for a run that has produced no tailored resume
+- **THEN** only the requirements the original resume already evidenced are reported as evidenced,
+  and every other requirement is reported as a gap
+
+#### Scenario: Reading the posting is unmetered and calls no model
+
+- **WHEN** a run's posting is read
+- **THEN** no usage is metered and no model is called
+
+### Requirement: Posting telemetry records no posting
+
+Tracing a posting read SHALL record the run identifier and the outcome of the request, and SHALL
+NOT record the posting text, a requirement's text, or a keyword. No span attribute, log line, or
+error report SHALL carry any part of the posting.
+
+#### Scenario: A traced posting read carries no posting text
+
+- **WHEN** a posting read is traced
+- **THEN** the recorded attributes carry the run id and the outcome, and no part of the posting
+
+### Requirement: A document can be created from an existing resume
+
+The API SHALL expose a way to create a document for the authenticated owner from the text of a
+resume they already have, producing a document whose fields are populated from that resume rather
+than empty.
+
+The created document SHALL be attributed to the caller, SHALL be finished on creation — there is no
+pipeline left to run — and SHALL be reachable by every operation an existing document supports.
+
+The request SHALL be rejected when it carries no resume text.
+
+#### Scenario: An owner creates a document from their resume
+
+- **WHEN** an owner submits the text of a resume
+- **THEN** a document is created for them, carrying the name, contact, experience, education and
+  skills that text states
+
+#### Scenario: The new document is complete on creation
+
+- **WHEN** a document is created from a resume
+- **THEN** it is reported as finished, and opening it returns the populated resume
+
+#### Scenario: Empty text is refused
+
+- **WHEN** the request carries no resume text
+- **THEN** it is rejected and no document is created
+
+#### Scenario: An unauthenticated caller is refused
+
+- **WHEN** an unauthenticated caller attempts to create a document from a resume
+- **THEN** the request is refused and no document is created
+
+### Requirement: An imported document is transcribed, never written
+
+The structured resume SHALL be a TRANSCRIPTION of the submitted text. The import SHALL NOT rewrite,
+improve, summarize or extend what the document says, and SHALL NOT add an employer, a date, a
+bullet, a skill or a metric the text does not contain.
+
+The document SHALL carry **no account of changes and no list of unevidenced requirements**: both
+describe work a writer did, and no writer runs on this path.
+
+The document SHALL be recorded as having come from a blank page rather than from a posting — it was
+written for no job, so it SHALL carry no job specification, no gap report and no match score.
+
+#### Scenario: The import reports no changes
+
+- **WHEN** a document created from a resume is read back
+- **THEN** it reports no changes made and no unevidenced requirements
+
+#### Scenario: The import is not a tailored document
+
+- **WHEN** a document created from a resume is read back
+- **THEN** it carries no posting, no match score and no requirement coverage
+
+### Requirement: Importing a resume is metered before the model is called
+
+Creating a document from a resume SHALL consume one unit of the allowance that governs extracting a
+document the candidate supplies — the same allowance that folding a document into the career record
+consumes.
+
+The allowance SHALL be reserved **before** any model call, and a caller whose allowance is spent
+SHALL be refused without a model being called and without a document being created. When the model
+call fails, the reservation SHALL be released, so a failed import does not cost the candidate.
+
+The tailoring allowance SHALL be unaffected: exhausting imports SHALL leave the number of tailored
+resumes a plan advertises untouched.
+
+#### Scenario: An import consumes one unit of the extraction allowance
+
+- **WHEN** an owner imports a resume successfully
+- **THEN** one unit of that allowance is consumed
+
+#### Scenario: A spent allowance refuses before spending anything
+
+- **WHEN** an owner whose extraction allowance is spent attempts an import
+- **THEN** the request is refused, no model is called, and no document is created
+
+#### Scenario: A failed extraction costs nothing
+
+- **WHEN** the model call fails during an import
+- **THEN** the reservation is released and the allowance is unchanged
+
+#### Scenario: Imports do not consume the tailoring allowance
+
+- **WHEN** an owner imports a resume
+- **THEN** the number of tailored resumes remaining to them is unchanged
+
+### Requirement: Import telemetry records no resume
+
+Tracing an import SHALL record the run identifier, the outcome and counts only. No span attribute,
+log line or error report SHALL carry a name, an employer, a job title, a bullet, or any part of the
+resume text.
+
+#### Scenario: A traced import carries no resume content
+
+- **WHEN** an import is traced
+- **THEN** the recorded attributes carry the run id, the outcome and counts, and no resume content
+
+### Requirement: A run can be created for an application
+
+`POST /runs` SHALL accept an application id. The server SHALL read that application owner-scoped,
+SHALL use the job text in the request when one is sent and the application's posting otherwise,
+and SHALL refuse the request when there is neither. The run SHALL be metered in the same
+transaction that creates it, exactly as a run without an application is. After the run is stored,
+the server SHALL link it to the application; a failure to link SHALL be reported and SHALL NOT fail
+the run.
+
+#### Scenario: The posting comes from the application
+
+- **WHEN** a run is created with an application id and no job text
+- **THEN** the run's job text is the application's posting, an allowance is drawn as for any run,
+  and the application links the run
+
+#### Scenario: Another account's application
+
+- **WHEN** a run is created with an application id owned by another account
+- **THEN** the request is refused as not found, no run is created and no allowance is drawn
+
+#### Scenario: A failed link does not lose the run
+
+- **WHEN** the run is stored but linking it to the application fails
+- **THEN** the run proceeds, the failure is reported, and tracking the run later links it
+
+### Requirement: Deleting a run unlinks it from applications
+
+Deleting a run SHALL remove the run, and every cover letter deleted with it, from every
+application that links them.
+
+#### Scenario: Deleting a tracked run
+
+- **WHEN** the owner deletes a run that an application links
+- **THEN** the application no longer links the run or its letters

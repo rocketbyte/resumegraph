@@ -76,7 +76,12 @@ The API SHALL verify a Firebase App Check token from `X-Firebase-AppCheck` accor
 - `monitor` SHALL log a missing or invalid token and serve the request;
 - `enforce` SHALL refuse it with `401 { error: "app_check_failed" }`.
 
-`/health` and the payment webhook SHALL be exempt. The web SHALL attach a token when a site key is configured.
+`/health`, the payment webhook and the public template catalog (`GET /templates`, which the deploy's smoke test reads without a token) SHALL be exempt. The web SHALL attach a token when a site key is configured.
+
+The web SHALL obtain a token only when a request needs one and reuse it for its lifetime, never
+refreshing in the background, so idle sessions spend no reCAPTCHA assessments. When a site key is
+configured, reCAPTCHA's notice SHALL be shown on the sign-in page in place of its badge, and the
+privacy policy SHALL disclose that the application uses reCAPTCHA.
 
 #### Scenario: Enforced and missing
 
@@ -88,10 +93,25 @@ The API SHALL verify a Firebase App Check token from `X-Firebase-AppCheck` accor
 - **WHEN** `CVGS_APP_CHECK=monitor` and a request carries no token
 - **THEN** it is served, and the absence is logged
 
+#### Scenario: The template catalog is exempt
+
+- **WHEN** `CVGS_APP_CHECK=enforce` and the deploy's smoke test requests `GET /templates` with no token
+- **THEN** it is served
+
 #### Scenario: The webhook is exempt
 
 - **WHEN** `CVGS_APP_CHECK=enforce` and the payment provider posts a webhook
 - **THEN** it is processed without a token
+
+#### Scenario: An idle tab spends nothing
+
+- **WHEN** the application is open with a valid token and makes no request
+- **THEN** no new token is requested
+
+#### Scenario: The notice replaces the badge
+
+- **WHEN** a site key is configured and the sign-in page is shown
+- **THEN** reCAPTCHA's notice is visible and its corner badge is not
 
 ### Requirement: Password accounts can be required to verify their email
 
@@ -106,3 +126,31 @@ When `CVGS_REQUIRE_VERIFIED_EMAIL=1`, the API SHALL refuse every request that cr
 
 - **WHEN** the flag is on and an unverified password account calls `DELETE /me`
 - **THEN** the deletion proceeds
+
+### Requirement: A rejected request body is described one way
+
+Every route that validates a JSON body SHALL answer an invalid one with `400` and
+`{ error: 'invalid_request', issues }`, where each issue holds only the failing `path` (dot-joined)
+and a `message`. The response SHALL NOT echo any part of the submitted body.
+
+#### Scenario: A malformed body
+
+- **WHEN** a client sends a body that fails the route's schema
+- **THEN** the response is `400` with `error: 'invalid_request'` and issues of `{ path, message }`
+
+#### Scenario: A body that is not JSON
+
+- **WHEN** a client sends a body that cannot be parsed as JSON
+- **THEN** the response is the same `400 invalid_request`, not a `500`
+
+### Requirement: A failed read is not reported as missing data
+
+A route SHALL NOT turn a failed store read into an answer that says the data does not exist. A read
+the route cannot do without SHALL fail the request and be reported; a read it can do without SHALL be
+reported and then degraded.
+
+#### Scenario: The career profile cannot be read
+
+- **WHEN** a cover letter is requested from a posting and the career profile read fails
+- **THEN** the failure is reported and the response is a `500` with a reference, not
+  `409 no_career_profile`
