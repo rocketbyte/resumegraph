@@ -2826,3 +2826,66 @@ describe('the masthead menus', () => {
     },
   );
 });
+
+describe('the story steps arrive from alternating sides', () => {
+  const css = readFileSync(
+    new URL('./site.css', import.meta.url),
+    'utf8',
+  ).replace(/\/\*[\s\S]*?\*\//g, '');
+
+  /* Every style rule in source order, with the at-rules that enclose it. */
+  const rules: { within: string; selector: string; body: string }[] = [];
+  const open: string[] = [];
+  let text = '';
+  for (const token of css.split(/([{}])/)) {
+    if (token === '{') {
+      open.push(text.slice(text.lastIndexOf(';') + 1).trim());
+      text = '';
+    } else if (token === '}') {
+      const selector = open.pop() ?? '';
+      if (!selector.startsWith('@')) {
+        rules.push({ within: open.join(' '), selector, body: text });
+      }
+      text = '';
+    } else {
+      text = token;
+    }
+  }
+
+  const moves = (selector: string) =>
+    /\.story__(copy|shot)(?![\w-])/.test(selector);
+  const entrance = rules.findIndex(
+    (r) => moves(r.selector) && /animation:\s*story-enter/.test(r.body),
+  );
+
+  /*
+   * Its starting state is invisible. Outside either block, a visitor who asked
+   * for stillness, or whose browser cannot drive it, could be left without the
+   * story — and no rendering assertion available here would see it.
+   */
+  it('moves only for a visitor who allows it, in a browser that can', () => {
+    const rule = rules[entrance];
+    expect(rule?.selector).toContain('.story__copy');
+    expect(rule?.selector).toContain('.story__shot');
+    expect(rule?.within).toContain('prefers-reduced-motion: no-preference');
+    expect(rule?.within).toContain('@supports (animation-timeline: view())');
+  });
+
+  it('turns the direction around on even steps', () => {
+    const side = (selector: string) =>
+      rules
+        .filter((r) => r.selector === selector)
+        .map((r) => /--story-side:\s*(-?1)/.exec(r.body)?.[1])
+        .find(Boolean);
+    expect(side('.story__card')).toBe('-1');
+    expect(side('.story__card:nth-child(even)')).toBe('1');
+  });
+
+  it('is not cancelled by a later rule', () => {
+    const later = rules
+      .slice(entrance + 1)
+      .filter((r) => moves(r.selector) && /animation/.test(r.body));
+    expect(entrance).toBeGreaterThan(-1);
+    expect(later).toEqual([]);
+  });
+});

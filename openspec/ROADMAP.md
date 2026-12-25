@@ -2103,7 +2103,7 @@ search** (Applications · Calendar), above Workspace.
 | 172 | `board-saved-column`              | modifies `application-tracker`                                                                                   | 🔨     |
 | 173 | `career-profile-plain-editor`     | modifies `global-resume`                                                                                         | 🔨     |
 | 174 | `resumekit-0-9-templates`         | modifies `template-rendering`, `marketing-site`                                                                  | 🔨     |
-| 175 | `marketing-story-slide-in`        | modifies `marketing-site`                                                                                        | ✍️     |
+| 175 | `marketing-story-slide-in`        | modifies `marketing-site`                                                                                        | ✅     |
 
 - `marketing-story-slide-in`: the home page's four story steps **arrive softly from alternating sides** as
   they scroll in, text and screen together. CSS only, still under reduced motion and in browsers

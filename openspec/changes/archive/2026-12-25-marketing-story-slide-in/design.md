@@ -40,6 +40,8 @@ The starting values are `4rem` of travel from 62rem wide and `1.5rem` below it, 
 
 `shot-rise`, `card-land`, the sticky block and the overrides that cancel them are deleted, checking that the computed layout stays the same. Leaving them would make a later `animation: none` silently win over this effect.
 
+**Tuned during the build.** The range is `entry 10% entry 70%` and the easing is the standard `ease-out`. With `var(--ease-out)` a step was about 90% settled by the time its desktop heading came into view, so the movement could hardly be seen. The end stays at 70% so that a link to a step still lands on a settled one in a short window (740x360, 1280x600). On a phone the screen sits below the text in a tall card, so it has usually arrived before it is on screen.
+
 ## Risks / Trade-offs
 
 - [The movement follows the scroll, so it also reverses when scrolling back up] → The range ends early, so this shows only at the bottom edge of the screen.
