@@ -103,8 +103,9 @@ export interface DesignerState {
   setWatermark: (watermark: Watermark | null) => void;
   /**
    * The marks the server will lay over this account's file — the brand mark
-   * on a plan without `template_export` (#169) — so the preview shows what the
-   * PDF will. A hint: the server decides the file. Empty until the plan is known.
+   * on a plan without `template_export` (#169) — so a print from the editor
+   * carries what the PDF will. A hint: the server decides the file. Empty until
+   * the plan is known.
    */
   brandMarks: readonly Watermark[];
   /**

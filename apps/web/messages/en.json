@@ -2477,6 +2477,7 @@
   "wm_title": "Watermark",
   "wm_none": "None",
   "wm_show": "Show a watermark",
+  "wm_where": "Appears in the preview and the download, not while you edit.",
   "wm_default_text": "Draft",
   "wm_text": "Watermark text",
   "wm_position": "Watermark position",

@@ -135,8 +135,9 @@ export interface TemplateEditorProps {
   onPhotoChange?: (photo: string | null) => void;
   /**
    * Marks laid over every page: the candidate's own watermark, then the brand
-   * mark the server will put on this account's file (#169). Pass one stable
-   * array — a new one per render re-renders the document.
+   * mark the server will put on this account's file (#169). Drawn in print
+   * only — on screen the editor's page stays clean. Pass one stable array — a
+   * new one per render re-renders the document.
    */
   watermarks?: readonly Watermark[];
   /**
@@ -590,6 +591,10 @@ function TemplateEditorImpl({
     <div
       className={cn(
         'tpl-editor relative',
+        /* No watermark over a page being edited. The sheet's separate print
+           layer stays: the PDF download can fall back to printing this page.
+           Raw and escaped, or Tailwind reads each underscore as a space. */
+        String.raw`[&_.tpl-pages\_\_marks]:hidden`,
         arriving && 'animate-template-in motion-reduce:animate-none',
       )}
       aria-busy={preparing || undefined}

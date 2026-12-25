@@ -58,8 +58,8 @@ export interface DocumentWorkbenchProps {
   watermark?: Watermark;
   onWatermarkChange?: (watermark: Watermark | null) => void;
   /**
-   * Every mark drawn over the pages: the candidate's own, then the brand mark
-   * this account's file will carry. One stable array.
+   * Every mark printed over the pages: the candidate's own, then the brand mark
+   * this account's file will carry. Not drawn on screen. One stable array.
    */
   watermarks?: readonly Watermark[];
 
