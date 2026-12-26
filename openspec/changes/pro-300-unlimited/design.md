@@ -56,7 +56,7 @@ Teal and Jobscan could not be read. None of the three pages carries a fair-use n
 - Two sources advise against unlimited plans, because the heaviest users pay the same
   ([Baremetrics], [Stripe Atlas][stripe-atlas]). Keeping the 300 answers that.
 - AT&T paid $60 million over "unlimited" data that it slowed without saying so ([FTC]). This is not
-  legal advice; it is the reason D3 discloses the limit where the claim is made.
+  legal advice; it is a risk the owner has accepted in D3.
 
 ## Goals / Non-Goals
 
@@ -102,7 +102,7 @@ each month, after PayPal's domestic fee, assessments included:
   and $11.41.
 - **At the old cost this fails:** 300 × $0.109 = $32.70. Hence the release gate in task 6.1.
 
-### D3. "Unlimited" means no monthly limit, with a stated daily safety limit
+### D3. "Unlimited" means no monthly limit, with a private daily safety limit
 
 | Work                           | Per hour       | Per day  |
 | ------------------------------ | -------------- | -------- |
@@ -127,10 +127,18 @@ each month, after PayPal's domestic fee, assessments included:
   forward. The app says when to try again.
 - The hourly check and the daily check are counted together: a request refused by one is not
   charged to an allowance.
-- The figures shown to customers come from the catalog, so the copy and the limiter read one number.
+- **The daily limits are private** (the owner's decision, 2026-12-26). No page, FAQ, terms, app message, email or API
+  response states them or says that they exist. They live in `apps/api` (`rate-limit.ts`) and never in `libs/core`,
+  which is bundled into the web app and read by the marketing build.
+- **Private is not denied.** No copy says "no limits", "no caps" or "truly unlimited", and a refusal never blames an
+  outage. Support answers truthfully if a customer asks.
+- **The terms keep a general clause**, with no figures and no mention of a daily limit: accounts used by scripts or
+  shared between people may be slowed, paused or closed.
 - The limiter lets work through if its store is down, as today. That is a short outage, not a leak.
 
-_Rejected: a quiet limit, or one only in the terms._ Common, but it is what the FTC case was about.
+_Considered: stating the figures beside the claim, or in the FAQ._ It is the safer choice, and what the FTC case was
+about. The owner chose to keep them private: Rezi, Huntr and Kickresume state none, on their pricing pages or in the
+terms that could be read, and a person is not expected to reach these.
 
 ### D4. How the meter represents it
 
@@ -171,9 +179,11 @@ urgency, no "most popular", no invented numbers. Figures in braces come from the
 | 6   | Unlimited downloads of your designed resumes and cover letters, with no watermark            | Descargas ilimitadas de tus currículums y cartas con diseño, sin marca de agua |
 | 7   | The coach, match report, career profile, templates, plain text and tracker lines, as on Free | Las mismas líneas que en Gratis                                                |
 
-**Beside Pro's list, in normal text, not a footnote:** "Unlimited means no monthly limit. To stop automated use, each
-feature allows up to {25} a day, cover letters {40} and assessments {10}." / "Ilimitado significa sin límite mensual. Para evitar el uso
-automatizado, cada función permite hasta {25} al día, las cartas de presentación {40} y las evaluaciones {10}."
+**Pro's list carries no note about limits.** The sentence that stated them is removed.
+
+**When a daily limit is reached:** "You've been busy today! You can write more cover letters {tomorrow}." / "¡Hoy has
+avanzado mucho! Podrás escribir más cartas de presentación {mañana}." The feature and the time change to fit. It gives no
+figure and offers nothing to buy. An hourly refusal says the same with its own time, without "today".
 
 **When the 300 are used:** "Your resumes come back on {January 1}. Everything else keeps working." / "Tus currículums
 vuelven el {1 de enero}. Todo lo demás sigue funcionando." The existing way to buy more stays beside it.
@@ -197,15 +207,15 @@ What a Pro customer is told, and what is enforced. Nothing may be missing from t
 | Application tracker, interviews, reminders | Unlimited, on every plan | "free"            | nothing: no model call |
 | Coach and match report                     | With every resume        | as on Free        | comes with the resume  |
 
-| Surface                       | Shows the 300                        | Shows what is unlimited           |
-| ----------------------------- | ------------------------------------ | --------------------------------- |
-| Marketing pricing section     | first line of Pro                    | each line, and the note beside it |
-| App plans page and checkout   | first line of Pro                    | each line, and the note beside it |
-| Sidebar plan line and details | what is left, and the day it resets  | listed in the details             |
-| Account screen                | used, left, and the day it resets    | listed under the meter            |
-| When the 300 are used         | the return date, and how to get more | "Everything else keeps working"   |
-| Feature screens               | tailoring only                       | no count, no upgrade prompt       |
-| FAQ and terms, both languages | the figure and the monthly window    | what it means, and the limits     |
+| Surface                       | Shows the 300                        | Shows what is unlimited         |
+| ----------------------------- | ------------------------------------ | ------------------------------- |
+| Marketing pricing section     | first line of Pro                    | each line                       |
+| App plans page and checkout   | first line of Pro                    | each line                       |
+| Sidebar plan line and details | what is left, and the day it resets  | listed in the details           |
+| Account screen                | used, left, and the day it resets    | listed under the meter          |
+| When the 300 are used         | the return date, and how to get more | "Everything else keeps working" |
+| Feature screens               | tailoring only                       | no count, no upgrade prompt     |
+| FAQ and terms, both languages | the figure and the monthly window    | which features are unlimited    |
 
 ### D7. The customer sees the 300-resume window
 
@@ -235,7 +245,9 @@ fails on every plan, in both languages. The same rule replaces the ones in the m
 - **Assessments share one daily generation budget across all accounts** in Synapset ($20 by default). If it is spent,
   topics without questions wait until the next day and stored ones keep working → ten a day keeps one account to
   about 10 cents of it.
-- **The daily limit weakens the word "unlimited"** → it is 25 a day, 40 for letters, and stated beside the claim.
+- **The daily limit weakens the word "unlimited"** → it is 25 a day, 40 for letters, far above what a person does.
+- **The limits are private, so a customer who reaches one may feel misled** and ask for a refund or complain → task 6.4
+  counts refusals. If real customers reach a limit, raise it or publish it.
 
 ## Deferred
 
