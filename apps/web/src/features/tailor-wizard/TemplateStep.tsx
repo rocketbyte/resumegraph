@@ -27,10 +27,12 @@ import {
 import { cn } from '@/lib/utils';
 import {
   ExportError,
+  TooManyAttemptsError,
   createResumeClient,
   type ResumeClient,
 } from '../../api.js';
 import { m } from '../../i18n/index.js';
+import { limitReached } from '../../relativeTime.js';
 import { ApplicationAction } from '../applications/ApplicationAction.js';
 import { savePdfBlob } from '../template/downloadResume.js';
 import { useOfferedTemplates } from '../template/TemplateRail.js';
@@ -105,6 +107,10 @@ export function TemplateStep({
       await saved.current;
       savePdfBlob(await client.exportPdf(runId), result);
     } catch (error) {
+      if (error instanceof TooManyAttemptsError) {
+        toast.warning(limitReached('download', error.retryAfterS));
+        return;
+      }
       toast.error(
         error instanceof ExportError && error.reason === 'not_entitled'
           ? m.export_not_entitled()

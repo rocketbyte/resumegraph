@@ -39,6 +39,42 @@ describe('the rail reports the account, not a guess', () => {
   });
 });
 
+describe('a plan with one limit', () => {
+  const pro: UsageView = {
+    ...base,
+    plan: 'pro',
+    limit: 300,
+    used: 88,
+    remaining: 212,
+    period: '2026-12',
+  };
+
+  it('says what is left, the day it returns, and what is unlimited', () => {
+    renderChip(pro);
+    const details = screen.getByRole('dialog', { name: 'Your plan' });
+    expect(details.textContent).toMatch(/212 of 300 left/i);
+    expect(details.textContent).toMatch(/resets January 1/i);
+    expect(details.textContent).toMatch(
+      /unlimited: cover letters, translations, career profile, assessments and downloads/i,
+    );
+  });
+
+  it('gives a cancelled plan its end date, not a day the resumes return', () => {
+    renderChip({
+      ...pro,
+      renews: false,
+      subscription: {
+        status: 'active',
+        cancel_at_period_end: true,
+        current_period_end: '2026-12-20T12:00:00Z',
+      },
+    });
+    const details = screen.getByRole('dialog', { name: 'Your plan' });
+    expect(details.textContent).toMatch(/ends on Dec 20, 2026/i);
+    expect(details.textContent).not.toMatch(/January 1/i);
+  });
+});
+
 /*
  * The failure this guards against is specific and expensive: credits are spent
  * only AFTER the monthly allowance runs out, so a reader at zero who has bought

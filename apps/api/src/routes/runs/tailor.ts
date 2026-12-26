@@ -314,7 +314,7 @@ export function registerTailorRoutes(
    * failed attempt's was refunded, so a success costs exactly one. A failed
    * rewrite streams the rewrite from every stored answer and draws nothing —
    * the allowance was spent at analysis — so it counts against the rewrite
-   * limit instead.
+   * limits instead.
    */
   r.post('/runs/:id/retry', async (c) => {
     const owner = await deps.owner(c);
@@ -326,6 +326,7 @@ export function registerTailorRoutes(
 
     if (run.job_spec && run.gap_report) {
       await deps.rateLimit(owner, 'rewrite');
+      await deps.rateLimit(owner, 'rewrite_again');
       return rewrite(c, owner, run, run.job_spec, run.gap_report, [], true);
     }
 
@@ -351,6 +352,12 @@ export function registerTailorRoutes(
 
     const parsed = await readBody(c, SubmitAnswersRequestSchema);
     if (!parsed.success) return invalidRequest(c, parsed.error);
+    /* The allowance pays for one writing. Any other — a follow-up, or the same
+       answers sent again — counts towards the day's limit. Claimed rather than
+       read, so answers sent many times at once are not all the first. */
+    if (!(await deps.runStore.claimFirstWriting(run.run_id, owner))) {
+      await deps.rateLimit(owner, 'rewrite_again');
+    }
     return rewrite(
       c,
       owner,

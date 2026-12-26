@@ -25,6 +25,7 @@ import {
   TEMPLATE_PREVIEW,
   type Coverage,
   type FaqEntry,
+  type FaqFigures,
   type TemplatePreview,
 } from './content.js';
 import { ES } from './content.es.js';
@@ -155,7 +156,7 @@ export interface SiteCopy {
   description: string;
   /* The structured data's feature list; the language count is the catalog's. */
   features: (languages: number) => string[];
-  faqEntries: (freeLimit: number) => FaqEntry[];
+  faqEntries: (figures: FaqFigures) => FaqEntry[];
   /*
    * `example` shows the demo's first rewrite.
    */

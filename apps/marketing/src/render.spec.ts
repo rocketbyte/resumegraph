@@ -7,6 +7,7 @@ import {
   CREDITS,
   defaultTerm,
   formatPrice,
+  hasFalseUnlimitedClaim,
   offeredPlans,
   orderedTerms,
   PLANS,
@@ -32,6 +33,7 @@ import {
   articlePath,
   canonicalFor,
   esc,
+  renderAreas,
   renderArticle,
   renderArticleLd,
   renderBlogIndex,
@@ -100,7 +102,28 @@ const APP = 'https://app.resumegraph.io';
  * copy quotes is the one the catalog states — these assertions cannot pass
  * against a hard-coded number.
  */
-const FAQ = faqEntries(catalog.PLANS.free.limit);
+const FIGURES = {
+  freeLimit: PLANS.free.limit,
+  proLimit: PLANS.pro.limit,
+};
+const FAQ = faqEntries(FIGURES);
+
+/** One plan's card out of the rendered pricing section. */
+const planArticle = (id: PlanId, html: string): string =>
+  new RegExp(`<article[^>]*data-plan="${id}"[\\s\\S]*?</article>`).exec(
+    html,
+  )?.[0] ?? '';
+const cardLines = (id: PlanId, copy: (typeof LOCALES)[Locale]): string[] =>
+  [
+    ...planArticle(id, renderPricing(catalog, APP, copy)).matchAll(
+      /<li\b[^>]*>([\s\S]*?)<\/li>/g,
+    ),
+  ].map((m) =>
+    m[1]
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+  );
 
 /** What may be advertised — which is NOT every entry in the catalog. */
 const offered = offeredPlans();
@@ -278,18 +301,13 @@ describe('pricing section', () => {
 
   it('advertises no allowance the meter would not honor', () => {
     // Generated from the catalog precisely so this cannot drift.
-    /*
-     * Same narrowing as the catalog's own guard: no unlimited claim about a
-     * CAPPED thing. Editing is deliberately unmetered, so a line saying so is a
-     * fact. Asserted per list item, because the rendered text runs items
-     * together and would otherwise read a claim across two of them.
-     */
-    for (const item of html.match(/<li>[\s\S]*?<\/li>/g) ?? []) {
-      const line = item.replace(/<[^>]+>/g, ' ');
-      if (!/unlimited/i.test(line)) continue;
-      expect(line).not.toMatch(
-        /tailored resume|cover letter|global resume|per month|each month|a month/i,
-      );
+    /* The catalog's own rule: a card says "unlimited" only where it is true. */
+    for (const id of planIds) {
+      for (const copy of [EN, LOCALES.es]) {
+        for (const line of cardLines(id, copy)) {
+          expect(hasFalseUnlimitedClaim(id, line), line).toBe(false);
+        }
+      }
     }
     for (const id of planIds) {
       /*
@@ -305,6 +323,21 @@ describe('pricing section', () => {
       expect(text).toContain(advertised);
     }
   });
+
+  it.each(['en', 'es'] as const)(
+    'leads Pro with its 300 resumes, and hides none of its list (%s)',
+    (lang) => {
+      const copy = LOCALES[lang];
+      expect(cardLines('pro', copy)[1]).toMatch(/^300 /);
+      // Nothing on Pro is behind the phone's "see all" toggle.
+      expect(
+        planArticle('pro', renderPricing(catalog, APP, copy)),
+      ).not.toContain('plan__more');
+      expect(copy.faqEntries(FIGURES).some(({ q }) => q.includes('300'))).toBe(
+        true,
+      );
+    },
+  );
 
   it('states the unit price, the cheaper volume prices, and what one credit grants', () => {
     expect(html).toContain(CREDITS.name);
@@ -899,6 +932,52 @@ describe('the legal documents', () => {
     expect(es).toMatch(/al menos 16/);
   });
 
+  /*
+   * A legal page is edited and dated by a person, so its figures are typed. This
+   * is what fails when the catalog moves and the terms do not.
+   */
+  it('states the plan limits the catalog enforces, in both languages', () => {
+    const text = (name: string) => pageHtml(name).replace(/\s+/g, ' ');
+    const en = text('terms');
+    expect(en).toContain(`Pro includes ${PLANS.pro.limit} matched resumes`);
+    expect(en).toMatch(/scripts, or shared.*slowed, paused or closed/);
+    const es = text('es/terminos');
+    expect(es).toContain(`Pro incluye ${PLANS.pro.limit} currículums`);
+    expect(es).toMatch(
+      /scripts, o compartida.*ralentizarse, pausarse o cerrarse/,
+    );
+  });
+
+  /*
+   * Daily safety limits are private (#183), and private is not denied: no page
+   * states one, and none says there are no limits at all.
+   */
+  it('never calls matched resumes unlimited, and neither states nor denies a daily limit', () => {
+    const rendered = [EN, LOCALES.es].flatMap((copy) => [
+      renderPricing(catalog, APP, copy),
+      renderFaq(catalog, copy),
+      renderStory(copy),
+      renderAreas(copy),
+    ]);
+    /* Every page's own markup, and what is rendered into it. */
+    const root = new URL('..', import.meta.url);
+    const pages = readdirSync(root, { recursive: true, encoding: 'utf8' })
+      .filter((f) => /index\.html$/.test(f) && !/dist|node_modules/.test(f))
+      .map((f) => readFileSync(new URL(f, root), 'utf8'));
+    expect(pages.length).toBeGreaterThan(10);
+    for (const html of [...pages, ...rendered]) {
+      expect(html).not.toMatch(
+        /unlimited\s+((matched|tailored)\s+)?resumes\b|currículums(\s+adaptados)?\s+ilimitados/i,
+      );
+      expect(html).not.toMatch(
+        /(daily|safety)\s+(safety\s+)?limits?\b|límites?\s+(diarios?|de\s+seguridad)/i,
+      );
+      expect(html).not.toMatch(
+        /\bno\s+(limits?|caps?)\b|truly\s+unlimited|without\s+(any\s+)?limits\b|\bsin\s+(ningún\s+)?límites?\b(?!\s+mensual)/i,
+      );
+    }
+  });
+
   it('states the guarantee and promises no outcome', () => {
     const html = pageHtml('terms');
     expect(html).toMatch(/what your source resume already states/);
@@ -1270,7 +1349,7 @@ describe('the Spanish site is a site, not a translation layer', () => {
    * available outcome: it ships.
    */
   it('answers every question the English one does', () => {
-    expect(es.faqEntries(3)).toHaveLength(EN.faqEntries(3).length);
+    expect(es.faqEntries(FIGURES)).toHaveLength(EN.faqEntries(FIGURES).length);
     expect(es.problem).toHaveLength(EN.problem.length);
     expect(es.showcase).toHaveLength(EN.showcase.length);
     expect(es.footerColumns).toHaveLength(EN.footerColumns.length);

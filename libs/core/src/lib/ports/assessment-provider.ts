@@ -27,6 +27,12 @@ export interface AssessmentRequest {
   revisit: number;
   /** The job a previous `pending` named. */
   job_id?: string | undefined;
+  /**
+   * Awaited just before the provider is asked for a paper, which may have
+   * questions written; never for a look at a job still running. Throwing stops
+   * the request, and the error reaches the caller of `prepare`.
+   */
+  onRequest?: (() => Promise<void>) | undefined;
 }
 
 /**

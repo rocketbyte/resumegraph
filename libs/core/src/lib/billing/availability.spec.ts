@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { availability } from './availability.js';
+import {
+  allowanceEndsBeforePlan,
+  allowanceLow,
+  allowanceReturnsOn,
+  availability,
+  decideReservation,
+} from './availability.js';
 import { planLimit, type UsageView } from '../plans.js';
 
 const view = (over: Partial<UsageView> = {}): UsageView => ({
@@ -60,5 +66,95 @@ describe('availability', () => {
       allowed: false,
       reason: 'plan_suspended',
     });
+  });
+});
+
+describe('a cover letter', () => {
+  const counters = (over: Partial<Record<string, number>> = {}) => ({
+    count: 0,
+    source_additions: 0,
+    translations: 0,
+    assessments: 0,
+    credit_balance: 0,
+    ...over,
+  });
+
+  it('is unlimited on Pro and draws no resume, even with none left', () => {
+    const spent = counters({ count: planLimit('pro'), credit_balance: 3 });
+    expect(decideReservation('pro', spent, 'cover_letter')).toEqual({
+      operation: 'cover_letter',
+      source: 'allowance',
+    });
+  });
+
+  it('draws what a resume draws on Free', () => {
+    expect(decideReservation('free', counters(), 'cover_letter')).toEqual({
+      operation: 'run',
+      source: 'grant',
+    });
+    const spent = counters({ count: planLimit('free') });
+    expect(decideReservation('free', spent, 'cover_letter')).toBeNull();
+  });
+
+  it('comes with the credit that paid for its resume, before anything is drawn', () => {
+    expect(
+      decideReservation('free', counters(), 'cover_letter', {
+        letterIncluded: true,
+      }),
+    ).toEqual({ operation: 'cover_letter', source: 'included' });
+  });
+
+  it('is a credit, or nothing, once a cancelled plan has ended', () => {
+    const ended = { allowanceOpen: false };
+    expect(
+      decideReservation('pro', counters(), 'cover_letter', ended),
+    ).toBeNull();
+    expect(
+      decideReservation(
+        'pro',
+        counters({ credit_balance: 1 }),
+        'cover_letter',
+        ended,
+      ),
+    ).toMatchObject({ source: 'credit' });
+  });
+});
+
+describe('the monthly window', () => {
+  const pro = (over: Partial<UsageView> = {}) =>
+    view({ plan: 'pro', limit: 300, remaining: 300, ...over });
+
+  it('returns on the first of the month after the one being counted', () => {
+    expect(allowanceReturnsOn(pro({ period: '2026-09' }))).toBe('2026-10-01');
+    expect(allowanceReturnsOn(pro({ period: '2026-12' }))).toBe('2027-01-01');
+  });
+
+  it('has no return date on Free or a cancelled plan', () => {
+    expect(allowanceReturnsOn(view())).toBeNull();
+    expect(allowanceReturnsOn(pro({ renews: false }))).toBeNull();
+  });
+
+  it('ends with the month once cancelled, unless the plan ends first', () => {
+    const cancelled = (current_period_end: string) =>
+      allowanceEndsBeforePlan(
+        pro({
+          period: '2026-12',
+          renews: false,
+          subscription: {
+            status: 'cancelled',
+            cancel_at_period_end: true,
+            current_period_end,
+          },
+        }),
+      );
+    expect(cancelled('2027-06-14T00:00:00Z')).toBe('2026-12-31');
+    expect(cancelled('2026-12-20T00:00:00Z')).toBeNull();
+  });
+
+  it('runs low at a tenth of the allowance, and never later than one', () => {
+    expect(allowanceLow(pro({ remaining: 31 }))).toBe(false);
+    expect(allowanceLow(pro({ remaining: 30 }))).toBe(true);
+    expect(allowanceLow(view({ remaining: 2 }))).toBe(false);
+    expect(allowanceLow(view({ remaining: 1 }))).toBe(true);
   });
 });

@@ -7,7 +7,7 @@ import { createTestMetering } from '../testing/in-memory-meter.js';
 import { FakeLlm, sampleTailored } from '../testing/fake-llm.js';
 import {
   asResumeObject,
-  planSourceAdditions,
+  PLANS,
   sourcesFor,
   type CareerProfile,
   type CareerProfileStore,
@@ -228,7 +228,7 @@ describe('what a source addition costs', () => {
   it('refuses before any model call when the allowance is spent', async () => {
     const { app, careerProfileStore, metering, llm } = appWith();
     await seeded(careerProfileStore, 'owner-1');
-    for (let i = 0; i < planSourceAdditions('free'); i++) {
+    for (let i = 0; i < PLANS.free.source_additions; i++) {
       await metering.meter.reserve('owner-1', 'source_addition');
     }
 

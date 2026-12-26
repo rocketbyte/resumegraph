@@ -175,13 +175,11 @@ function Inclusions({ lines }: { lines: readonly string[] }) {
   );
 }
 
-/**
- * A term's name, derived rather than mapped.
- *
- * Every id in `BILLING_TERMS` is a single lower-case word, so capitalising it
- * reproduces the summary's labels exactly. A second lookup table here would be
- * a place for the two surfaces to disagree about what "quarterly" is called.
- */
+/** The term's name in the reader's language, as the order summary says it. */
 function termLabel(term: BillingTerm): string {
-  return term.charAt(0).toUpperCase() + term.slice(1);
+  return {
+    monthly: m.order_term_monthly,
+    quarterly: m.order_term_quarterly,
+    annual: m.order_term_annual,
+  }[term]();
 }

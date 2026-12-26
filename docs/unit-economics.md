@@ -2,7 +2,8 @@
 
 What each action costs to serve, what each plan earns after every cost, what the platform
 costs to keep running, and what the prices should be. Model costs were measured on 2026-12-25, after
-`ai-cost-and-speed` (#180); the rest is from 2026-09-26.
+`ai-cost-and-speed` (#180), and Pro's limits and the real runs below on 2026-12-26 (`pro-300-unlimited`,
+#183); the rest is from 2026-09-26.
 Capacity and rate limits are in `docs/production-capacity.md`.
 
 > **Re-check these numbers** when a prompt, a model, a price, a plan or the infrastructure
@@ -39,6 +40,22 @@ attempt counted; the average of the 12 cases is about 30% lower. Per step, with 
 | Translation           | `resume_translator`                              | $0.0020 | $0.0004 | **$0.0024** | $0.015      |
 | PDF export            | none (renderer, 2 GiB, a few seconds)            | $0      | $0.0003 | **≈ $0**    | ≈ $0        |
 
+**What real runs cost.** The owner's own, on 2026-12-26, model cost only. They are few, so the plan is
+also checked at 2 cents a resume:
+
+| Action                              |  Model cost | Source                                      |
+| ----------------------------------- | ----------: | ------------------------------------------- |
+| Tailored resume                     | **$0.0073** | average of 2 real runs ($0.0074, $0.0071)   |
+| Tailored resume, before #180        |      $0.109 | average of 6 production runs, December      |
+| Cover letter                        | **$0.0010** | 1 real run                                  |
+| Translation                         | **$0.0015** | 1 real run                                  |
+| Career profile addition             | **$0.0026** | import plus merge, benchmark                |
+| Resume written again                | **$0.0046** | the writer step of 1 real run               |
+| Skills assessment, new questions    | about $0.01 | estimate; Synapset's recorded cost not read |
+| Skills assessment, stored questions |          $0 | no model call                               |
+
+- **A real tailoring cost 70% more than the benchmark's longest case.** The table above it is the
+  benchmark; §3 uses the real figure.
 - **"Before" is the same resume on the earlier prompts and models**, at the confirmed Sonnet 5 price.
   The $0.15 this document gave for a tailoring assumed $3 / $15 and a longer real resume.
 - **The writer is half of a tailoring's model cost.** Output length is the lever.
@@ -50,23 +67,31 @@ attempt counted; the average of the 12 cases is about 30% lower. Per step, with 
 
 ## 3. What a plan earns, per account per month
 
-Current prices and allowances (`libs/core/src/lib/plans.ts`). "Use" is the share of the tailoring
-and translation allowances used, plus one import, on long resumes with a cold cache.
+Current prices and limits (`libs/core/src/lib/plans.ts`), at the real costs of §2 with infrastructure,
+after PayPal's domestic fee:
 
-| Plan           | Price/mo | Payment fee | Use  | Model | Infra | **Profit** | Margin |
-| -------------- | -------- | ----------- | ---- | ----- | ----- | ---------- | ------ |
-| Pro, monthly   | $29.95   | $1.54       | 25%  | $0.15 | $0.02 | **$28.24** | 94%    |
-|                |          |             | 100% | $0.59 | $0.09 | **$27.74** | 93%    |
-| Pro, quarterly | $23.95   | $1.00       | 25%  | $0.15 | $0.02 | **$22.78** | 95%    |
-|                |          |             | 100% | $0.59 | $0.09 | **$22.27** | 93%    |
-| Pro, annual    | $19.95   | $0.74       | 25%  | $0.15 | $0.02 | **$19.04** | 95%    |
-|                |          |             | 100% | $0.59 | $0.09 | **$18.53** | 93%    |
-| Free           | $0       | —           | 100% | $0.01 | $0.00 | **−$0.02** | —      |
+| Plan           | Price/mo | Kept after fee | Heavy real use | Heavy use at 2¢ a resume | Every daily limit, all month |
+| -------------- | -------- | -------------: | -------------: | -----------------------: | ---------------------------: |
+| Pro, monthly   | $29.95   |         $28.41 |     **$24.60** |               **$20.28** |                   **$14.21** |
+| Pro, quarterly | $23.95   |         $22.95 |     **$19.14** |               **$14.82** |                    **$8.75** |
+| Pro, annual    | $19.95   |         $19.21 |     **$15.40** |               **$11.08** |                    **$5.01** |
+| Free, once     | $0       |              — |         −$0.06 |                   −$0.09 |                            — |
 
-Pro allowances: 100 tailorings or cover letters, 100 translations, 150 profile additions.
-Free, once: 2 tailorings or cover letters, 2 translations, 5 profile additions.
+- **Pro limits one thing: 300 matched resumes a month.** Cover letters, translations, career profile
+  additions, assessments and downloads have no monthly limit.
+- **Private daily safety limits** keep a script from making that expensive (never stated to customers): 40 cover letters, 25 translations,
+  25 career profile additions, 25 rewrites of a resume and 10 assessments a day.
+- **Heavy real use ($3.81):** 300 resumes, 100 letters, 100 translations, 150 additions, 100 rewrites
+  and 20 assessments with new questions.
+- **Every daily limit ($14.21):** 300 resumes, then every limit reached on each of 30 days.
+- **With an affiliate's share** (30% of monthly, 20% of longer terms), heavy real use still leaves
+  $15.62, $14.35 and $11.41.
+- **At the cost before #180 this plan loses money:** 300 resumes would cost $32.70. It must not be
+  released before #180 to #182 are live (task 6.1 of the change).
 
-**Credits** (one credit = a tailoring and its cover letter, $0.005 cold to serve):
+Free, once: 2 tailorings or cover letters, 2 translations, 5 profile additions, 3 assessments.
+
+**Credits** (one credit = a tailoring and its cover letter, about $0.009 to serve at the real cost):
 
 | Purchase                 | Price  | Per credit | After fee | **Profit per credit** | Margin |
 | ------------------------ | ------ | ---------- | --------- | --------------------- | ------ |
@@ -76,9 +101,8 @@ Free, once: 2 tailorings or cover letters, 2 translations, 5 profile additions.
 
 **Reading it:**
 
-- **Every term is profitable at any use.** Serving a customer costs less than the payment fee, so the
-  allowance no longer decides whether a plan earns.
-- **The payment fee is now the largest cost**, and the $0.49 fixed part is 7% of the smallest credit
+- **Every term is profitable at any use the limits allow**, at the real cost and without an affiliate.
+- **For ordinary use the payment fee is the largest cost**, and the $0.49 fixed part is 7% of the smallest credit
   purchase.
 - **International buyers pay PayPal 1.5% more.** For a global product that takes about $0.45
   off a monthly Pro.
@@ -100,7 +124,7 @@ Paid whether or not anyone uses it (production, at today's settings):
 | Domain                                         | ≈ $1        |                                                                                                                                     |
 | **Total**                                      | **≈ $6–22** |                                                                                                                                     |
 
-**Break-even is one subscriber.** A single Pro account earns $19–28 a month, which covers
+**Break-even is one subscriber.** A single Pro account in ordinary use earns $15–28 a month, which covers
 every fixed cost above. The warm API instance now costs more than the model: 1,000 tailorings a month
 are about $4 of model calls.
 

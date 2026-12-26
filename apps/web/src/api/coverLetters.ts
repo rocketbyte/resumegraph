@@ -9,6 +9,10 @@ import { parseSse } from '../sse.js';
 import {
   BASE,
   WORK,
+  TooManyAttemptsError,
+  isBusy,
+  retryAfterS,
+  ServiceBusyError,
   authHeaders,
   putJson,
   patchJson,
@@ -62,6 +66,14 @@ export class NoCareerProfileError extends Error {
   }
 }
 
+/** Nothing the account holds covers the letter (`402`). */
+export class LetterQuotaError extends Error {
+  constructor() {
+    super('nothing covers the letter');
+    this.name = 'LetterQuotaError';
+  }
+}
+
 /** Posts, then reads the letter stream: deltas as they come, then the letter. */
 async function streamLetter(
   path: string,
@@ -74,7 +86,10 @@ async function streamLetter(
     body: JSON.stringify(body),
   });
   if (res.status === 401) throw new UnauthorizedError();
+  if (res.status === 402) throw new LetterQuotaError();
   if (res.status === 409) throw new NoCareerProfileError();
+  if (await isBusy(res)) throw new ServiceBusyError();
+  if (res.status === 429) throw new TooManyAttemptsError(retryAfterS(res));
   if (!res.ok || !res.body) throw new Error(`stream failed: ${res.status}`);
   let result: CoverLetterView | undefined;
   for await (const frame of parseSse(res.body)) {

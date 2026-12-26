@@ -58,6 +58,18 @@ export interface RunRecord {
    */
   funded_by?: ReservationSource;
   /**
+   * The cover letter included with the credit that paid for this resume has
+   * been written, or is being written (#183). Absent: it is still to come, when
+   * `funded_by` is `credit`. Set and cleared only by `claimIncludedLetter` and
+   * `returnIncludedLetter`.
+   */
+  included_letter_used?: true;
+  /**
+   * The one writing the allowance paid for has been asked for (#183): any other
+   * counts towards the daily rewrite limit. Set only by `claimFirstWriting`.
+   */
+  first_writing_used?: true;
+  /**
    * Written without an interview, in the background, from the career record —
    * the browser extension's one-click tailoring (#171). Its owner was not
    * watching, so the app tells them when it settles.
@@ -151,6 +163,22 @@ export interface RunStore {
 
   /** Hard-delete every run the owner has; yields how many. Account deletion only. */
   removeAllForOwner(owner_id: string): Promise<number>;
+
+  /**
+   * Take the cover letter included with the credit that paid for this run
+   * (#183). Atomic: however many ask at once, one is told yes. No for a run no
+   * credit paid for, or whose letter is taken, or that `owner_id` does not own.
+   */
+  claimIncludedLetter(run_id: string, owner_id: string): Promise<boolean>;
+  /** Give it back: the letter it was taken for was not written, or was paid for otherwise. */
+  returnIncludedLetter(run_id: string, owner_id: string): Promise<void>;
+
+  /**
+   * Take the one writing this run's allowance paid for (#183). Atomic: however
+   * many ask at once, one is told yes. No for a run that is not waiting for its
+   * answers, or whose writing is taken, or that `owner_id` does not own.
+   */
+  claimFirstWriting(run_id: string, owner_id: string): Promise<boolean>;
 
   /**
    * Move one document from `from_owner` to `to_owner` — a guest's work claimed

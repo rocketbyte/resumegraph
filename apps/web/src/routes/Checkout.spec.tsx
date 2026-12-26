@@ -102,6 +102,18 @@ describe('the link names the selection', () => {
     ).toBeGreaterThan(0);
   });
 
+  it.each(['monthly', 'quarterly', 'annual'])(
+    'lists the same limit and unlimited work on the %s term',
+    (term) => {
+      renderCheckout(`/checkout?plan=pro&term=${term}`);
+      const lines = screen
+        .getAllByRole('listitem')
+        .map((line) => line.textContent);
+      expect(lines).toContain('300 matched resumes each month');
+      expect(lines).toContain('Unlimited cover letters');
+    },
+  );
+
   it('opens on the credit quantity the address names', () => {
     renderCheckout('/checkout?credits=42');
     expect(screen.getByLabelText(/how many resumes/i)).toHaveProperty(

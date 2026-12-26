@@ -2335,7 +2335,8 @@ describe('POST /runs/import — a document from a resume they already have', () 
     };
     const { app, llm } = appWith([sampleTailored.resume_object], { meter });
     const res = await importWith(app, { resume_text: RESUME_TEXT });
-    expect(res.status).toBe(429);
+    // 402 like every spent allowance; 429 is a safety limit, which no plan lifts.
+    expect(res.status).toBe(402);
     expect(llm.calls).toHaveLength(0);
     expect(await jsonOf<RunSummary[]>(await app.request('/runs'))).toHaveLength(
       0,

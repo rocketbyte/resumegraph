@@ -15,6 +15,7 @@ import {
 } from '@tabler/icons-react';
 import { Link } from 'react-router-dom';
 import { m, rich } from '../../i18n/index.js';
+import { limitReached } from '../../relativeTime.js';
 import { ANSWER_COMPONENTS } from './answers.js';
 import {
   currentQuestion,
@@ -41,7 +42,7 @@ import { HEADING, TRACK } from './stage.js';
 const LEVEL_NAME = [m.asm_level_1, m.asm_level_2, m.asm_level_3] as const;
 
 export type TakePhase =
-  'taking' | 'grading' | 'grade_failed' | 'quota' | 'expired';
+  'taking' | 'grading' | 'grade_failed' | 'rate_limited' | 'quota' | 'expired';
 
 /**
  * The take (#146): one question at a time between a fixed top bar (the way
@@ -52,6 +53,7 @@ export type TakePhase =
 export function TakeScreen({
   state,
   phase,
+  retryAfterS,
   onChange,
   onFinish,
   onLeave,
@@ -59,6 +61,8 @@ export function TakeScreen({
 }: {
   state: TakeState;
   phase: TakePhase;
+  /** With `rate_limited`: seconds until the answers may be sent again. */
+  retryAfterS?: number;
   onChange: (state: TakeState) => void;
   onFinish: (state: TakeState) => void;
   onLeave: () => void;
@@ -75,7 +79,9 @@ export function TakeScreen({
   /* A question the screen cannot answer must not trap the candidate. */
   const canMove = isAnswered(value) || !Answer;
   const busy = phase === 'grading';
-  const locked = phase !== 'taking' && phase !== 'grade_failed';
+  /* Not scored, and the same answers can be sent again. */
+  const unscored = phase === 'grade_failed' || phase === 'rate_limited';
+  const locked = phase !== 'taking' && !unscored;
 
   const dispatch = (action: TakeAction) => onChange(takeReducer(state, action));
 
@@ -229,6 +235,11 @@ export function TakeScreen({
               {m.asm_grade_failed()}
             </Alert>
           )}
+          {phase === 'rate_limited' && (
+            <Alert variant="warning" className="mt-(--space-6)">
+              {limitReached('assessment', retryAfterS)} {m.asm_answers_kept()}
+            </Alert>
+          )}
           {phase === 'quota' && (
             <Alert className="mt-(--space-6)">
               {rich(m.asm_quota_take, {
@@ -276,7 +287,7 @@ export function TakeScreen({
               {busy
                 ? m.asm_grading()
                 : isLast
-                  ? phase === 'grade_failed'
+                  ? unscored
                     ? m.asm_try_again()
                     : m.asm_finish()
                   : m.asm_next()}

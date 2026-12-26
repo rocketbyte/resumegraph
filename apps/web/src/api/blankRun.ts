@@ -3,7 +3,7 @@ import {
   UnauthorizedError,
   type ResumeIntakeResponse,
 } from '@resumegraph/core';
-import { WORK, authHeaders, jsonRequest } from './http.js';
+import { WORK, authHeaders, isBusy, jsonRequest, retryAfterS } from './http.js';
 
 /**
  * Cover-letter generation + reads (#18). Generation is a billable, metered,
@@ -21,7 +21,14 @@ export class ImportError extends Error {
   constructor(
     message: string,
     readonly reason:
-      'unsupported' | 'too_large' | 'unreadable' | 'quota_exceeded' | 'failed',
+      | 'unsupported'
+      | 'too_large'
+      | 'unreadable'
+      | 'quota_exceeded'
+      | 'rate_limited'
+      | 'failed',
+    /** With `rate_limited`: seconds until it may be tried again. */
+    readonly retryAfterS?: number,
   ) {
     super(message);
     this.name = 'ImportError';
@@ -38,6 +45,12 @@ export class ImportError extends Error {
  * any better, and this way the refusal is free.
  */
 export const MIN_IMPORT_CHARS = 120;
+
+/** A safety limit's refusal, thrown apart from a failed or refused import. */
+async function throwIfLimited(res: Response): Promise<void> {
+  if (res.status !== 429 || (await isBusy(res))) return;
+  throw new ImportError('rate limited', 'rate_limited', retryAfterS(res));
+}
 
 export interface BlankRunClient {
   createBlankRun(): Promise<{ run_id: string }>;
@@ -84,6 +97,7 @@ export function createBlankRunClient(): BlankRunClient {
         throw new ImportError('file too large', 'too_large');
       if (intake.status === 415)
         throw new ImportError('unsupported file', 'unsupported');
+      await throwIfLimited(intake);
       if (!intake.ok) throw new ImportError('extraction failed', 'failed');
       const { resume_text } = (await intake.json()) as ResumeIntakeResponse;
 
@@ -102,8 +116,9 @@ export function createBlankRunClient(): BlankRunClient {
         body: JSON.stringify({ resume_text }),
       });
       if (res.status === 401) throw new UnauthorizedError();
-      if (res.status === 429)
+      if (res.status === 402)
         throw new ImportError('allowance spent', 'quota_exceeded');
+      await throwIfLimited(res);
       if (!res.ok)
         throw new ImportError(`import failed (${res.status})`, 'failed');
       return (await res.json()) as { run_id: string };

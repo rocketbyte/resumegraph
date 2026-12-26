@@ -176,6 +176,28 @@ describe('Account settings — plan and payment', () => {
   });
 });
 
+describe('Account settings — a plan with one limit', () => {
+  it('shows the resumes used, the day they return, and what is unlimited', () => {
+    renderPrefs({
+      usage: {
+        ...usage,
+        plan: 'pro',
+        limit: 300,
+        used: 88,
+        remaining: 212,
+        period: '2026-12',
+      },
+    });
+    expect(screen.getByText(/88 of 300 resumes used/i)).toBeTruthy();
+    expect(screen.getByText(/212 left.*resets January 1/i)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /^unlimited: cover letters, translations, career profile, assessments and downloads$/i,
+      ),
+    ).toBeTruthy();
+  });
+});
+
 describe('Account settings — cancelling', () => {
   const active = {
     ...usage,
@@ -208,6 +230,23 @@ describe('Account settings — cancelling', () => {
     });
     fireEvent.click(confirm);
     await waitFor(() => expect(onCancelSubscription).toHaveBeenCalled());
+  });
+
+  it('tells a cancelled plan’s last allowance day apart from the plan’s own end', () => {
+    renderPrefs({
+      usage: {
+        ...active,
+        renews: false,
+        subscription: {
+          status: 'cancelled',
+          current_period_end: '2026-10-15T12:00:00Z',
+          cancel_at_period_end: true,
+        },
+      },
+    });
+    const text = document.body.textContent;
+    expect(text).toMatch(/available until Jul 31, 2026/i);
+    expect(text).toMatch(/plan ends on Oct 15, 2026/i);
   });
 
   it('calls a hand-granted plan complimentary, with nothing to cancel', () => {

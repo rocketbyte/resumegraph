@@ -82,7 +82,7 @@ export const STORY = {
   sample: 'Sample data',
   tabs: 'Explore the product',
   freeLine: (resumes: number, assessments: number) =>
-    `Applications, calendar and reminders are free on every plan, with no limit. Free also gives you ${resumes} matched resumes or cover letters and ${assessments} skills assessments.`,
+    `Applications, calendar and reminders are free on every plan. Free also gives you ${resumes} matched resumes or cover letters and ${assessments} skills assessments.`,
   chapters: [
     {
       id: 'tracker',
@@ -91,7 +91,7 @@ export const STORY = {
       shot: 'board',
       area: 'Applications',
       title: 'Every application, at a glance',
-      body: 'Drag a card from Applied to Accepted, see every interview on one calendar, and get reminded before a follow-up slips. It’s free, with no limit.',
+      body: 'Drag a card from Applied to Accepted, see every interview on one calendar, and get reminded before a follow-up slips. It’s free on every plan.',
       alt: 'A board of accounting applications, with one card in Accepted',
       points: [
         'See every role by stage',
@@ -162,6 +162,12 @@ export interface FaqEntry {
   a: string;
 }
 
+/** The catalog figures the FAQ quotes, handed in so no answer types a number. */
+export interface FaqFigures {
+  freeLimit: number;
+  proLimit: number;
+}
+
 /**
  * The FAQ, as a function of the free plan's allowance.
  *
@@ -178,7 +184,7 @@ export interface FaqEntry {
  * from the catalog it was handed — so the answer cannot drift from the limit
  * the meter enforces.
  */
-export function faqEntries(freeLimit: number): FaqEntry[] {
+export function faqEntries({ freeLimit, proLimit }: FaqFigures): FaqEntry[] {
   return [
     {
       q: 'How is this different from asking a chatbot to rewrite my resume?',
@@ -209,6 +215,14 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
       a: `No. The free plan gives you ${freeLimit === 1 ? 'one matched resume or cover letter' : `${freeLimit} matched resumes or cover letters`} to use whenever you like. No card, and no trial countdown.`,
     },
     {
+      q: 'What does “unlimited” mean on Pro?',
+      a: `It means no monthly limit. On Pro, that covers cover letters, resume translations, additions to your career profile, skills assessments and downloads. Matched resumes do have one: ${proLimit} each month, which you can use at any pace.`,
+    },
+    {
+      q: `What happens if I use all ${proLimit} resumes in a month?`,
+      a: `Your ${proLimit} matched resumes come back on the first day of the next month. Until then, everything else keeps working: cover letters, translations, your career profile, assessments and downloads. If you need more resumes sooner, you can buy them with Pay as you go, and each one includes its cover letter.`,
+    },
+    {
       q: 'I’m out of work and can’t pay right now. Can I still use it?',
       a: 'Yes. Through our Back to Work Program, Resume Graph is free for people who are out of work and going through a difficult time: Pro until you find your next job, renewed each period by writing to us again. Email backtowork@resumegraph.io with your account email and an explanation of your situation. A member of our team will contact you to set up your access or answer any questions.',
     },
@@ -218,7 +232,7 @@ export function faqEntries(freeLimit: number): FaqEntry[] {
     },
     {
       q: 'Can I just build and edit a resume, without tailoring it?',
-      a: 'Yes. Every template and unlimited editing are on every plan, including the free one, and you can always copy your resume out as plain text. Exporting the designed resume, ready to print, comes with Pro. Tailoring your resume to a job post is where Resume Graph helps the most.',
+      a: 'Yes. Every template and unlimited editing are on every plan, including the free one, and you can always copy your resume out as plain text. You can download the designed resume too; on the free plan, the file carries a Resume Graph watermark. Tailoring your resume to a job post is where Resume Graph helps the most.',
     },
     {
       q: 'Can it write the cover letter too?',

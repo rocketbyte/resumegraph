@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import type { CoverLetterView } from '@resumegraph/core';
-import { ExportError, type CoverLetterClient } from '../../api.js';
+import { toast } from 'sonner';
+import {
+  ExportError,
+  TooManyAttemptsError,
+  type CoverLetterClient,
+} from '../../api.js';
 import { m } from '../../i18n/index.js';
+import { limitReached } from '../../relativeTime.js';
 import { IconDownload } from '@tabler/icons-react';
 import { Button } from '@/components/ui/button';
 
@@ -53,6 +59,11 @@ export function DownloadLetterButton({
       setTimeout(() => URL.revokeObjectURL(url), 0);
       setState('idle');
     } catch (error) {
+      if (error instanceof TooManyAttemptsError) {
+        toast.warning(limitReached('download', error.retryAfterS));
+        setState('idle');
+        return;
+      }
       const gated =
         error instanceof ExportError && error.reason === 'not_entitled';
       setState(gated ? 'gated' : 'failed');

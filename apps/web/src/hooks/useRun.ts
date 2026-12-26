@@ -16,6 +16,7 @@ import {
   type TailorClient,
 } from '../api.js';
 import { m } from '../i18n/index.js';
+import { limitReached } from '../relativeTime.js';
 
 /** A reason the run cannot go on, worded for the candidate. */
 class RunRefusal extends Error {}
@@ -156,7 +157,7 @@ export function useRun(client: TailorClient): UseRun {
       e instanceof RunRefusal
         ? e.message
         : e instanceof TooManyAttemptsError
-          ? m.run_err_too_many_attempts()
+          ? limitReached(followUp.current ? 'rewrite' : 'resume', e.retryAfterS)
           : e instanceof ServiceBusyError ||
               (e instanceof RunFailedError && e.busy)
             ? m.run_err_busy()

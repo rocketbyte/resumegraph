@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ASSESSMENT_BRIEFS,
   AssessmentExpiredError,
@@ -114,9 +114,12 @@ describe('the Synapset adapter', () => {
         },
       ],
     });
+    const onRequest = vi.fn(async () => undefined);
     await expect(
-      provider.prepare({ ...first('Nonsense'), job_id: 'j1' }),
+      provider.prepare({ ...first('Nonsense'), job_id: 'j1', onRequest }),
     ).rejects.toBeInstanceOf(AssessmentTopicRejectedError);
+    // Looking at a job writes nothing, so it is not another request for a paper.
+    expect(onRequest).not.toHaveBeenCalled();
     expect(calls.map((c) => c.method)).toEqual(['GET']);
   });
 

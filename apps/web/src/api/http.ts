@@ -2,8 +2,13 @@ import { UnauthorizedError } from '@resumegraph/core';
 import { getIdToken } from '../auth.js';
 import { appCheckHeader } from '../app-check.js';
 
+/** Seconds until a refused request may be sent again, when the server says. */
+export const retryAfterS = (res: Response): number | undefined =>
+  Number(res.headers.get('retry-after')) || undefined;
+
+/** Our own `429`: a safety limit, never a spent allowance (that is a `402`). */
 export class TooManyAttemptsError extends Error {
-  constructor() {
+  constructor(readonly retryAfterS?: number) {
     super('too many attempts');
     this.name = 'TooManyAttemptsError';
   }
@@ -32,8 +37,8 @@ export class ServiceBusyError extends Error {
 }
 
 /**
- * Whether a refusal means busy. Our own 429s carry an `error` (a rate limit, a
- * spent allowance); the platform's, when every instance is full, do not.
+ * Whether a refusal means busy. Our own 429s carry an `error` (a rate limit);
+ * the platform's, when every instance is full, do not.
  * Reads a clone, so the caller can still read the body.
  */
 export async function isBusy(res: Response): Promise<boolean> {
@@ -71,7 +76,7 @@ export async function jsonRequest<T>(
   });
   if (res.status === 401) throw new UnauthorizedError();
   if (await isBusy(res)) throw new ServiceBusyError();
-  if (res.status === 429) throw new TooManyAttemptsError();
+  if (res.status === 429) throw new TooManyAttemptsError(retryAfterS(res));
   if (!res.ok) throw new Error(`request failed: ${res.status}`);
   return (await res.json()) as T;
 }

@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   PLANS,
   TEMPLATES,
+  hasFalseUnlimitedClaim,
   type PlanId,
   type TemplateId,
 } from '@resumegraph/core';
 import { setLocale } from '../paraglide/runtime.js';
 import {
   planIncludes,
+  planTagline,
   templateAtsLine,
   templateDescription,
 } from './core-text.js';
@@ -30,6 +32,25 @@ describe('plan text follows core', () => {
         expect(line).not.toBe(PLANS[plan].includes[i]),
       );
     }
+  });
+
+  it('calls nothing unlimited that the plan limits, in either language', () => {
+    for (const locale of ['en', 'es'] as const) {
+      setLocale(locale, { reload: false });
+      for (const plan of plans) {
+        for (const line of planIncludes(plan)) {
+          expect(hasFalseUnlimitedClaim(plan, line), `${plan}: ${line}`).toBe(
+            false,
+          );
+        }
+      }
+    }
+  });
+
+  it('states Pro as core does, line by line', () => {
+    setLocale('en', { reload: false });
+    expect(planIncludes('pro')).toEqual([...PLANS.pro.includes]);
+    expect(planTagline('pro')).toBe(PLANS.pro.tagline);
   });
 });
 

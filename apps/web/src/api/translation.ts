@@ -6,7 +6,9 @@ import {
 import {
   WORK,
   ServiceBusyError,
+  TooManyAttemptsError,
   isBusy,
+  retryAfterS,
   authHeaders,
   getJson,
 } from './http.js';
@@ -22,7 +24,8 @@ export interface TranslationClient {
   /**
    * Make the resume in `language` the main one. Free when that language is
    * saved for the current content; otherwise it translates, and rejects with
-   * {@link TranslationQuotaError} when the month's translations are spent.
+   * {@link TranslationQuotaError} when the month's translations are spent, or
+   * `TooManyAttemptsError` at the daily safety limit.
    */
   switchLanguage(
     runId: string,
@@ -55,6 +58,7 @@ export function createTranslationClient(): TranslationClient {
       if (res.status === 401) throw new UnauthorizedError();
       if (res.status === 402) throw new TranslationQuotaError();
       if (await isBusy(res)) throw new ServiceBusyError();
+      if (res.status === 429) throw new TooManyAttemptsError(retryAfterS(res));
       if (!res.ok) throw new Error(`request failed: ${res.status}`);
       return (await res.json()) as ResumeLanguages;
     },

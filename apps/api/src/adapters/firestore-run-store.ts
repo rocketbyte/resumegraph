@@ -5,6 +5,8 @@ import {
   JobSpecSchema,
   ResumePresentationSchema,
   TailoredResumeSchema,
+  firstWritingDue,
+  letterIncluded,
   toRunSummary,
   type CreateRunInput,
   type RunRecord,
@@ -26,6 +28,14 @@ import {
 } from './run-page.js';
 
 const COLLECTION = 'runs';
+
+/** What a listing reads of each run: never the resume or the answers. */
+const LISTED_FIELDS = [
+  'summary',
+  'updated_at',
+  'funded_by',
+  'included_letter_used',
+];
 
 /**
  * A patch, with every key the caller set to `undefined` turned into a field
@@ -103,10 +113,16 @@ async function summariesOf(
     );
   }
   /* `updated_at` beside the stored summary, never in it: every autosave moves
-     it, and the stored summary is rewritten only when a listing would change. */
+     it, and the stored summary is rewritten only when a listing would change.
+     The included letter is read the same way, so runs bought before it existed
+     have it with no backfill. */
   return docs.map((d) => ({
     ...(backfilled.get(d.id) ?? (d.get('summary') as RunSummary)),
     updated_at: d.get('updated_at') as string | undefined,
+    ...(letterIncluded({
+      funded_by: d.get('funded_by'),
+      included_letter_used: d.get('included_letter_used'),
+    }) && { letter_included: true }),
   }));
 }
 
@@ -184,7 +200,7 @@ export function createFirestoreRunStore(): RunStore {
     async listByOwner(owner_id) {
       const snap = await collection()
         .where('owner_id', '==', owner_id)
-        .select('summary', 'updated_at')
+        .select(...LISTED_FIELDS)
         .get();
       return (await summariesOf(snap.docs)).sort(byNewest);
     },
@@ -194,7 +210,7 @@ export function createFirestoreRunStore(): RunStore {
         .where('owner_id', '==', owner_id)
         .orderBy('created_at', 'desc')
         .orderBy(FieldPath.documentId(), 'desc')
-        .select('summary', 'updated_at');
+        .select(...LISTED_FIELDS);
       const after = cursor ? decodeCursor(cursor) : null;
       if (after) query = query.startAfter(after.created_at, after.run_id);
       // One more than asked, to know whether there is a next page.
@@ -222,6 +238,39 @@ export function createFirestoreRunStore(): RunStore {
 
     async removeAllForOwner(owner_id) {
       return deleteMatching(collection().where('owner_id', '==', owner_id));
+    },
+
+    /* In a transaction, so two letters asked for at once cannot both be the
+       included one. Neither moves `updated_at`: the resume did not change. */
+    async claimIncludedLetter(run_id, owner_id) {
+      const ref = collection().doc(run_id);
+      return getDb().runTransaction(async (tx) => {
+        const record = (await tx.get(ref)).data() as RunRecord | undefined;
+        if (record?.owner_id !== owner_id || !letterIncluded(record))
+          return false;
+        tx.update(ref, { included_letter_used: true });
+        return true;
+      });
+    },
+
+    async returnIncludedLetter(run_id, owner_id) {
+      const ref = collection().doc(run_id);
+      await getDb().runTransaction(async (tx) => {
+        const record = (await tx.get(ref)).data() as RunRecord | undefined;
+        if (record?.owner_id !== owner_id) return;
+        tx.update(ref, { included_letter_used: FieldValue.delete() });
+      });
+    },
+
+    async claimFirstWriting(run_id, owner_id) {
+      const ref = collection().doc(run_id);
+      return getDb().runTransaction(async (tx) => {
+        const record = (await tx.get(ref)).data() as RunRecord | undefined;
+        if (record?.owner_id !== owner_id || !firstWritingDue(record))
+          return false;
+        tx.update(ref, { first_writing_used: true });
+        return true;
+      });
     },
 
     /* Read and write in one transaction, so the owner check cannot race a

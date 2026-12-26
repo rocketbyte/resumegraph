@@ -6,7 +6,16 @@ import {
   type RunSummary,
   type RunView,
 } from '@resumegraph/core';
-import { BASE, WORK, authHeaders, putJson, getJson } from './http.js';
+import {
+  BASE,
+  TooManyAttemptsError,
+  WORK,
+  authHeaders,
+  getJson,
+  isBusy,
+  putJson,
+  retryAfterS,
+} from './http.js';
 
 /**
  * Reads for the resume library (#17): the owner-scoped list of saved runs and a
@@ -108,6 +117,10 @@ export async function exportedPdf(path: string): Promise<Blob> {
     headers: await authHeaders(),
   });
   if (res.status === 401) throw new UnauthorizedError();
+  /* The account's own limit; a 429 with no error of ours is the platform's. */
+  if (res.status === 429 && !(await isBusy(res))) {
+    throw new TooManyAttemptsError(retryAfterS(res));
+  }
   if (res.status === 403) {
     throw new ExportError(
       'export is not included in this plan',

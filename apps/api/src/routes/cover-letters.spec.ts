@@ -5,7 +5,9 @@ import {
   type LlmResult,
   type CoverLetterSummary,
   type CoverLetterView,
+  type ReservationSource,
   type RunStore,
+  type Subscription,
   type UsageMeter,
 } from '@resumegraph/core';
 import { createApp } from '../app.js';
@@ -25,11 +27,16 @@ import {
 const jsonOf = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 
 /** A run that has completed the interview (has job_spec + answers), ready for a letter. */
-async function seedReadyRun(store: RunStore, owner = 'user-1') {
+async function seedReadyRun(
+  store: RunStore,
+  owner = 'user-1',
+  funded_by?: ReservationSource,
+) {
   const run = await store.create({
     owner_id: owner,
     resume_text: 'RESUME-TEXT',
     job_text: 'JOB',
+    ...(funded_by && { funded_by }),
   });
   await store.update(run.run_id, owner, {
     job_spec: sampleJobSpec,
@@ -158,6 +165,154 @@ describe('POST /runs/:id/cover-letter', () => {
       method: 'POST',
     });
     expect(res.status).toBe(401);
+  });
+});
+
+describe('what a letter costs', () => {
+  const PRO: Subscription = {
+    uid: 'user-1',
+    plan: 'pro',
+    provider: 'paypal',
+    provider_subscription_id: 'I-TEST',
+    status: 'active',
+    cancel_at_period_end: false,
+    updated_at: '2026-07-01T00:00:00.000Z',
+  };
+  const REFUSED = [{}, {}, {}];
+
+  async function account(
+    opts: {
+      subscription?: Subscription;
+      credits?: number;
+      /** The free grant is already used, so only credits are left. */
+      grantUsed?: boolean;
+      responses?: unknown[];
+    } = {},
+  ) {
+    const metering = createTestMetering({ subscription: opts.subscription });
+    await metering.counters.withUsage('user-1', (current) => ({
+      next: {
+        ...current,
+        credit_balance: opts.credits ?? 0,
+        grant_count: opts.grantUsed ? 2 : 0,
+      },
+      value: undefined,
+    }));
+    const runStore = createInMemoryRunStore();
+    const { app, llm } = makeApp({
+      runStore,
+      meter: metering.meter,
+      responses: opts.responses ?? [
+        sampleCoverLetter,
+        sampleCoverLetter,
+        sampleCoverLetter,
+      ],
+    });
+    /** A finished resume, reserved the way `POST /runs` reserves one. */
+    const resume = async () => {
+      const reservation = await metering.meter.reserve('user-1');
+      if (!reservation) throw new Error('no resume left');
+      return seedReadyRun(runStore, 'user-1', reservation.source);
+    };
+    const letter = async (run_id: string) => {
+      const res = await app.request(`/runs/${run_id}/cover-letter`, {
+        method: 'POST',
+      });
+      return { status: res.status, body: await res.text() };
+    };
+    const used = () => metering.counters.read('user-1');
+    return { app, llm, metering, runStore, resume, letter, used };
+  }
+
+  it('is nothing on Pro, even with no resumes and no credits left', async () => {
+    const t = await account({ subscription: PRO });
+    const run = await t.resume();
+    await t.metering.counters.withUsage('user-1', (current) => ({
+      next: { ...current, count: 300 },
+      value: undefined,
+    }));
+    expect(await t.metering.meter.reserve('user-1')).toBeNull();
+
+    expect((await t.letter(run.run_id)).body).toContain('event: result');
+    expect(await t.used()).toMatchObject({ count: 300, cover_letters: 1 });
+  });
+
+  it('is one resume on Free, as before', async () => {
+    const t = await account();
+    const run = await t.resume();
+    await t.letter(run.run_id);
+    expect(await t.used()).toMatchObject({ grant_count: 2, cover_letters: 0 });
+    expect((await t.letter(run.run_id)).status).toBe(402);
+  });
+
+  it('is included once with the credit that bought the resume', async () => {
+    const t = await account({ credits: 2, grantUsed: true });
+    const run = await t.resume();
+    expect((await t.used()).credit_balance).toBe(1);
+
+    const [listed] = await jsonOf<{ letter_included?: true }[]>(
+      await t.app.request('/runs'),
+    );
+    expect(listed.letter_included).toBe(true);
+
+    await t.letter(run.run_id);
+    expect((await t.used()).credit_balance).toBe(1);
+    await t.letter(run.run_id);
+    expect((await t.used()).credit_balance).toBe(0);
+  });
+
+  it('is included for one of two letters asked for at once', async () => {
+    const t = await account({ credits: 2, grantUsed: true });
+    const run = await t.resume();
+    const both = await Promise.all([
+      t.letter(run.run_id),
+      t.letter(run.run_id),
+    ]);
+    expect(both.map((r) => r.status)).toEqual([200, 200]);
+    expect((await t.used()).credit_balance).toBe(0);
+  });
+
+  it('gives back exactly what a letter that failed drew', async () => {
+    const included = await account({
+      credits: 1,
+      grantUsed: true,
+      responses: [...REFUSED, sampleCoverLetter],
+    });
+    const run = await included.resume();
+    expect((await included.letter(run.run_id)).body).toContain('event: error');
+    // No credit left, so only the included letter can pay for this one.
+    expect((await included.letter(run.run_id)).body).toContain('event: result');
+
+    const pro = await account({ subscription: PRO, responses: REFUSED });
+    const proRun = await pro.resume();
+    await pro.letter(proRun.run_id);
+    expect(await pro.used()).toMatchObject({ count: 1, cover_letters: 0 });
+  });
+
+  it('keeps the included letter while Pro pays for letters', async () => {
+    const t = await account({ credits: 1, grantUsed: true });
+    const run = await t.resume();
+    await t.metering.subscriptions.upsert(PRO);
+    await t.letter(run.run_id);
+    expect(await t.runStore.claimIncludedLetter(run.run_id, 'user-1')).toBe(
+      true,
+    );
+  });
+
+  it('is refused on a cancelled plan whose allowance has ended', async () => {
+    const t = await account({
+      grantUsed: true,
+      subscription: {
+        ...PRO,
+        status: 'cancelled',
+        cancel_at_period_end: true,
+        cancelled_at: '2026-07-02T00:00:00.000Z',
+        current_period_end: '2999-01-01T00:00:00.000Z',
+      },
+    });
+    const run = await seedReadyRun(t.runStore, 'user-1', 'allowance');
+    expect((await t.letter(run.run_id)).status).toBe(402);
+    expect(t.llm.calls).toHaveLength(0);
   });
 });
 

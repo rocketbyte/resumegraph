@@ -47,7 +47,8 @@ blob.
 The cover-letter generation endpoint SHALL be scoped to the authenticated owner and SHALL reserve
 usage quota in the **same transaction** that creates the letter, using the existing usage meter,
 so the billable LLM call is never reachable un-metered. A caller SHALL only generate for a run they
-own. When quota is exhausted, the request SHALL be rejected before any LLM call is made.
+own. When nothing covers the letter — the plan, the credit that paid for its resume, or a unit the
+account still holds — the request SHALL be rejected before any LLM call is made.
 
 #### Scenario: Unauthenticated generation is rejected
 
@@ -61,7 +62,7 @@ own. When quota is exhausted, the request SHALL be rejected before any LLM call 
 
 #### Scenario: Exhausted quota blocks before spend
 
-- **WHEN** the caller has no remaining quota
+- **WHEN** nothing the caller holds covers the letter
 - **THEN** the request is rejected before any LLM call and no letter is created
 
 #### Scenario: Successful generation consumes quota atomically

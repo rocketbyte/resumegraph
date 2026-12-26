@@ -6,10 +6,13 @@ import type {
   CoverLetterSummary,
   CoverLetterView,
   RunSummary,
+  UsageView,
 } from '@resumegraph/core';
 import { CoverLetters } from './CoverLetters';
+import { BillingContext } from '../features/billing/billingState';
 import {
   NoCareerProfileError,
+  TooManyAttemptsError,
   type CoverLetterClient,
   type ResumeClient,
 } from '../api';
@@ -88,10 +91,15 @@ function renderCover(
   cover: CoverLetterClient,
   resumes: ResumeClient,
   search = '',
+  usage?: UsageView,
 ) {
   return render(
     <MemoryRouter initialEntries={[`/cover-letters${search}`]}>
-      <CoverLetters coverClient={cover} resumeClient={resumes} />
+      <BillingContext.Provider
+        value={usage ? ({ usage, refresh: vi.fn() } as never) : null}
+      >
+        <CoverLetters coverClient={cover} resumeClient={resumes} />
+      </BillingContext.Provider>
     </MemoryRouter>,
   );
 }
@@ -172,6 +180,64 @@ describe('CoverLetters — the composer', () => {
     expect(
       screen.getByRole('button', { name: /write my letter/i }),
     ).toBeTruthy();
+  });
+
+  const spent: UsageView = {
+    plan: 'free',
+    limit: 2,
+    used: 2,
+    remaining: 0,
+    period: '2026-12',
+    credits: 0,
+    subscription: null,
+  };
+  const write = () => screen.getByRole('button', { name: /write my letter/i });
+
+  it('stays open on Pro with every resume used', async () => {
+    renderCover(stubCover(), stubResumes(), '?run=run-1', {
+      ...spent,
+      plan: 'pro',
+      limit: 300,
+      used: 300,
+    });
+    await screen.findByRole('dialog');
+    expect(write()).toHaveProperty('disabled', false);
+  });
+
+  it('is open for a bought resume whose letter is unused, and closed for another', async () => {
+    renderCover(
+      stubCover(),
+      stubResumes([
+        { ...doneRun, target_role: 'Bought role', letter_included: true },
+        { ...doneRun, run_id: 'run-2', target_role: 'Free role' },
+      ]),
+      '',
+      spent,
+    );
+    await openComposer();
+    fireEvent.click(await screen.findByRole('button', { name: /free role/i }));
+    expect(write()).toHaveProperty('disabled', true);
+    fireEvent.click(screen.getByRole('button', { name: /change/i }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /bought role/i }),
+    );
+    expect(write()).toHaveProperty('disabled', false);
+  });
+
+  it('says when to try again at the daily limit, and sells nothing', async () => {
+    const cover = stubCover({
+      generateCoverLetter: vi.fn(async () => {
+        throw new TooManyAttemptsError(5 * 3600);
+      }),
+    });
+    renderCover(cover, stubResumes(), '?run=run-1');
+    await screen.findByRole('dialog');
+    fireEvent.click(write());
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'You’ve been busy today! You can write more cover letters in 5 hours.',
+    );
+    expect(screen.queryByRole('link', { name: /plans|get more/i })).toBeNull();
   });
 
   it('lists previously generated cover letters', async () => {

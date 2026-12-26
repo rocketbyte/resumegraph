@@ -5,7 +5,8 @@ export interface Reservation {
   owner_id: string;
   /**
    * Which allowance this drew against (#41). `release` refunds the same one, so
-   * a failed source addition cannot hand back a tailoring run.
+   * a failed source addition cannot hand back a tailoring run. A cover letter
+   * on a plan whose letters share the resumes drew a `run`, and says so.
    */
   operation: MeteredOperation;
   /**
@@ -33,6 +34,11 @@ export interface ReserveOptions {
    * transaction as the reservation — a guest's one lifetime import (#117).
    */
   ceiling?: number;
+  /**
+   * A cover letter whose resume was bought with a credit, and which the caller
+   * has claimed as that credit's included letter (#183).
+   */
+  letterIncluded?: boolean;
 }
 
 export interface UsageMeter {

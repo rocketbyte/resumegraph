@@ -1,8 +1,14 @@
 import { useCallback, useState } from 'react';
 import type { RunView } from '@resumegraph/core';
-import { ExportError, type ResumeClient } from '../../api.js';
+import { toast } from 'sonner';
+import {
+  ExportError,
+  TooManyAttemptsError,
+  type ResumeClient,
+} from '../../api.js';
 import { savePdfBlob } from './downloadResume.js';
 import { m } from '../../i18n/index.js';
+import { limitReached } from '../../relativeTime.js';
 
 export type ExportStatus =
   | { state: 'idle' }
@@ -46,6 +52,12 @@ export function useExportPdf(client: ResumeClient) {
             state: 'failed',
             message: m.export_not_entitled(),
           });
+          return;
+        }
+        /* Nothing failed: the same file may be asked for again shortly. */
+        if (error instanceof TooManyAttemptsError) {
+          toast.warning(limitReached('download', error.retryAfterS));
+          setStatus({ state: 'idle' });
           return;
         }
         /*

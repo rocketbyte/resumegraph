@@ -118,6 +118,7 @@ export function assessmentRoutes(deps: ApiDeps): Hono {
         attempt,
         revisit: assessmentRevisit(topic.key, attempt),
         job_id: parsed.data.job_id,
+        onRequest: () => deps.rateLimit(owner, 'assessment_start'),
       });
     } catch (err) {
       if (!(err instanceof AssessmentServiceError)) throw err;
@@ -188,6 +189,7 @@ export function assessmentRoutes(deps: ApiDeps): Hono {
         return c.json({ error: 'answer_count_mismatch' }, 400);
       }
       if (!repeat) {
+        await deps.rateLimit(owner, 'assessment_take');
         reservation = await deps.meter.reserve(owner, 'assessment');
         if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
       }

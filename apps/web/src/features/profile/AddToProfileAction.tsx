@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { CareerProfileClient } from '../../api.js';
 import { useAvailability, useRefreshUsage } from '../billing/billingState.js';
 import { m } from '../../i18n/index.js';
+import { limitReached } from '../../relativeTime.js';
 import { IconArrowRight, IconCheck, IconSparkles } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -13,7 +14,14 @@ export interface AddToProfileActionProps {
   client: CareerProfileClient;
 }
 
-type State = 'offered' | 'adding' | 'proposed' | 'created' | 'quota' | 'failed';
+type State =
+  | 'offered'
+  | 'adding'
+  | 'proposed'
+  | 'created'
+  | 'quota'
+  | 'limited'
+  | 'failed';
 
 const TITLE =
   'm-0 flex items-center gap-(--space-2) text-[0.9375rem] font-semibold text-(--color-text)';
@@ -32,6 +40,7 @@ const NOTE =
  */
 export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
   const [state, setState] = useState<State>('offered');
+  const [retryAfterS, setRetryAfterS] = useState<number>();
   const available = useAvailability('source_addition');
   const refreshUsage = useRefreshUsage();
   const spent = available?.allowed === false || state === 'quota';
@@ -41,7 +50,10 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
     try {
       const result = await client.addSource({ run_id: runId });
       if (result.ok) setState('created' in result ? 'created' : 'proposed');
-      else setState(result.reason === 'quota_exceeded' ? 'quota' : 'failed');
+      else if (result.reason === 'rate_limited') {
+        setRetryAfterS(result.retryAfterS);
+        setState('limited');
+      } else setState(result.reason === 'quota_exceeded' ? 'quota' : 'failed');
     } catch {
       setState('failed');
     } finally {
@@ -114,6 +126,17 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
               )}
             >
               {m.atp_spent()}
+            </p>
+          )}
+          {state === 'limited' && (
+            <p
+              role="alert"
+              className={cn(
+                NOTE,
+                'bg-[color-mix(in_oklab,var(--color-warning),transparent_88%)] text-(--color-warning-ink)',
+              )}
+            >
+              {limitReached('profile', retryAfterS)}
             </p>
           )}
           {state === 'failed' && (

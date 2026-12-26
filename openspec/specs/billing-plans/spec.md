@@ -19,6 +19,10 @@ the free plan's do not — they are a one-time grant. An inclusion stating an al
 which: a monthly allowance "each month", the free grant as the account's to use at any time. No sentence
 SHALL describe the free plan's allowance as monthly.
 
+An allowance with no monthly limit SHALL be held as the absence of a number, never as a large one.
+Pro SHALL allow **300 matched resumes a month** and SHALL set no monthly limit on cover letters,
+resume translations, career profile additions or skills assessments.
+
 The catalog SHALL additionally define **one-time products**, each mapping a product id to a name, a
 price, and the number of resume credits it grants. A one-time product SHALL NOT carry a billing
 cadence or a monthly limit, and a subscription plan SHALL NOT grant credits.
@@ -28,7 +32,7 @@ and a **featured flag** marking at most one plan for emphasis. Both are display 
 catalog; a surface SHALL NOT decide for itself which plan to emphasize.
 
 The listed inclusions SHALL describe capabilities the product actually provides. A plan SHALL NOT
-advertise an unlimited allowance when a cap is enforced, nor name a feature that does not exist.
+advertise an unlimited allowance when a monthly cap is enforced, nor name a feature that does not exist.
 A tagline SHALL state positioning only and SHALL NOT claim a capability, because a claim outside
 `includes` escapes the rule that governs claims.
 
@@ -55,6 +59,12 @@ rather than a zero-amount one.
 
 - **WHEN** a plan's inclusions state a resume allowance
 - **THEN** that number is the same limit the meter enforces for the plan
+
+#### Scenario: Pro limits resumes only
+
+- **WHEN** Pro's allowances are read
+- **THEN** matched resumes are 300 a month, and cover letters, translations, career profile
+  additions and assessments carry no monthly limit
 
 #### Scenario: An allowance change reaches every locale
 
@@ -229,8 +239,12 @@ amounts are derived from the catalog.
 ### Requirement: The catalog advertises only capabilities that ship
 
 The catalog's advertised inclusions SHALL name only capabilities the product actually provides, and
-SHALL state a cap wherever one is enforced rather than describing an allowance as unlimited. A
+SHALL state a monthly or one-time cap wherever one is enforced rather than describing an allowance as unlimited. A
 plan's tagline SHALL NOT name a capability at all.
+
+An inclusion MAY say "unlimited" only for work that carries no monthly limit on that plan. A daily
+limit against automated use MAY still apply to it. That limit SHALL NOT be catalog data and SHALL NOT be stated where the
+plan is sold (`api-protection`), and no inclusion SHALL claim that no limit of any kind exists.
 
 This rule SHALL bind **every price-bearing claim** the catalog supports, including a term's saving
 and a credit purchase's total: both are arithmetic over catalog prices and SHALL be derived, so
@@ -245,6 +259,12 @@ that a price change cannot leave a false claim behind on any surface.
 
 - **WHEN** a plan with an enforced limit is advertised
 - **THEN** the limit is stated and the allowance is not described as unlimited
+
+#### Scenario: An unlimited claim is checked against the catalog
+
+- **WHEN** an inclusion in any language says "unlimited" about work that has a monthly limit on
+  that plan
+- **THEN** the catalog's checks fail
 
 #### Scenario: A granted-but-unbuilt entitlement is not advertised
 
@@ -420,9 +440,10 @@ the word a buyer reads in both places — and a catalog that names the operation
 the page selling it presents two products.
 
 The guards that hold the catalog honest SHALL NOT be keyed to that noun where they can be keyed
-to something stabler. Where a guard must name it — the check that no plan advertises an
-unlimited allowance for a capped operation — the noun SHALL be updated with the copy, so the
-guard cannot silently stop matching the lines it exists to police.
+to something stabler. The check that no plan advertises an unlimited allowance for a capped
+operation SHALL be decided by the operation's limit in the catalog. Where it must name the noun, the
+noun SHALL be updated with the copy, so the guard cannot silently stop matching the lines it exists
+to police.
 
 #### Scenario: The advertised operation and the page agree on its name
 
@@ -450,3 +471,20 @@ meter enforces: a count on Free, and "unlimited" only on a plan with no cap.
 
 - **WHEN** the plan catalog renders Free
 - **THEN** it states three assessments, granted once
+
+### Requirement: Plan copy says who a plan is for and what its one limit is
+
+Each plan on sale SHALL be described by one sentence saying who it suits. Pro's inclusions SHALL
+begin with its monthly resume figure, followed by what is unlimited, followed by what it shares with
+the cheaper plan. The English and Spanish copy SHALL state the same facts in the same order.
+
+#### Scenario: Pro's list
+
+- **WHEN** Pro's inclusions are read in either language
+- **THEN** the first states 300 matched resumes each month, and the next five state unlimited cover
+  letters, translations, career profile additions, skills assessments and downloads
+
+#### Scenario: A plan's sentence
+
+- **WHEN** a plan's tagline is read
+- **THEN** it says who the plan suits and names no feature, price or limit

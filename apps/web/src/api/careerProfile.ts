@@ -6,7 +6,14 @@ import {
   type MergeProposal,
   type PutCareerProfileRequest,
 } from '@resumegraph/core';
-import { BASE, WORK, authHeaders, jsonRequest } from './http.js';
+import {
+  BASE,
+  WORK,
+  authHeaders,
+  isBusy,
+  jsonRequest,
+  retryAfterS,
+} from './http.js';
 
 /**
  * The candidate's career record (`career-profile-core`, #39).
@@ -36,7 +43,9 @@ export type CareerProfileWriteResult =
 export type AddSourceResult =
   | { ok: true; proposal: MergeProposal }
   | { ok: true; created: CareerProfile }
-  | { ok: false; reason: 'quota_exceeded' | 'no_career_profile' | 'failed' };
+  | { ok: false; reason: 'quota_exceeded' | 'no_career_profile' | 'failed' }
+  /** A safety limit, not the allowance: it lifts by itself. */
+  | { ok: false; reason: 'rate_limited'; retryAfterS?: number };
 
 export interface CareerProfileClient {
   /** The caller's record, or null when they have never built one. */
@@ -111,10 +120,17 @@ export function createCareerProfileClient(): CareerProfileClient {
         body: JSON.stringify(input),
       });
       if (res.status === 401) throw new UnauthorizedError();
-      // Both are states the screen has something specific to say about, so
-      // neither arrives as a generic failure.
+      // Each is a state the screen has something specific to say about, so
+      // none arrives as a generic failure.
       if (res.status === 402) return { ok: false, reason: 'quota_exceeded' };
       if (res.status === 409) return { ok: false, reason: 'no_career_profile' };
+      if (res.status === 429 && !(await isBusy(res))) {
+        return {
+          ok: false,
+          reason: 'rate_limited',
+          retryAfterS: retryAfterS(res),
+        };
+      }
       if (!res.ok) return { ok: false, reason: 'failed' };
       // 201 is the first source: the record was created, not proposed.
       if (res.status === 201) {

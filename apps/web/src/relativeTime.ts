@@ -59,3 +59,42 @@ export function relativeTime(
   }
   return m.time_just_now();
 }
+
+/**
+ * How long until something may be tried again: "in 3 hours", "dentro de 20
+ * minutos". Rounded up, so a reader who waits that long is never too early.
+ */
+export function timeUntil(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  const format = formatterFor(getLocale());
+  return minutes < 60
+    ? format.format(minutes, 'minute')
+    : format.format(Math.ceil(minutes / 60), 'hour');
+}
+
+const AGAIN = {
+  cover_letter: m.limit_cover_letter,
+  translation: m.limit_translation,
+  profile: m.limit_profile,
+  import: m.limit_import,
+  download: m.limit_download,
+  assessment: m.limit_assessment,
+  /** Writing one for the first time, or resuming it after a failure. */
+  resume: m.limit_resume,
+  rewrite: m.limit_rewrite,
+};
+
+/**
+ * A safety limit's refusal: when the work may go on, and never the limit
+ * itself, a fault or something to buy. A wait of more than an hour can only be
+ * the day's limit, so only that one speaks of today.
+ */
+export function limitReached(
+  work: keyof typeof AGAIN,
+  retryAfterS?: number,
+): string {
+  const busy =
+    retryAfterS && retryAfterS > 3600 ? m.limit_busy_today() : m.limit_busy();
+  const when = retryAfterS ? timeUntil(retryAfterS) : m.limit_later();
+  return `${busy} ${AGAIN[work]({ when })}`;
+}

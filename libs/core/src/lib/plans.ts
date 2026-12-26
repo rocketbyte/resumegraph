@@ -84,6 +84,8 @@ const matchedPerMonth = (n: number) =>
   n === 1
     ? '1 matched resume or cover letter each month'
     : `${n} matched resumes or cover letters each month`;
+/* Pro's letters are not drawn from the resumes, so its line counts resumes only. */
+const resumesPerMonth = (n: number) => `${n} matched resumes each month`;
 const translationsPerMonth = (n: number) =>
   `${n} resume translations each month`;
 /* Free's allowances are granted once and kept, so they say so instead. */
@@ -111,8 +113,17 @@ const TEMPLATES = 'Every resume template, with unlimited edits';
 const PLAIN_TEXT = 'Copy or download your resume as ATS-safe plain text';
 /* The job-search tracker (#122–#124): on every plan, never metered. */
 const JOB_TRACKER = 'Track every application, interview and reminder, free';
-/* True while the plan's `assessments` is null: there is no cap to state. */
+/*
+ * Each is true only on a plan whose limit for that work is null, which is what
+ * `hasFalseUnlimitedClaim` holds every plan's lines to.
+ */
+const UNLIMITED_LETTERS = 'Unlimited cover letters';
+const UNLIMITED_TRANSLATIONS = 'Unlimited resume translations';
+const UNLIMITED_ADDITIONS = 'Unlimited additions to your career profile';
 const UNLIMITED_ASSESSMENTS = 'Unlimited skills assessments';
+/* `template_export` again: downloading was never counted by the month. */
+const UNLIMITED_DOWNLOADS =
+  'Unlimited downloads of your designed resumes and cover letters, with no watermark';
 /* `template_export`: the designed resume and its cover letters, as files. */
 const DESIGNED_EXPORT =
   'Export your designed resume and cover letters, ready to print';
@@ -120,24 +131,31 @@ const DESIGNED_EXPORT =
 /**
  * Each plan's allowances, stated once for the meter and the copy. Free's are a
  * one-time grant (`renews: false`); the paid plans' come back each month.
+ *
+ * `null` is no monthly limit. Never a large number instead: a figure behind a
+ * page that says unlimited is a limit nobody decided on. `cover_letters` is
+ * `'shared'` where a letter draws on the resume allowance.
  */
 const FREE = {
   limit: 2,
   source_additions: 5,
   translations: 2,
   assessments: 3,
+  cover_letters: 'shared',
 } as const;
 const STARTER = {
   limit: 30,
   source_additions: 30,
   translations: 50,
   assessments: null,
+  cover_letters: 'shared',
 } as const;
 const PRO = {
-  limit: 100,
-  source_additions: 150,
-  translations: 100,
+  limit: 300,
+  source_additions: null,
+  translations: null,
   assessments: null,
+  cover_letters: null,
 } as const;
 
 export const PLANS = {
@@ -155,8 +173,7 @@ export const PLANS = {
     includes: [
       /*
        * "or a cover letter", not "and". A letter draws on the SAME allowance
-       * as a tailoring — `cover-letters.ts` reserves the default `run`
-       * operation — so a free account can produce two of either, not two of
+       * as a tailoring — `cover_letters: 'shared'` — so a free account can produce two of either, not two of
        * each. Advertising both would be a promise the meter refuses to keep.
        */
       matchedOnce(FREE.limit),
@@ -212,7 +229,7 @@ export const PLANS = {
   },
   pro: {
     name: 'Pro',
-    tagline: 'For a search running at full pace.',
+    tagline: 'For people applying every week.',
     featured: true,
     retired: false,
     /*
@@ -238,16 +255,19 @@ export const PLANS = {
     ...PRO,
     grants: ['template_export'] as readonly Entitlement[],
     includes: [
-      matchedPerMonth(PRO.limit),
+      /* The one limit first, then what has none, then what Free has too. */
+      resumesPerMonth(PRO.limit),
+      UNLIMITED_LETTERS,
+      UNLIMITED_TRANSLATIONS,
+      UNLIMITED_ADDITIONS,
+      UNLIMITED_ASSESSMENTS,
+      UNLIMITED_DOWNLOADS,
       COACH,
       MATCH_REPORT,
       CAREER_PROFILE,
       TEMPLATES,
-      translationsPerMonth(PRO.translations),
-      DESIGNED_EXPORT,
       PLAIN_TEXT,
       JOB_TRACKER,
-      UNLIMITED_ASSESSMENTS,
     ],
   },
 } as const;
@@ -395,7 +415,8 @@ export function planLimit(plan: PlanId): number {
 }
 
 /**
- * How many resumes a plan may fold into the career record each month.
+ * How many resumes a plan may fold into the career record each month, or null
+ * when it sets no limit.
  *
  * Deliberately NOT the tailoring allowance (`profile-ingestion`, #41). A plan
  * that advertises "30 matched resumes" and quietly spends one of them on an
@@ -407,19 +428,20 @@ export function planLimit(plan: PlanId): number {
  * already made here — completes inside it. A candidate who cannot build a record
  * cannot evaluate the product.
  */
-export function planSourceAdditions(plan: PlanId): number {
+export function planSourceAdditions(plan: PlanId): number | null {
   return PLANS[plan].source_additions;
 }
 
 /**
- * Resume translations a plan includes each month (#100).
+ * Resume translations a plan includes each month (#100), or null when it sets
+ * no limit.
  *
  * Its own allowance for the same reason `source_additions` is one: a plan that
  * advertises a number of tailored resumes must deliver that number however many
  * languages the candidate reads them in. Only a translation that calls the
  * model draws on it — switching to a saved language is free.
  */
-export function planTranslations(plan: PlanId): number {
+export function planTranslations(plan: PlanId): number | null {
   return PLANS[plan].translations;
 }
 
@@ -440,21 +462,51 @@ export const METERED_OPERATIONS = [
   'source_addition',
   'translation',
   'assessment',
+  'cover_letter',
 ] as const;
 export type MeteredOperation = (typeof METERED_OPERATIONS)[number];
 export const MeteredOperationSchema = z.enum(METERED_OPERATIONS);
 
-/** The allowance for one operation on one plan: monthly, or once for Free. */
+/**
+ * The allowance one unit of `operation` draws on: its own, except a cover
+ * letter on a plan whose letters share the resumes.
+ */
+export function allowanceDrawn(
+  plan: PlanId,
+  operation: MeteredOperation,
+): MeteredOperation {
+  return operation === 'cover_letter' && PLANS[plan].cover_letters === 'shared'
+    ? 'run'
+    : operation;
+}
+
+/**
+ * The allowance for one operation on one plan: monthly, or once for Free.
+ * Null is no limit.
+ */
 export function planAllowance(
   plan: PlanId,
   operation: MeteredOperation,
-): number {
-  if (operation === 'run') return planLimit(plan);
-  if (operation === 'translation') return planTranslations(plan);
-  if (operation === 'assessment') {
-    return planAssessments(plan) ?? Number.POSITIVE_INFINITY;
+): number | null {
+  switch (allowanceDrawn(plan, operation)) {
+    case 'run':
+      return planLimit(plan);
+    case 'translation':
+      return planTranslations(plan);
+    case 'assessment':
+      return planAssessments(plan);
+    case 'source_addition':
+      return planSourceAdditions(plan);
+    case 'cover_letter':
+      return null;
   }
-  return planSourceAdditions(plan);
+}
+
+/** What a plan includes with no monthly limit, in catalog order. */
+export function unlimitedWork(plan: PlanId): MeteredOperation[] {
+  return METERED_OPERATIONS.filter(
+    (operation) => planAllowance(plan, operation) === null,
+  );
 }
 
 /**
@@ -727,6 +779,12 @@ export const UsageSchema = z.object({
   translations: z.int().min(0).default(0),
   /** Graded assessments this period (#149). Defaulted, like the counters above. */
   assessments: z.int().min(0).default(0),
+  /**
+   * Letters written this period on a plan that does not limit them (#183).
+   * Counted so real use can be read; a letter that draws on the resumes is in
+   * `count`. Defaulted, like the counters above.
+   */
+  cover_letters: z.int().min(0).default(0),
   credit_balance: z.int().min(0).default(0),
   /**
    * What the account has drawn from Free's one-time grant, ever. Carried
@@ -742,7 +800,11 @@ export type Usage = z.infer<typeof UsageSchema>;
 
 type Counted = Pick<
   Usage,
-  'count' | 'source_additions' | 'translations' | 'assessments'
+  | 'count'
+  | 'source_additions'
+  | 'translations'
+  | 'assessments'
+  | 'cover_letters'
 >;
 
 /** The counters a plan is enforced against: the month's, or Free's grant. */
@@ -753,12 +815,14 @@ export function allowanceUsed(plan: PlanId, usage: Usage): Counted {
         source_additions: usage.source_additions ?? 0,
         translations: usage.translations ?? 0,
         assessments: usage.assessments ?? 0,
+        cover_letters: usage.cover_letters ?? 0,
       }
     : {
         count: usage.grant_count ?? 0,
         source_additions: usage.grant_source_additions ?? 0,
         translations: usage.grant_translations ?? 0,
         assessments: usage.grant_assessments ?? 0,
+        cover_letters: usage.cover_letters ?? 0,
       };
 }
 
@@ -812,13 +876,23 @@ export function rollUsage(
     source_additions: 0,
     translations: 0,
     assessments: 0,
+    cover_letters: 0,
     credit_balance,
     ...grant,
   };
 }
 
-/** Where a reservation drew its unit from, so `release` refunds the right bucket. */
-export const ReservationSourceSchema = z.enum(['allowance', 'grant', 'credit']);
+/**
+ * Where a reservation drew its unit from, so `release` refunds the right
+ * bucket. `included`: a cover letter that came with the credit its resume was
+ * bought with (#183); it draws nothing.
+ */
+export const ReservationSourceSchema = z.enum([
+  'allowance',
+  'grant',
+  'credit',
+  'included',
+]);
 export type ReservationSource = z.infer<typeof ReservationSourceSchema>;
 
 /**
@@ -884,18 +958,25 @@ export const UsageViewSchema = z.object({
   limit: z.int(),
   used: z.int(),
   remaining: z.int(),
+  /*
+   * For each allowance below, a null limit is a plan that sets none: the used
+   * count is still reported, and there is no remaining figure.
+   */
   /** The career-record allowance, reported beside the tailoring one (#41). */
-  source_additions_limit: z.int().optional(),
+  source_additions_limit: z.int().nullable().optional(),
   source_additions_used: z.int().optional(),
   source_additions_remaining: z.int().optional(),
   /** The translation allowance (#100). */
-  translations_limit: z.int().optional(),
+  translations_limit: z.int().nullable().optional(),
   translations_used: z.int().optional(),
   translations_remaining: z.int().optional(),
-  /** The assessment allowance (#149). A null limit is an unlimited plan. */
+  /** The assessment allowance (#149). */
   assessments_limit: z.int().nullable().optional(),
   assessments_used: z.int().optional(),
   assessments_remaining: z.int().optional(),
+  /** Cover letters (#183). Absent where a letter draws on the resumes. */
+  cover_letters_limit: z.null().optional(),
+  cover_letters_used: z.int().optional(),
   period: z.string(),
   /**
    * Whether the allowance comes back next month: false on Free (a one-time

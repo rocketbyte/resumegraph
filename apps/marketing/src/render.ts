@@ -28,6 +28,7 @@ import {
   PRODUCT_NAME,
   SITE_URL,
   SOCIAL_LINKS,
+  type FaqFigures,
 } from './content.js';
 import {
   ARTICLE_COPY,
@@ -128,7 +129,8 @@ function emphasiseFigure(item: string): string {
 
 /**
  * A long plan list on a phone: the first four lines show, and a toggle opens
- * the rest. CSS only (a checkbox and its label), so the page keeps its one
+ * the rest. A list with only a line or two more is shown whole: a toggle would
+ * save no space, and would hide part of what Pro calls unlimited. CSS only (a checkbox and its label), so the page keeps its one
  * script; every line stays in the markup for readers and search.
  */
 const SHORT_LIST = 4;
@@ -138,7 +140,7 @@ function longList(
   copy: SiteCopy,
   part: 'start' | 'end',
 ): string {
-  if (count <= SHORT_LIST + 1) return '';
+  if (count <= SHORT_LIST + 2) return '';
   const key = `plan-more-${id}`;
   return part === 'start'
     ? `<input class="plan__more-input" type="checkbox" id="${esc(key)}" />
@@ -437,12 +439,20 @@ export function renderPricing(
 
 /* -------------------------------------------------------------------- faq -- */
 
+/** The figures the FAQ quotes, as the catalog states them. */
+function faqFigures(catalog: PricingCatalog): FaqFigures {
+  return {
+    freeLimit: catalog.PLANS.free.limit,
+    proLimit: catalog.PLANS.pro.limit,
+  };
+}
+
 /**
  * The FAQ as native `<details>` — open-able with no script, and crawlable.
  *
  * Takes the catalog for the same reason the pricing renderers do: the copy
- * quotes the free allowance, and that number has to come from the catalog
- * rather than from a static import this module cannot afford (see
+ * quotes allowances, and those numbers have to come from the
+ * catalog rather than from a static import this module cannot afford (see
  * `PricingCatalog` above, and `faqEntries` in `content.ts`).
  */
 export function renderFaq(
@@ -450,7 +460,7 @@ export function renderFaq(
   copy: SiteCopy = EN,
 ): string {
   return copy
-    .faqEntries(catalog.PLANS.free.limit)
+    .faqEntries(faqFigures(catalog))
     .map(
       ({ q, a }) => `<details class="faq__item" name="faq">
           <summary>
@@ -2304,7 +2314,7 @@ export function renderStructuredData(
     {
       '@type': 'FAQPage',
       inLanguage: copy.lang,
-      mainEntity: copy.faqEntries(catalog.PLANS.free.limit).map(({ q, a }) => ({
+      mainEntity: copy.faqEntries(faqFigures(catalog)).map(({ q, a }) => ({
         '@type': 'Question',
         name: q,
         acceptedAnswer: { '@type': 'Answer', text: a },

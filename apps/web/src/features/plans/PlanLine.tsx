@@ -1,9 +1,9 @@
 /**
  * One line of a plan's inclusions, with its leading quantity brought forward.
  *
- * Every plan lists nearly the same sentences — the difference between Free and
- * Pro is `3` against `150`, and in uniform muted prose those two characters
- * were the least visible thing on the card. The number IS the comparison, so it
+ * Every plan lists nearly the same sentences — the figure a line opens with
+ * is what separates Free from Pro, and in uniform muted prose it was the least
+ * visible thing on the card. The number IS the comparison, so it
  * is the number that gets the weight.
  *
  * Purely presentational, and deliberately so. The catalog strings stay plain

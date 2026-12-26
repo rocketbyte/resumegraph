@@ -2111,7 +2111,7 @@ search** (Applications · Calendar), above Workspace.
 | 180 | `ai-cost-and-speed`               | `ai-step-config`, `ai-benchmark` (modifies `tailoring-pipeline`, `runs-api`, `domain-ports`, `tailoring-ux`)     | ✅     |
 | 181 | `recruiter-ready-resumes`         | modifies `resume-knowledge-base`, `tailoring-pipeline`, `ai-benchmark`                                           | ✅     |
 | 182 | `fuller-resumes`                  | modifies `tailoring-pipeline`                                                                                    | ✅     |
-| 183 | `pro-300-unlimited`               | modifies `billing-plans`, `usage-metering` and seven more (listed in its proposal)                               | ✍️     |
+| 183 | `pro-300-unlimited`               | modifies `billing-plans`, `usage-metering` and seven more (listed in its proposal)                               | ✅     |
 
 - `pro-300-unlimited`: **Pro limits one thing, 300 matched resumes a month; cover letters, translations, career profile additions, assessments and downloads are unlimited**, with private daily safety limits, and every place that shows the plan says so. The customer sees what is left of the 300 and when it returns. A credit includes its cover letter, as the page says. Prices do not change. Depends on #180, #181 and #182 being live. **No new model calls; no PII change.**
 - `fuller-resumes`: **a first draft that leaves out figures it had room for, or a must-have its summary could name, is asked for once more**. Depends on #181. **Paid benchmark runs, with the owner's approval; no PII change.**

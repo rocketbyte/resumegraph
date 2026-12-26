@@ -3,10 +3,12 @@ import { SUPPORTED_RESUME_TYPES } from '@resumegraph/core';
 import { ImportError, type BlankRunClient } from '../api.js';
 import {
   useAvailability,
+  useBilling,
   useRefreshUsage,
 } from '../features/billing/billingState.js';
 import { UsageGate } from '../features/billing/UsageGate.js';
 import { m } from '../i18n/index.js';
+import { limitReached } from '../relativeTime.js';
 import { IconPlus, IconUpload } from '@tabler/icons-react';
 import {
   Dialog,
@@ -32,19 +34,21 @@ export interface StartResumeDialogProps {
 }
 
 /** What each failure means, in the one sentence that says what to do next. */
-const FAILURE: Record<ImportError['reason'], () => string> = {
-  unsupported: m.import_err_unsupported,
-  too_large: m.import_err_too_large,
-  /*
-   * The scanned-document case, and why it has a sentence of its own. A
-   * photographed or scanned resume carries no text to extract, so it would
-   * otherwise produce an empty document that looks like the feature is broken —
-   * and the candidate would have no idea it was the file rather than the app.
-   */
-  unreadable: m.import_err_unreadable,
-  quota_exceeded: m.import_err_quota,
-  failed: m.import_err_failed,
-};
+const FAILURE: Record<ImportError['reason'], (retryAfterS?: number) => string> =
+  {
+    unsupported: () => m.import_err_unsupported(),
+    too_large: () => m.import_err_too_large(),
+    /*
+     * The scanned-document case, and why it has a sentence of its own. A
+     * photographed or scanned resume carries no text to extract, so it would
+     * otherwise produce an empty document that looks like the feature is broken —
+     * and the candidate would have no idea it was the file rather than the app.
+     */
+    unreadable: () => m.import_err_unreadable(),
+    quota_exceeded: () => m.import_err_quota(),
+    rate_limited: (retryAfterS) => limitReached('import', retryAfterS),
+    failed: () => m.import_err_failed(),
+  };
 
 /* One answer: the whole block is the target. On the import half it also
    overrides the drop zone's own layout, tint and dashed edge. */
@@ -89,6 +93,9 @@ export function StartResumeDialog({
   /* So a second attempt after a failure cannot be overtaken by the first. */
   const latest = useRef(0);
   const importAvailable = useAvailability('source_addition');
+  const usage = useBilling()?.usage;
+  const unlimited =
+    usage?.source_additions_limit === null && !usage.allowance_ended;
   const refreshUsage = useRefreshUsage();
 
   async function startBlank() {
@@ -118,7 +125,9 @@ export function StartResumeDialog({
     } catch (e) {
       if (attempt !== latest.current) return;
       setError(
-        e instanceof ImportError ? FAILURE[e.reason]() : m.import_err_failed(),
+        e instanceof ImportError
+          ? FAILURE[e.reason](e.retryAfterS)
+          : m.import_err_failed(),
       );
       setBusy(null);
     }
@@ -180,7 +189,9 @@ export function StartResumeDialog({
                   {busy === 'import' ? m.start_reading() : m.start_existing()}
                 </span>
                 <span className="text-xs/[1.5] text-(--color-text-muted)">
-                  {m.start_existing_lede()}
+                  {unlimited
+                    ? m.start_existing_lede_unlimited()
+                    : m.start_existing_lede()}
                 </span>
               </span>
             </Dropzone>

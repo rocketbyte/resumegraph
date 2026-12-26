@@ -108,6 +108,8 @@ export function registerStartRoutes(
     const parsed = await readBody(c, ImportRunRequestSchema);
     if (!parsed.success) return invalidRequest(c, parsed.error);
 
+    await deps.rateLimit(owner, 'source_add');
+
     /*
      * Reserved before the call, refused before anything is spent. The #8 gate:
      * this endpoint is billable, so the cap is enforced in front of the model
@@ -117,7 +119,7 @@ export function registerStartRoutes(
     if (!reservation) {
       return c.json(
         { error: 'quota_exceeded', allowance: 'source_additions' },
-        429,
+        402,
       );
     }
 

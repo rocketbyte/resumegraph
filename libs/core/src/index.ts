@@ -71,6 +71,7 @@ export * from './lib/pending-merge.js';
 
 // Billing plans + usage.
 export * from './lib/plans.js';
+export * from './lib/unlimited-claims.js';
 // The brand watermark on files for accounts without `template_export` (#169).
 export * from './lib/watermark.js';
 

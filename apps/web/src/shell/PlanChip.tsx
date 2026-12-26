@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { planDetails, planRenews, type UsageView } from '@resumegraph/core';
+import {
+  allowanceLow,
+  allowanceReturnsOn,
+  planDetails,
+  planRenews,
+  type UsageView,
+} from '@resumegraph/core';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -9,7 +15,8 @@ import {
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { RAIL_FADE } from './shellStyles.js';
-import { m } from '../i18n/index.js';
+import { formatDate, formatDay, m } from '../i18n/index.js';
+import { unlimitedList } from '../i18n/core-text.js';
 
 export interface PlanChipProps {
   usage: UsageView | null;
@@ -77,7 +84,7 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
       ? Math.max(0, 100 - Math.min(100, (used / usage.limit) * 100))
       : 0;
   const out = usage.remaining <= 0;
-  const low = usage.remaining <= 1;
+  const low = allowanceLow(usage);
   /* A spent allowance with bought resumes behind it is not "out". */
   const spendable = out && usage.credits > 0;
   const tone: Tone = spendable
@@ -91,6 +98,14 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
     ? m.plan_bought_left({ count: usage.credits })
     : m.plan_left_of({ remaining: usage.remaining, limit: usage.limit });
   const credits = usage.credits;
+  const returnsOn = allowanceReturnsOn(usage);
+  const returnDay =
+    returnsOn && formatDay(returnsOn, { month: 'long', day: 'numeric' });
+  /* A cancelled plan's resumes do not come back; the day that matters is its end. */
+  const endsAt =
+    usage.renews === false ? usage.subscription?.current_period_end : undefined;
+  const unlimited = usage.allowance_ended ? null : unlimitedList(usage.plan);
+  const shownCount = spendable ? credits : Math.max(0, usage.remaining);
   const name = planDetails(usage.plan).name;
   const sentence = m.plan_left_sentence({
     remaining: usage.remaining,
@@ -115,9 +130,13 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
             <UsageRing pct={pct} tone={tone} />
             <span
               aria-hidden="true"
-              className="absolute inset-0 grid place-items-center text-[0.625rem] font-semibold text-(--color-text) tabular-nums"
+              className={cn(
+                'absolute inset-0 grid place-items-center text-[0.625rem] font-semibold text-(--color-text) tabular-nums',
+                /* Three digits have to fit inside the ring too. */
+                shownCount > 99 && 'text-[0.5rem] tracking-tighter',
+              )}
             >
-              {spendable ? credits : Math.max(0, usage.remaining)}
+              {shownCount}
             </span>
           </span>
           <span className={cn('grid min-w-0 leading-tight', RAIL_FADE)}>
@@ -183,13 +202,23 @@ export function PlanChip({ usage, collapsed = false }: PlanChipProps) {
                   ? m.plan_free_get_more()
                   : usage.renews === false
                     ? m.plan_cancelled_no_renew()
-                    : m.plan_returns_next_month()
+                    : returnDay
+                      ? m.plan_returns_on({ date: returnDay })
+                      : m.plan_returns_next_month()
               : !planRenews(usage.plan)
                 ? m.plan_free_keep()
                 : usage.renews === false
                   ? m.plan_cancelled_keep()
-                  : m.plan_refresh_monthly()}
+                  : returnDay
+                    ? m.plan_resets_on({ date: returnDay })
+                    : m.plan_refresh_monthly()}
+            {endsAt && ` ${m.plan_ends_on({ date: formatDate(endsAt) })}`}
           </p>
+          {unlimited && (
+            <p className="text-sm text-muted-foreground">
+              {m.plan_unlimited_list({ list: unlimited })}
+            </p>
+          )}
           <Button
             size="sm"
             className="w-full"
