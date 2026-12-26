@@ -2109,7 +2109,7 @@ search** (Applications · Calendar), above Workspace.
 | 178 | `editor-clean-of-watermarks`      | modifies `template-editing`                                                                                      | ✅     |
 | 179 | `follow-up-keeps-edits`           | modifies `template-editing`, `runs-api`, `failure-audit`                                                         | ✅     |
 | 180 | `ai-cost-and-speed`               | `ai-step-config`, `ai-benchmark` (modifies `tailoring-pipeline`, `runs-api`, `domain-ports`, `tailoring-ux`)     | ✅     |
-| 181 | `recruiter-ready-resumes`         | modifies `resume-knowledge-base`, `tailoring-pipeline`, `ai-benchmark`                                           | 🔨     |
+| 181 | `recruiter-ready-resumes`         | modifies `resume-knowledge-base`, `tailoring-pipeline`, `ai-benchmark`                                           | ✅     |
 
 - `recruiter-ready-resumes`: **the tailored resume follows recruiting practice, not only the benchmark**. Limits stay out of the resume, the summary stops copying the bullets, each skill is listed once, and a change of field is named. Three new measures. Depends on #180. **Paid benchmark runs, with the owner's approval; no PII change.**
 - `ai-cost-and-speed`: **every AI step measured, then made cheaper and faster**. A benchmark on made-up resumes records tokens, cost, time and quality per step before and after; one configuration file holds every prompt, model and setting; each step moves to the cheapest model that keeps its quality, with a stronger one for the last attempt; the writer really streams. Depends on #93, #100 and #179. **Paid benchmark runs capped at $10, with the owner's approval; less personal data returned by the model.**
