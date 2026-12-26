@@ -253,6 +253,24 @@ describe('taking an assessment (#146)', () => {
     expect(second.answers).toEqual([1, 0]);
   });
 
+  it('says when to try again at the daily limit, keeping the answers', async () => {
+    const grade = vi
+      .fn<AssessmentsClient['grade']>()
+      .mockRejectedValue(new AssessmentRequestError('rate_limited', 7200));
+    await begin(fakeClient({ grade }));
+    fireEvent.click(
+      await screen.findByRole('radio', { name: /kube-scheduler/ }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
+    fireEvent.click(await screen.findByRole('radio', { name: /ReplicaSet/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Finish/ }));
+
+    const alert = await screen.findByText(/try again in 2 hours/i);
+    expect(alert.textContent).toMatch(/answers are still here/i);
+    expect(screen.queryByRole('link', { name: /plans/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy();
+  });
+
   it('resumes an attempt after a reload', async () => {
     const client = fakeClient();
     const first = await begin(client);

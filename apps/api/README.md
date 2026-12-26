@@ -80,27 +80,65 @@ What stands between the internet and a bill (`api-protection`, #94):
 | Guard                                                                                                                                                                        | Where                    | Answer                              |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------- |
 | Request body limit, checked **before** the body is read: 7 MB on `POST /intake/resume` and `POST /career-profile/sources` (a 5 MB file as base64 JSON), 1 MB everywhere else | `app.ts`                 | `413 payload_too_large`             |
-| Per-account hourly limits on costly work that draws no allowance, counted in Firestore (`rate_limits`) so every instance agrees                                              | `metering/rate-limit.ts` | `429 rate_limited` + `Retry-After`  |
+| Per-account hourly and daily limits on costly work that no monthly allowance bounds, counted in Firestore (`rate_limits`) so every instance agrees                           | `metering/rate-limit.ts` | `429 rate_limited` + `Retry-After`  |
 | Dev auth (`CVGS_AUTH=dev`) or the memory store (`CVGS_STORE=memory`) in a deployed runtime (`K_SERVICE`/`FUNCTION_TARGET` set)                                               | `composition.ts`         | `503 service_unavailable`, reported |
 | At most 20 instances (× concurrency 8)                                                                                                                                       | `main.ts`                | a hard ceiling on spend             |
 | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, HSTS, `Cache-Control: no-store`                                                                          | `app.ts`                 | on every response                   |
 
-Default limits, per account per hour, each overridable per environment:
+Default limits per account, each overridable per environment. An hour and a day are fixed windows
+in UTC:
 
-| Work                                                                    | Default | Variable                                 |
-| ----------------------------------------------------------------------- | ------: | ---------------------------------------- |
-| Upload and text extraction                                              |      30 | `CVGS_LIMIT_EXTRACT_PER_HOUR`            |
-| Career profile source addition                                          |      20 | `CVGS_LIMIT_SOURCE_ADD_PER_HOUR`         |
-| PDF export                                                              |     120 | `CVGS_LIMIT_EXPORT_PER_HOUR`             |
-| Rewrite (`POST /runs/:id/answers`, `POST /runs/:id/retry` of a rewrite) |      20 | `CVGS_LIMIT_REWRITE_PER_HOUR`            |
-| Personal data export (`GET /me/export`)                                 |       5 | `CVGS_LIMIT_DATA_EXPORT_PER_HOUR`        |
-| Assessment questions (`POST /assessments/prepare`, every poll included) |      60 | `CVGS_LIMIT_ASSESSMENT_PREPARE_PER_HOUR` |
-| Assessment grading (`POST /assessments/grade`)                          |      30 | `CVGS_LIMIT_ASSESSMENT_GRADE_PER_HOUR`   |
+| Work                                                                                                                   | Hour | Day | Variables                                                             |
+| ---------------------------------------------------------------------------------------------------------------------- | ---: | --: | --------------------------------------------------------------------- |
+| Upload and text extraction                                                                                             |   30 |     | `CVGS_LIMIT_EXTRACT_PER_HOUR`                                         |
+| Career profile source addition                                                                                         |   20 |  25 | `CVGS_LIMIT_SOURCE_ADD_PER_HOUR`, `CVGS_LIMIT_SOURCE_ADD_PER_DAY`     |
+| Cover letter                                                                                                           |   20 |  40 | `CVGS_LIMIT_COVER_LETTER_PER_HOUR`, `CVGS_LIMIT_COVER_LETTER_PER_DAY` |
+| Translation that calls the model (a saved language is free)                                                            |   20 |  25 | `CVGS_LIMIT_TRANSLATE_PER_HOUR`, `CVGS_LIMIT_TRANSLATE_PER_DAY`       |
+| PDF export                                                                                                             |  120 |     | `CVGS_LIMIT_EXPORT_PER_HOUR`                                          |
+| Rewrite (`POST /runs/:id/answers`, `POST /runs/:id/retry` of a rewrite)                                                |   20 |     | `CVGS_LIMIT_REWRITE_PER_HOUR`                                         |
+| Writing a resume again: any writing after its first, a retry included                                                  |      |  25 | `CVGS_LIMIT_REWRITE_AGAIN_PER_DAY`                                    |
+| Personal data export (`GET /me/export`)                                                                                |    5 |     | `CVGS_LIMIT_DATA_EXPORT_PER_HOUR`                                     |
+| Assessment questions (`POST /assessments/prepare`, every poll included)                                                |   60 |     | `CVGS_LIMIT_ASSESSMENT_PREPARE_PER_HOUR`                              |
+| Asking for an assessment's paper, which may have questions written; polling its job is free, collecting it is one more |      |  25 | `CVGS_LIMIT_ASSESSMENT_START_PER_DAY`                                 |
+| Assessment grading (`POST /assessments/grade`), every request                                                          |   30 |     | `CVGS_LIMIT_ASSESSMENT_GRADE_PER_HOUR`                                |
+| Assessment attempt sent for grading; resending a scored one is not one                                                 |      |  10 | `CVGS_LIMIT_ASSESSMENT_TAKE_PER_DAY`                                  |
 
-LLM work that starts a run is gated by the **allowance** (`usage-metering-billing`), not by these
-limits. A rewrite is limited here because the allowance is drawn once, at analysis, and the rewrite
-is the most expensive model call. The limiter **fails open**: if Firestore cannot be reached the
+The daily limits are the safety limits the product states beside "unlimited" (`DAILY_SAFETY_LIMITS`
+in `libs/core`). They apply on every plan. Changing one by variable makes that statement wrong, so
+change the catalog instead unless it is an emergency. A limit answers `429` with `Retry-After`;
+`402` always means an allowance is spent.
+
+**No route that calls a model is without an allowance or a daily limit.** A new one needs its limit
+before it ships. Today:
+
+| Route                                                       | Bounded by                                     |
+| ----------------------------------------------------------- | ---------------------------------------------- |
+| `POST /runs`, `POST /runs/unattended`, retry of an analysis | the resume allowance, drawn before the model   |
+| `POST /runs/:id/answers`, the first writing                 | the allowance its analysis drew                |
+| `POST /runs/:id/answers` after that, retry of a writing     | 25 a day                                       |
+| `POST /runs/:id/cover-letter`, `POST /cover-letters`        | 40 a day, and the allowance where it is shared |
+| `POST /runs/:id/language`, when it calls the model          | 25 a day, and the plan's translations          |
+| `POST /career-profile/sources`, `POST /runs/import`         | 25 a day together, and the plan's additions    |
+| `POST /assessments/prepare` (may have questions written)    | 25 papers asked for a day                      |
+| `POST /assessments/grade` (calls no model)                  | 10 new attempts a day                          |
+
+Making resumes has no daily limit: Pro's 300 may be used at any pace. The limiter **fails open**: if Firestore cannot be reached the
 request is served and the outage is reported — a counter must not become an outage.
+
+### Allowances
+
+`PLANS` in `libs/core` states what each plan includes, and `decideReservation` is the one rule that
+reads it (`pro-300-unlimited`, #183).
+
+- **Pro limits one thing: 300 matched resumes a month.** Cover letters, translations, career profile
+  additions and assessments have no monthly limit. They are still counted, so cost per account can
+  be read, and the daily limits above still apply.
+- **Free and Starter cover letters share the resume allowance**, as before.
+- **A resume bought with a credit includes its first cover letter.** The letter is claimed on the run
+  in a transaction, so two requests at once cannot both have it, and given back if writing fails.
+  Another letter follows the plan's own rule.
+- **`GET /usage`** reports `null` for a limit that does not exist (`translations_limit`,
+  `source_additions_limit`, `cover_letters_limit`), with no remaining figure for it.
 
 **Shared links** (`public-resume-link`, #142) are read by strangers, so they are limited per network
 address instead, keyed by an HMAC of the address with `CVGS_GUEST_ADDRESS_KEY` (never stored raw):
@@ -200,7 +238,7 @@ in. A spent pool is drawn at random. How long questions live and the ceiling are
 configuration, not ours.
 
 A take is metered as `assessment` (#149): Free holds a one-time grant of three, Pro and the retired
-Starter are unlimited, and purchased credits never pay for one. The unit is drawn when grading
+Starter are unlimited (at most ten new attempts a day), and purchased credits never pay for one. The unit is drawn when grading
 starts and released if grading fails, and an attempt already scored draws nothing when resent, so
 an abandoned paper costs nothing. `prepare` answers `402 quota_exceeded` once the grant is spent.
 
@@ -225,7 +263,7 @@ the preview, editor and export show — keeping template, style and spacing.
   schools, dates or technologies — deduplicated, as a flat list; the output is the translations
   alone. Translation memory reuses every earlier string in either direction, so after one edited
   bullet only that bullet is sent.
-- **Metered** on its own allowance, `translation` (Free 5, Starter 50, Pro 200 a month), never
+- **Metered** on its own allowance, `translation` (Free 2 once, Starter 50 a month, Pro no monthly limit), never
   the tailoring one or credits; refunded when the call fails. `402` with
   `allowance: "translations"` when spent; `503 model_busy` when the provider is at capacity.
 - **Deleted** with the run and the account; included in `GET /me/export`.

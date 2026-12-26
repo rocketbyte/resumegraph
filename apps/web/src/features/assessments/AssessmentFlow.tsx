@@ -16,7 +16,7 @@ import {
 import { getLocale } from '../../paraglide/runtime.js';
 import { AssessmentIntro } from './AssessmentIntro.js';
 import { AssessmentResults } from './AssessmentResults.js';
-import { TakeScreen } from './TakeScreen.js';
+import { TakeScreen, type TakePhase } from './TakeScreen.js';
 import {
   clearTake,
   loadTake,
@@ -43,17 +43,26 @@ export type Prep =
   | { status: 'idle'; info: TopicInfo }
   | { status: 'building'; info: TopicInfo }
   | { status: 'timeout'; info: TopicInfo }
-  | { status: 'failed'; failure: AssessmentFailure; info?: TopicInfo };
+  | {
+      status: 'failed';
+      failure: AssessmentFailure;
+      /** With `rate_limited`: seconds until it may be tried again. */
+      retryAfterS?: number;
+      info?: TopicInfo;
+    };
 
 type Take =
   | {
-      phase: 'taking' | 'grading' | 'grade_failed' | 'quota' | 'expired';
+      phase: TakePhase;
       state: TakeState;
+      retryAfterS?: number;
     }
   | { phase: 'results'; state: TakeState; graded: GradeAssessmentResponse };
 
 const failureOf = (error: unknown): AssessmentFailure =>
   error instanceof AssessmentRequestError ? error.failure : 'unknown';
+const retryAfterOf = (error: unknown): number | undefined =>
+  error instanceof AssessmentRequestError ? error.retryAfterS : undefined;
 
 const newAttemptId = () => crypto.randomUUID();
 
@@ -165,7 +174,12 @@ export function AssessmentFlow({
         })
         .catch((error: unknown) => {
           if (current !== run.current) return;
-          setPrep({ status: 'failed', failure: failureOf(error), info });
+          setPrep({
+            status: 'failed',
+            failure: failureOf(error),
+            retryAfterS: retryAfterOf(error),
+            info,
+          });
         });
     };
     ask();
@@ -206,9 +220,12 @@ export function AssessmentFlow({
       const failure = failureOf(error);
       setTake({
         phase:
-          failure === 'expired' || failure === 'quota'
+          failure === 'expired' ||
+          failure === 'quota' ||
+          failure === 'rate_limited'
             ? failure
             : 'grade_failed',
+        retryAfterS: retryAfterOf(error),
         state,
       });
     }
@@ -253,6 +270,7 @@ export function AssessmentFlow({
       <TakeScreen
         state={take.state}
         phase={take.phase}
+        retryAfterS={take.retryAfterS}
         onChange={(state) => setTake({ phase: 'taking', state })}
         onFinish={(state) => void grade(state)}
         onLeave={() => {

@@ -50,4 +50,14 @@ describe('TranslateMenu', () => {
       within(menu).getByText(/used all the translations your plan includes/i),
     ).toBeTruthy();
   });
+
+  it('counts nothing on a plan without a limit, and says when to try again', () => {
+    const { menu } = open({
+      remaining: null,
+      failure: 'limited',
+      retryAfterS: 3 * 3600 - 5,
+    });
+    expect(within(menu).getByText(/try again in 3 hours/i)).toBeTruthy();
+    expect(menu.textContent).not.toMatch(/left|plan|uses one/i);
+  });
 });

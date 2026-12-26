@@ -171,8 +171,27 @@ export function documentTitle(
 /**
  * A run as a listing serves it: its stored summary plus `updated_at`, which a
  * store keeps beside the summary rather than in it, since every autosave moves
- * it and the stored summary is rewritten only when a listing would change.
+ * it and the stored summary is rewritten only when a listing would change — and
+ * whether its included letter is unused, read beside it for the same reason.
  */
 export function listedSummary(record: RunRecord): RunSummary {
-  return { ...toRunSummary(record), updated_at: record.updated_at };
+  return {
+    ...toRunSummary(record),
+    updated_at: record.updated_at,
+    ...(letterIncluded(record) && { letter_included: true }),
+  };
+}
+
+/** Whether the letter a credit includes with this resume is still to be written (#183). */
+export function letterIncluded(
+  record: Pick<RunRecord, 'funded_by' | 'included_letter_used'>,
+): boolean {
+  return record.funded_by === 'credit' && !record.included_letter_used;
+}
+
+/** Whether the writing this run's allowance paid for is still to be asked for (#183). */
+export function firstWritingDue(
+  record: Pick<RunRecord, 'status' | 'first_writing_used'>,
+): boolean {
+  return record.status === 'awaiting_answers' && !record.first_writing_used;
 }

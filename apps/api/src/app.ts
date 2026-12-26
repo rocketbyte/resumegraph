@@ -243,6 +243,8 @@ export function createApp(deps: ApiDeps): Hono {
         'sentry-trace',
         'baggage',
       ],
+      /* Not safelisted either: without it the app cannot say when to try again. */
+      exposeHeaders: ['retry-after'],
       origin: corsMatcher(),
     }),
   );

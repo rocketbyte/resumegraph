@@ -565,6 +565,10 @@ async function renderPage(html: string, path: string): Promise<string> {
     .replace('<!--PRICING_LEDE-->', renderPricingLede(catalog, copy))
     .replace('<!--FREE_ASSESSMENTS-->', String(catalog.PLANS.free.assessments))
     .replace(
+      '<!--DAILY_ASSESSMENTS-->',
+      String(catalog.DAILY_SAFETY_LIMITS.assessment),
+    )
+    .replace(
       '<!--TEMPLATE_GALLERY-->',
       renderTemplateGallery(
         catalog as unknown as TemplateCatalog,

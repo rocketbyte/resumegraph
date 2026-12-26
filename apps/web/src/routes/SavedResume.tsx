@@ -308,7 +308,14 @@ export function SavedResume({
               languages={translation.languages}
               switching={translation.switching}
               failure={translation.failure}
-              remaining={usage?.translations_remaining}
+              retryAfterS={translation.retryAfterS}
+              remaining={
+                usage?.translations_limit === null
+                  ? usage.allowance_ended
+                    ? 0
+                    : null
+                  : usage?.translations_remaining
+              }
               once={usage ? !planRenews(usage.plan) : undefined}
               onOpen={translation.refresh}
               onSelect={(language) => void translation.switchTo(language)}

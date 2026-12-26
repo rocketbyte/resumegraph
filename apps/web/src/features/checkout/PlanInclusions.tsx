@@ -10,6 +10,7 @@ import {
   creditsName,
   planIncludes,
   planTagline,
+  unlimitedNote,
 } from '../../i18n/core-text.js';
 import { INCLUDES_HEADING } from './checkoutCopy.js';
 import { m } from '../../i18n/index.js';
@@ -68,6 +69,7 @@ function SubscriptionInclusions({
    * a zero or negative "discount" can never reach the badge below.
    */
   const saving = termSaving(plan, term);
+  const note = unlimitedNote(plan);
 
   return (
     <section
@@ -107,6 +109,11 @@ function SubscriptionInclusions({
           {INCLUDES_HEADING.subscription}
         </h2>
         <Inclusions lines={planIncludes(plan)} />
+        {note && (
+          <p className="text-(length:--text-sm)/[1.5] text-(--color-text)">
+            {note}
+          </p>
+        )}
       </div>
     </section>
   );

@@ -10,6 +10,7 @@ import { AddSourceDialog } from '../features/profile/AddSourceDialog.js';
 import { MergeReview } from '../features/profile/MergeReview.js';
 import { useCareerProfile } from '../features/profile/useCareerProfile.js';
 import { m, rich } from '../i18n/index.js';
+import { limitReached } from '../relativeTime.js';
 import {
   IconArrowRight,
   IconDeviceFloppy,
@@ -218,6 +219,10 @@ export function GlobalResume({
 
       {p.ingestError === 'quota_exceeded' && (
         <Alert variant="warning">{m.career_quota()}</Alert>
+      )}
+
+      {p.ingestError === 'rate_limited' && (
+        <Alert variant="warning">{limitReached(p.ingestRetryAfterS)}</Alert>
       )}
 
       {p.ingestError === 'failed' && (

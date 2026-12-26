@@ -11,6 +11,8 @@ import {
   planLimit,
   planSourceAdditions,
   planTranslations,
+  unlimitedWork,
+  usedOf,
   type MeteredOperation,
   type Reservation,
   type ReserveOptions,
@@ -102,7 +104,7 @@ export function createMeter(
          */
         if (
           options.ceiling !== undefined &&
-          usedFor(allowanceUsed(plan, usage), operation) >= options.ceiling
+          usedOf(allowanceUsed(plan, usage), operation) >= options.ceiling
         ) {
           return { next: usage, value: null };
         }
@@ -114,17 +116,12 @@ export function createMeter(
             credit_balance: usage.credit_balance,
           },
           operation,
-          !ended,
+          { allowanceOpen: !ended, letterIncluded: options.letterIncluded },
         );
         if (!decision) return { next: usage, value: null };
         return {
-          next: adjust(usage, operation, decision.source, 1),
-          value: {
-            id: randomUUID(),
-            owner_id: uid,
-            operation,
-            source: decision.source,
-          },
+          next: adjust(usage, decision.operation, decision.source, 1),
+          value: { id: randomUUID(), owner_id: uid, ...decision },
         };
       });
     },
@@ -139,19 +136,8 @@ export function createMeter(
 }
 
 /** The counter one unit of `operation` from `source` is kept in. */
-function usedFor(
-  used: ReturnType<typeof allowanceUsed>,
-  operation: MeteredOperation,
-): number {
-  if (operation === 'run') return used.count;
-  if (operation === 'assessment') return used.assessments;
-  return operation === 'translation'
-    ? used.translations
-    : used.source_additions;
-}
-
 const FIELD: Record<
-  Exclude<ReservationSource, 'credit'>,
+  Exclude<ReservationSource, 'credit' | 'included'>,
   Record<MeteredOperation, keyof Usage>
 > = {
   allowance: {
@@ -159,18 +145,22 @@ const FIELD: Record<
     source_addition: 'source_additions',
     translation: 'translations',
     assessment: 'assessments',
+    cover_letter: 'cover_letters',
   },
   grant: {
     run: 'grant_count',
     source_addition: 'grant_source_additions',
     translation: 'grant_translations',
     assessment: 'grant_assessments',
+    // No grant keeps letters of its own: Free's draw on its resumes.
+    cover_letter: 'cover_letters',
   },
 };
 
 /**
  * Spend (`+1`) or refund (`-1`) one unit. A credit is spent by taking it from
- * the balance, so its sign is the other way round. Nothing drops below zero.
+ * the balance, so its sign is the other way round. An included letter draws
+ * nothing here: it is kept on the run it belongs to. Nothing drops below zero.
  */
 function adjust(
   usage: Usage,
@@ -178,6 +168,7 @@ function adjust(
   source: ReservationSource,
   delta: 1 | -1,
 ): Usage {
+  if (source === 'included') return usage;
   if (source === 'credit')
     return { ...usage, credit_balance: usage.credit_balance - delta };
   const field = FIELD[source][operation];
@@ -242,6 +233,9 @@ export function makeUsageView(
     const ended = allowanceEnded(subscription, at);
     const left = (limit: number, used: number) =>
       ended ? 0 : Math.max(0, limit - used);
+    /* A plan that sets no limit has no figure for what is left of it. */
+    const leftOf = (limit: number | null, used: number) =>
+      limit === null ? undefined : left(limit, used);
     const counted = allowanceUsed(plan, usage);
     const limit = planLimit(plan);
     const sourceLimit = planSourceAdditions(plan);
@@ -257,14 +251,16 @@ export function makeUsageView(
       remaining: left(limit, counted.count),
       source_additions_limit: sourceLimit,
       source_additions_used: sourcesUsed,
-      source_additions_remaining: left(sourceLimit, sourcesUsed),
+      source_additions_remaining: leftOf(sourceLimit, sourcesUsed),
       translations_limit: translationLimit,
       translations_used: translationsUsed,
-      translations_remaining: left(translationLimit, translationsUsed),
+      translations_remaining: leftOf(translationLimit, translationsUsed),
       assessments_limit: assessmentLimit,
       assessments_used: assessmentsUsed,
-      ...(assessmentLimit !== null && {
-        assessments_remaining: left(assessmentLimit, assessmentsUsed),
+      assessments_remaining: leftOf(assessmentLimit, assessmentsUsed),
+      ...(unlimitedWork(plan).includes('cover_letter') && {
+        cover_letters_limit: null,
+        cover_letters_used: counted.cover_letters,
       }),
       period: usage.period,
       renews: planRenews(plan) && allowanceRenews(subscription),

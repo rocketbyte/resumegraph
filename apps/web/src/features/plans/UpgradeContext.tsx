@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
-import { planDetails, planRenews, type UsageView } from '@resumegraph/core';
-import { m, rich } from '../../i18n/index.js';
+import {
+  allowanceLow,
+  allowanceReturnsOn,
+  planDetails,
+  planRenews,
+  type UsageView,
+} from '@resumegraph/core';
+import { formatDay, m, rich } from '../../i18n/index.js';
 import { cn } from '@/lib/utils';
 
 export interface UpgradeContextProps {
@@ -27,6 +33,9 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
 
   const { remaining, limit, credits, plan } = usage;
   const name = planDetails(plan).name;
+  const returnsOn = allowanceReturnsOn(usage);
+  const date =
+    returnsOn && formatDay(returnsOn, { month: 'long', day: 'numeric' });
   /* Free's resumes are a one-time grant: nothing comes back next month. */
   const once = !planRenews(plan);
   /* A cancelled paid plan: what is left is used, and nothing comes back. */
@@ -51,13 +60,15 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
           ? m.upgrade_ctx_bought_left({ count: credits })
           : once || cancelled
             ? m.upgrade_ctx_carry_on()
-            : m.upgrade_ctx_returns()}
+            : date
+              ? m.upgrade_ctx_returns_on({ date })
+              : m.upgrade_ctx_returns()}
       </Pill>
     );
   }
 
   /* Close to it. Stated as a fact, without an adjective doing the pushing. */
-  if (limit > 0 && remaining <= Math.max(1, Math.floor(limit * 0.25))) {
+  if (limit > 0 && allowanceLow(usage)) {
     return (
       <Pill tone="low">
         <strong>
@@ -69,7 +80,9 @@ export function UpgradeContext({ usage }: UpgradeContextProps) {
           ? m.upgrade_ctx_keep()
           : cancelled
             ? m.upgrade_ctx_no_renew()
-            : m.upgrade_ctx_refresh()}
+            : date
+              ? m.upgrade_ctx_refresh_on({ date })
+              : m.upgrade_ctx_refresh()}
       </Pill>
     );
   }

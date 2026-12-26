@@ -13,6 +13,7 @@ import {
 import { parseSse } from '../sse.js';
 import {
   TooManyAttemptsError,
+  retryAfterS,
   BASE,
   WORK,
   ServiceBusyError,
@@ -87,7 +88,7 @@ async function readRewrite(
 ): Promise<TailoredResume> {
   if (res.status === 401) throw new UnauthorizedError();
   if (await isBusy(res)) throw new ServiceBusyError();
-  if (res.status === 429) throw new TooManyAttemptsError();
+  if (res.status === 429) throw new TooManyAttemptsError(retryAfterS(res));
   if (!res.ok || !res.body) throw new Error(`stream failed: ${res.status}`);
   let result: TailoredResume | undefined;
   for await (const frame of parseSse(res.body)) {
@@ -125,7 +126,7 @@ export function createTailorClient(): TailorClient {
       });
       if (res.status === 401) throw new UnauthorizedError();
       if (!(await isBusy(res)) && res.status === 429) {
-        throw new TooManyAttemptsError();
+        throw new TooManyAttemptsError(retryAfterS(res));
       }
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as {

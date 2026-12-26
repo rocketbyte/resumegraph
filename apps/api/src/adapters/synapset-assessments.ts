@@ -171,6 +171,7 @@ export function createSynapsetAssessmentProvider(
       attempt,
       revisit,
       job_id: jobId,
+      onRequest,
     }) {
       // A job that failed is re-run by a repeated request, at the quota's
       // expense: look at how it ended before asking again.
@@ -198,6 +199,7 @@ export function createSynapsetAssessmentProvider(
       }
 
       const { context, question_types } = ASSESSMENT_BRIEFS[kind];
+      await onRequest?.();
       const res = await call('POST', '/v1/pools/next', {
         topic,
         context,

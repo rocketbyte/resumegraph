@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import {
   CREDITS,
+  hasFalseUnlimitedClaim,
   offeredPlans,
   PLANS,
   planTerms,
@@ -63,32 +64,43 @@ describe('Upgrade — every option is presented', () => {
 
 describe('Upgrade — the selling is honest', () => {
   /*
-   * The same rule the catalog is held to, and the same shape: no unlimited
-   * claim about a CAPPED thing. Editing is genuinely uncapped — re-presenting a
-   * finished run is deliberately unmetered — so saying so is a fact, not a
-   * boast. What must never appear is "unlimited" next to an allowance the meter
-   * enforces.
+   * The same rule the catalog is held to: a card may call something unlimited
+   * only while that plan sets no limit on it.
    */
-  it('claims nothing unlimited that is capped', () => {
+  it('claims nothing unlimited that the plan limits', () => {
     renderUpgrade();
-    /*
-     * Per ELEMENT, not over the page's concatenated text: a list renders its
-     * items with no punctuation between them, so splitting the body into
-     * sentences glues "Unlimited edits" onto the allowance line beside it and
-     * reports a claim neither line makes.
-     */
-    const claims = Array.from(document.querySelectorAll('li, p')).filter(
-      (el) =>
-        /unlimited/i.test(el.textContent ?? '') &&
-        !Array.from(el.children).some((c) =>
-          /unlimited/i.test(c.textContent ?? ''),
-        ),
-    );
-    for (const el of claims) {
-      expect(el.textContent).not.toMatch(
-        /tailored resume|cover letter|career profile|per month|each month|a month/i,
-      );
+    for (const { id, details } of offered) {
+      const card = screen
+        .getByRole('heading', { name: details.name })
+        .closest('article') as HTMLElement;
+      for (const line of within(card).getAllByRole('listitem')) {
+        expect(hasFalseUnlimitedClaim(id, line.textContent ?? '')).toBe(false);
+      }
     }
+  });
+
+  it('states the one limit on Pro, what is unlimited, and the daily limits', () => {
+    renderUpgrade();
+    const card = screen
+      .getByRole('heading', { name: PLANS.pro.name })
+      .closest('article') as HTMLElement;
+    const lines = within(card)
+      .getAllByRole('listitem')
+      .map((line) => line.textContent);
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        `${PLANS.pro.limit} matched resumes each month`,
+        'Unlimited cover letters',
+        'Unlimited resume translations',
+        'Unlimited additions to your career profile',
+        'Unlimited skills assessments',
+      ]),
+    );
+    expect(
+      within(card).getByText(
+        /up to 25 a day, cover letters 40 and assessments 10/i,
+      ),
+    ).toBeTruthy();
   });
 
   /*
@@ -122,12 +134,11 @@ describe('Upgrade — the reader is told where they stand', () => {
       limit: 3,
       used: 3,
       remaining: 0,
+      period: '2026-12',
       credits: 0,
     });
     expect(screen.getByText(/used all 3/i)).toBeTruthy();
     /* And that waiting is an option, which a seller is tempted to leave out. */
-    expect(document.body.textContent).toMatch(
-      /resets at the start of next month/i,
-    );
+    expect(document.body.textContent).toMatch(/resets on January 1/i);
   });
 });

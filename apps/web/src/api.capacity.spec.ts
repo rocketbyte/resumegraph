@@ -55,3 +55,62 @@ describe('a busy service', () => {
     );
   });
 });
+
+/* A `402` is an allowance and may name a plan; a `429` lifts by itself. */
+describe('a safety limit is never read as a spent allowance', () => {
+  const limited = () =>
+    new Response(JSON.stringify({ error: 'rate_limited' }), {
+      status: 429,
+      headers: { 'content-type': 'application/json', 'retry-after': '7200' },
+    });
+  const spent = () => respond(402, JSON.stringify({ error: 'quota_exceeded' }));
+
+  it('for a cover letter and a translation', async () => {
+    const api = await clientWith({});
+    const letter = () =>
+      api.createCoverLetterClient().generateCoverLetter('r1', () => undefined);
+    const translation = () =>
+      api.createTranslationClient().switchLanguage('r1', 'es');
+
+    vi.stubGlobal('fetch', async () => limited());
+    await expect(letter()).rejects.toMatchObject({ retryAfterS: 7200 });
+    await expect(translation()).rejects.toMatchObject({ retryAfterS: 7200 });
+
+    vi.stubGlobal('fetch', async () => spent());
+    await expect(letter()).rejects.toBeInstanceOf(api.LetterQuotaError);
+    await expect(translation()).rejects.toBeInstanceOf(
+      api.TranslationQuotaError,
+    );
+  });
+
+  it('for a career profile addition and an import', async () => {
+    const api = await clientWith({});
+    const add = () =>
+      api.createCareerProfileClient().addSource({ run_id: 'r1' });
+    const file = new File(['x'], 'r.pdf', { type: 'application/pdf' });
+    const importing = (answer: () => Response) => {
+      vi.stubGlobal('fetch', async (url: string) =>
+        url.includes('/intake/')
+          ? respond(200, JSON.stringify({ resume_text: 'word '.repeat(60) }))
+          : answer(),
+      );
+      return api.createBlankRunClient().importResume(file);
+    };
+
+    vi.stubGlobal('fetch', async () => limited());
+    expect(await add()).toMatchObject({
+      reason: 'rate_limited',
+      retryAfterS: 7200,
+    });
+    vi.stubGlobal('fetch', async () => spent());
+    expect(await add()).toMatchObject({ reason: 'quota_exceeded' });
+
+    await expect(importing(limited)).rejects.toMatchObject({
+      reason: 'rate_limited',
+      retryAfterS: 7200,
+    });
+    await expect(importing(spent)).rejects.toMatchObject({
+      reason: 'quota_exceeded',
+    });
+  });
+});

@@ -1,5 +1,10 @@
 import type { SiteCopy } from './locale.js';
-import { CHROME_EXTENSION_URL, HERO_VIDEO, type FaqEntry } from './content.js';
+import {
+  CHROME_EXTENSION_URL,
+  HERO_VIDEO,
+  type FaqEntry,
+  type FaqFigures,
+} from './content.js';
 import { PREVIEWS_ES } from './gallery/previews.es.js';
 
 /**
@@ -20,7 +25,7 @@ import { PREVIEWS_ES } from './gallery/previews.es.js';
  * be something the product does. No testimonials, no customers, no counts.
  */
 
-function esFaq(freeLimit: number): FaqEntry[] {
+function esFaq({ freeLimit, proLimit, safety }: FaqFigures): FaqEntry[] {
   const allowance =
     freeLimit === 1
       ? 'un currículum adaptado o una carta de presentación'
@@ -55,6 +60,14 @@ function esFaq(freeLimit: number): FaqEntry[] {
       a: `No. El plan gratuito te da ${allowance} para usar cuando quieras. Sin tarjeta y sin cuenta regresiva.`,
     },
     {
+      q: '¿Qué significa “ilimitado” en Pro?',
+      a: `Significa sin límite mensual. En Pro incluye las cartas de presentación, las traducciones de currículum, las incorporaciones a tu perfil profesional, las evaluaciones de habilidades y las descargas. Para evitar el uso automatizado, hay límites diarios de seguridad: ${safety.cover_letter} cartas de presentación, ${safety.feature} traducciones, ${safety.feature} incorporaciones a tu perfil profesional y ${safety.assessment} evaluaciones. También puedes volver a escribir currículums hasta ${safety.rewrite} veces al día. Las descargas, y las solicitudes repetidas muy rápido de cualquier tipo, tienen un límite por hora. Es mucho más de lo que necesita una búsqueda de empleo.`,
+    },
+    {
+      q: `¿Qué pasa si uso los ${proLimit} currículums del mes?`,
+      a: `Tus ${proLimit} currículums adaptados vuelven el primer día del mes siguiente. Mientras tanto, todo lo demás sigue funcionando: las cartas de presentación, las traducciones, tu perfil profesional, las evaluaciones y las descargas. Si necesitas más currículums antes, puedes comprarlos con Pago por uso, y cada uno incluye su carta de presentación.`,
+    },
+    {
       q: 'Estoy sin trabajo y ahora no puedo pagar. ¿Puedo usarlo igualmente?',
       a: 'Sí. Con nuestro Programa De Vuelta al Trabajo, Resume Graph es gratis para quienes están sin trabajo y pasando por un momento difícil: Pro hasta que encuentres tu próximo empleo, renovado en cada periodo con solo volver a escribirnos. Escribe a backtowork@resumegraph.io con el correo de tu cuenta y una explicación de tu situación. Una persona de nuestro equipo se pondrá en contacto contigo para darte acceso o resolver cualquier consulta.',
     },
@@ -64,7 +77,7 @@ function esFaq(freeLimit: number): FaqEntry[] {
     },
     {
       q: '¿Puedo solo crear y editar un currículum, sin adaptarlo?',
-      a: 'Sí. Todas las plantillas y la edición ilimitada están en todos los planes, también en el gratuito, y siempre puedes copiar tu currículum como texto plano. Exportar el currículum diseñado, listo para imprimir, viene con Pro. Adaptar tu currículum a una oferta es donde Resume Graph más te ayuda.',
+      a: 'Sí. Todas las plantillas y la edición ilimitada están en todos los planes, también en el gratuito, y siempre puedes copiar tu currículum como texto plano. También puedes descargar el currículum con diseño; en el plan gratuito, el archivo lleva una marca de agua de Resume Graph. Adaptar tu currículum a una oferta es donde Resume Graph más te ayuda.',
     },
     {
       q: '¿También escribe la carta de presentación?',
@@ -105,6 +118,13 @@ const PLAN_LINES_ES: Record<string, string> = {
     'Tu perfil profesional, con toda tu trayectoria en un solo lugar',
   'Every resume template, with unlimited edits':
     'Todas las plantillas de currículum, con ediciones ilimitadas',
+  '{n} matched resumes each month': '{n} currículums adaptados al mes',
+  'Unlimited cover letters': 'Cartas de presentación ilimitadas',
+  'Unlimited resume translations': 'Traducciones de currículum ilimitadas',
+  'Unlimited additions to your career profile':
+    'Incorporaciones ilimitadas a tu perfil profesional',
+  'Unlimited downloads of your designed resumes and cover letters, with no watermark':
+    'Descargas ilimitadas de tus currículums y cartas con diseño, sin marca de agua',
   '{n} resume translations each month': '{n} traducciones de currículum al mes',
   '{n} skills assessments, yours to use any time':
     '{n} evaluaciones de habilidades, para usar cuando quieras',
@@ -841,7 +861,7 @@ export const ES: SiteCopy = {
     taglines: {
       free: 'Descubre lo que hace antes de pagar nada.',
       starter: 'Ideal para una búsqueda de empleo enfocada.',
-      pro: 'Para una búsqueda a toda marcha.',
+      pro: 'Para quienes postulan todas las semanas.',
     },
     creditsName: 'Pago por uso',
     line: (english) => {
@@ -950,6 +970,8 @@ export const ES: SiteCopy = {
     noSubscription: 'Sin suscripción',
     everythingIn: (plan) => `Todo lo de ${plan}, más`,
     allFeatures: (n) => `Ver las ${n} funciones`,
+    unlimitedNote: ({ feature, cover_letter, assessment }) =>
+      `Ilimitado significa sin límite mensual. Para evitar el uso automatizado, cada función permite hasta ${feature} al día, las cartas de presentación ${cover_letter} y las evaluaciones ${assessment}.`,
     startOn: (plan) => `Empezar con ${plan}`,
     creditsBilled: (min) =>
       `Compra los que necesites, desde ${min}. Pagas una sola vez.`,

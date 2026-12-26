@@ -1,5 +1,5 @@
 import {
-  planSourceAdditions,
+  PLANS,
   PLAN_LIMITS,
   type Subscription,
   type UsageView,
@@ -72,6 +72,25 @@ describe('usage metering policy', () => {
     expect(await meter.reserve('u1')).toBeNull();
     month = 7; // next month -> counter resets
     expect(await meter.reserve('u1')).not.toBeNull();
+  });
+});
+
+describe('Pro’s month', () => {
+  it('starts full on the day it is bought, goes at any pace, and does not carry over', async () => {
+    let now = new Date(Date.UTC(2026, 6, 10));
+    const metering = createTestMetering({ now: () => now });
+    for (let i = 0; i < PLAN_LIMITS.free; i++)
+      await metering.meter.reserve('u1');
+
+    now = new Date(Date.UTC(2026, 6, 20));
+    await metering.subscriptions.upsert(subscriptionOn('pro'));
+    expect((await metering.usageView('u1')).remaining).toBe(300);
+
+    for (let i = 0; i < 60; i++) await metering.meter.reserve('u1');
+    expect((await metering.usageView('u1')).remaining).toBe(240);
+
+    now = new Date(Date.UTC(2026, 7, 1));
+    expect((await metering.usageView('u1')).remaining).toBe(300);
   });
 });
 
@@ -321,6 +340,35 @@ describe('metering at the endpoint', () => {
     expect(view.subscription).toBeNull();
   });
 
+  it('GET /usage reports Pro: 300 resumes, and no limit on the rest', async () => {
+    const { meter, usageView } = createTestMetering({
+      subscription: subscriptionOn('pro'),
+    });
+    for (let i = 0; i < 151; i++) {
+      expect(await meter.reserve('u1', 'source_addition')).not.toBeNull();
+      expect(await meter.reserve('u1', 'translation')).not.toBeNull();
+    }
+    const app = createApp(
+      buildDeps({ llm: new FakeLlm([]), meter, usageView, owner: () => 'u1' }),
+    );
+
+    const view = await jsonOf<UsageView>(await app.request('/usage'));
+    expect(view).toMatchObject({
+      limit: 300,
+      remaining: 300,
+      source_additions_limit: null,
+      source_additions_used: 151,
+      translations_limit: null,
+      translations_used: 151,
+      assessments_limit: null,
+      cover_letters_limit: null,
+      cover_letters_used: 0,
+    });
+    expect(Object.keys(view).filter((key) => /_remaining$/.test(key))).toEqual(
+      [],
+    );
+  });
+
   /*
    * The two allowances (`profile-ingestion`, #41). The property worth defending
    * is independence: a plan advertising a number of tailored resumes has to
@@ -340,7 +388,7 @@ describe('metering at the endpoint', () => {
 
     it('leaves tailoring available once it is exhausted', async () => {
       const { meter } = createTestMetering();
-      const free = planSourceAdditions('free');
+      const free = PLANS.free.source_additions;
       for (let i = 0; i < free; i++) {
         expect(await meter.reserve('user-1', 'source_addition')).not.toBeNull();
       }
@@ -353,7 +401,7 @@ describe('metering at the endpoint', () => {
       // A credit is sold as "one tailored resume". Spending one on an upload
       // would make that description false.
       const { meter, counters } = createTestMetering();
-      const free = planSourceAdditions('free');
+      const free = PLANS.free.source_additions;
       await counters.withUsage('user-1', (current) => ({
         next: { ...current, credit_balance: 3 },
         value: undefined,
@@ -389,10 +437,10 @@ describe('metering at the endpoint', () => {
       );
 
       const view = await jsonOf<UsageView>(await app.request('/usage'));
-      expect(view.source_additions_limit).toBe(planSourceAdditions('free'));
+      expect(view.source_additions_limit).toBe(PLANS.free.source_additions);
       expect(view.source_additions_used).toBe(1);
       expect(view.source_additions_remaining).toBe(
-        planSourceAdditions('free') - 1,
+        PLANS.free.source_additions - 1,
       );
     });
   });

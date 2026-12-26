@@ -21,6 +21,7 @@ import {
   formatMoney,
   planIncludesLines,
   planTagline,
+  unlimitedNote,
 } from '../../i18n/core-text.js';
 import { formatDate as formatDay, m } from '../../i18n/index.js';
 import { percentText } from '../referral/format.js';
@@ -108,6 +109,7 @@ export function PlanCard({
     id,
     upgrade ? upgrade.adds : details.includes,
   );
+  const note = unlimitedNote(id);
   const saving = terms ? termSaving(id, term) : null;
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState<string | null>(null);
@@ -272,6 +274,12 @@ export function PlanCard({
           </li>
         ))}
       </ul>
+
+      {note && (
+        <p className="text-(length:--text-sm)/[1.5] text-(--color-text)">
+          {note}
+        </p>
+      )}
 
       {/*
        * Free is never bought — holding it is the absence of a subscription, and

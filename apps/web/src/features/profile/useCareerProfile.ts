@@ -62,7 +62,9 @@ export interface CareerProfileState {
   /** Folding a document or a previous resume in (#41). */
   ingest: IngestState;
   proposal: MergeProposal | null;
-  ingestError: 'quota_exceeded' | 'failed' | null;
+  ingestError: 'quota_exceeded' | 'rate_limited' | 'failed' | null;
+  /** With `rate_limited`: seconds until it may be tried again. */
+  ingestRetryAfterS?: number;
   addSource: (input: AddSourceRequest) => Promise<void>;
   /**
    * Send the last source again after it failed. The app is the only place
@@ -119,8 +121,9 @@ export function useCareerProfile(
   const [ingest, setIngest] = useState<IngestState>('idle');
   const [proposal, setProposal] = useState<MergeProposal | null>(null);
   const [ingestError, setIngestError] = useState<
-    'quota_exceeded' | 'failed' | null
+    'quota_exceeded' | 'rate_limited' | 'failed' | null
   >(null);
+  const [ingestRetryAfterS, setIngestRetryAfterS] = useState<number>();
 
   useEffect(() => {
     let alive = true;
@@ -335,8 +338,11 @@ export function useCareerProfile(
       try {
         const result = await api.addSource(input);
         if (!result.ok) {
+          setIngestRetryAfterS(
+            result.reason === 'rate_limited' ? result.retryAfterS : undefined,
+          );
           setIngestError(
-            result.reason === 'quota_exceeded' ? 'quota_exceeded' : 'failed',
+            result.reason === 'no_career_profile' ? 'failed' : result.reason,
           );
           setIngest('idle');
           return;
@@ -433,6 +439,7 @@ export function useCareerProfile(
     ingest,
     proposal,
     ingestError,
+    ingestRetryAfterS,
     addSource,
     retryAddSource,
     applyMerge,

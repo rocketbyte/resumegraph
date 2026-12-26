@@ -59,3 +59,22 @@ export function relativeTime(
   }
   return m.time_just_now();
 }
+
+/**
+ * How long until something may be tried again: "in 3 hours", "dentro de 20
+ * minutos". Rounded up, so a reader who waits that long is never too early.
+ */
+export function timeUntil(seconds: number): string {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  const format = formatterFor(getLocale());
+  return minutes < 60
+    ? format.format(minutes, 'minute')
+    : format.format(Math.ceil(minutes / 60), 'hour');
+}
+
+/** A safety limit's refusal: when to try again, and never something to buy. */
+export function limitReached(retryAfterS?: number): string {
+  return retryAfterS
+    ? m.limit_reached_until({ when: timeUntil(retryAfterS) })
+    : m.limit_reached();
+}

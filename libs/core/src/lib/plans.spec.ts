@@ -20,8 +20,10 @@ import {
   PLANS,
   type Entitlement,
   type PlanId,
+  planAllowance,
   rollUsage,
 } from './plans.js';
+import { hasFalseUnlimitedClaim } from './unlimited-claims.js';
 
 const planIds = Object.keys(PLANS) as PlanId[];
 
@@ -41,7 +43,7 @@ const UNIMPLEMENTED: readonly Entitlement[] = [];
  * never mentions. Each honored entitlement names the word its copy must carry.
  */
 const HONORED: ReadonlyArray<[Entitlement, RegExp]> = [
-  ['template_export', /export/i],
+  ['template_export', /export your designed|downloads of your designed/i],
 ];
 
 describe('plan catalog', () => {
@@ -77,31 +79,44 @@ describe('plan catalog', () => {
   );
 
   /*
-   * The rule is "no unlimited claim about a CAPPED thing", which is what the
-   * spec says: a plan may not advertise an unlimited allowance when a cap is
-   * enforced. A blanket ban on the word was a proxy for that, and it was
-   * accurate only while every advertised capability happened to be metered.
-   *
-   * Exactly two operations are metered — `run` (a tailoring, and a cover letter,
-   * which draws on the same allowance) and `source_addition`. Editing a resume
-   * you already made is deliberately NOT metered: `PUT /runs/:id/presentation`
-   * re-presents work the run already paid for, which is the same property that
-   * makes switching template free. Saying so is a true claim, and the honest
-   * thing to tell a reader deciding whether one free resume is enough.
+   * Decided by the catalog, not by a list of capped nouns: a line may say
+   * "unlimited" only about work whose limit on THAT plan is null. A cover
+   * letter is unlimited on Pro and drawn from the allowance on Free, so the
+   * same words are true on one card and false on the other.
    */
-  /*
-   * Named for the noun the catalog actually uses. When the advertised
-   * operation was renamed from "tailored" to "matched", this regex had to move
-   * with it — a guard whose pattern outlives the copy it polices stops failing
-   * and starts passing, which is the worst way for a check to break.
-   */
-  const METERED_NOUNS =
-    /matched resume|cover letter|global resume|per month|each month|a month/i;
-
   it.each(planIds)('%s claims nothing unlimited that is capped', (id) => {
     for (const line of PLANS[id].includes) {
-      if (!/unlimited/i.test(line)) continue;
-      expect(line).not.toMatch(METERED_NOUNS);
+      expect(hasFalseUnlimitedClaim(id, line)).toBe(false);
+    }
+  });
+
+  it('finds a false unlimited claim, in either language', () => {
+    expect(hasFalseUnlimitedClaim('free', 'Unlimited cover letters')).toBe(
+      true,
+    );
+    expect(hasFalseUnlimitedClaim('starter', 'Traducciones ilimitadas')).toBe(
+      true,
+    );
+    for (const id of planIds) {
+      for (const line of [
+        'Unlimited matched resumes',
+        'Unlimited tailored resumes and unlimited cover letters',
+        'Currículums adaptados ilimitados',
+      ]) {
+        expect(hasFalseUnlimitedClaim(id, line)).toBe(true);
+      }
+    }
+  });
+
+  it('limits Pro by resumes only', () => {
+    expect(planAllowance('pro', 'run')).toBe(300);
+    for (const operation of [
+      'cover_letter',
+      'translation',
+      'source_addition',
+      'assessment',
+    ] as const) {
+      expect(planAllowance('pro', operation)).toBeNull();
     }
   });
 
@@ -354,7 +369,7 @@ describe('billing terms', () => {
   it('does not vary the enforced allowance by term', () => {
     // A longer term is a cheaper way to pay for the same plan, not a bigger one.
     // This is what keeps the meter's monthly period out of this entirely.
-    expect(planLimit('pro')).toBe(100);
+    expect(planLimit('pro')).toBe(300);
     expect(Object.keys(planTerms('pro') ?? {})).toHaveLength(3);
   });
 });

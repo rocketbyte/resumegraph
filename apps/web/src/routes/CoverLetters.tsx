@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type {
-  CoverLetterSummary,
-  CoverLetterView,
-  RunSummary,
+import {
+  availability,
+  type CoverLetterSummary,
+  type CoverLetterView,
+  type RunSummary,
 } from '@resumegraph/core';
 import {
   createCoverLetterClient,
@@ -12,7 +13,7 @@ import {
   type ResumeClient,
 } from '../api.js';
 import {
-  useAvailability,
+  useBilling,
   useRefreshUsage,
 } from '../features/billing/billingState.js';
 import {
@@ -123,7 +124,17 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
     [runs],
   );
 
-  const available = useAvailability('run');
+  const usage = useBilling()?.usage;
+  /* By source: the resume chosen may still hold the letter its credit bought. */
+  const availabilityFor = useCallback(
+    (run?: RunSummary) =>
+      usage
+        ? availability(usage, 'cover_letter', {
+            letterIncluded: run?.letter_included === true,
+          })
+        : null,
+    [usage],
+  );
   const refreshUsage = useRefreshUsage();
 
   const written = useCallback(
@@ -131,8 +142,13 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
       const { letter: _body, ...summary } = letter;
       setLetters((current) => [summary, ...(current ?? [])]);
       refreshUsage();
+      /* The letter may have used the one its resume came with. */
+      void resumes
+        .listRuns()
+        .then(setRuns)
+        .catch(() => undefined);
     },
-    [refreshUsage],
+    [refreshUsage, resumes],
   );
 
   const closeComposer = useCallback(() => {
@@ -253,8 +269,9 @@ export function CoverLetters({ coverClient, resumeClient }: CoverLettersProps) {
         client={cover}
         runs={tailored}
         initialRunId={wantedRun ?? undefined}
-        availability={available}
+        availabilityFor={availabilityFor}
         onWritten={written}
+        onRefused={refreshUsage}
       />
       <LetterDialog
         letterId={wantedLetter}

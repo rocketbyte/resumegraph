@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LanguageCode, ResumeLanguages } from '@resumegraph/core';
 import {
   ServiceBusyError,
+  TooManyAttemptsError,
   TranslationQuotaError,
   type TranslationClient,
 } from '../../api.js';
 
-export type TranslationFailure = 'quota' | 'busy' | 'failed';
+export type TranslationFailure = 'quota' | 'limited' | 'busy' | 'failed';
 
 export interface ResumeTranslation {
   /** Each language's standing; null until the first read lands. */
@@ -14,6 +15,8 @@ export interface ResumeTranslation {
   /** The language being switched to, while a switch is in flight. */
   switching: LanguageCode | null;
   failure: TranslationFailure | null;
+  /** With `limited`: seconds until it may be tried again. */
+  retryAfterS?: number;
   switchTo: (language: LanguageCode) => Promise<void>;
   /** Re-read the standings — after an edit elsewhere, or on opening the menu. */
   refresh: () => void;
@@ -35,6 +38,7 @@ export function useResumeTranslation(
   const [languages, setLanguages] = useState<ResumeLanguages | null>(null);
   const [switching, setSwitching] = useState<LanguageCode | null>(null);
   const [failure, setFailure] = useState<TranslationFailure | null>(null);
+  const [retryAfterS, setRetryAfterS] = useState<number>();
   const inFlight = useRef(false);
   const [reads, setReads] = useState(0);
 
@@ -61,12 +65,17 @@ export function useResumeTranslation(
         setLanguages(await client.switchLanguage(runId, language));
         await onSwitched();
       } catch (error) {
+        setRetryAfterS(
+          error instanceof TooManyAttemptsError ? error.retryAfterS : undefined,
+        );
         setFailure(
           error instanceof TranslationQuotaError
             ? 'quota'
-            : error instanceof ServiceBusyError
-              ? 'busy'
-              : 'failed',
+            : error instanceof TooManyAttemptsError
+              ? 'limited'
+              : error instanceof ServiceBusyError
+                ? 'busy'
+                : 'failed',
         );
       } finally {
         inFlight.current = false;
@@ -78,5 +87,5 @@ export function useResumeTranslation(
 
   const refresh = useCallback(() => setReads((n) => n + 1), []);
 
-  return { languages, switching, failure, switchTo, refresh };
+  return { languages, switching, failure, retryAfterS, switchTo, refresh };
 }

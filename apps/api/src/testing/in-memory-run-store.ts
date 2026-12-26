@@ -1,4 +1,6 @@
 import {
+  firstWritingDue,
+  letterIncluded,
   listedSummary,
   type CreateRunInput,
   type RunRecord,
@@ -86,6 +88,26 @@ export function createInMemoryRunStore(): RunStore {
       const owned = [...store.values()].filter((r) => r.owner_id === owner_id);
       for (const r of owned) store.delete(r.run_id);
       return owned.length;
+    },
+    async claimIncludedLetter(run_id, owner_id) {
+      const record = store.get(run_id);
+      if (record?.owner_id !== owner_id || !letterIncluded(record))
+        return false;
+      store.set(run_id, { ...record, included_letter_used: true });
+      return true;
+    },
+    async returnIncludedLetter(run_id, owner_id) {
+      const record = store.get(run_id);
+      if (record?.owner_id !== owner_id) return;
+      const { included_letter_used: _used, ...rest } = record;
+      store.set(run_id, rest);
+    },
+    async claimFirstWriting(run_id, owner_id) {
+      const record = store.get(run_id);
+      if (record?.owner_id !== owner_id || !firstWritingDue(record))
+        return false;
+      store.set(run_id, { ...record, first_writing_used: true });
+      return true;
     },
     async reassignOwner(run_id, from_owner, to_owner) {
       const record = store.get(run_id);

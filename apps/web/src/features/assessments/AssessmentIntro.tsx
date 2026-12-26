@@ -17,6 +17,7 @@ import {
 import { useBilling, useAvailability } from '../billing/billingState.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { m } from '../../i18n/index.js';
+import { limitReached } from '../../relativeTime.js';
 import type {
   AssessmentFailure,
   AssessmentsClient,
@@ -44,11 +45,13 @@ import { ScoreRing } from '@/components/ScoreRing';
 import { cn } from '@/lib/utils';
 import { EYEBROW, HEADING, STAGE, TILE } from './stage.js';
 
-const FAILURE_COPY: Record<AssessmentFailure, () => string> = {
+const FAILURE_COPY: Record<
+  Exclude<AssessmentFailure, 'rate_limited'>,
+  () => string
+> = {
   unavailable: m.asm_unavailable,
   service: m.asm_service,
   rejected: m.asm_rejected,
-  rate_limited: m.asm_rate_limited,
   quota: m.gate_grant_spent_assessment,
   expired: m.asm_expired,
   not_found: m.asm_load_failed,
@@ -108,7 +111,11 @@ export function AssessmentIntro({
 
         {prep.status === 'failed' && (
           <Alert variant="destructive" className="flex items-center gap-3">
-            <span className="flex-1">{FAILURE_COPY[prep.failure]()}</span>
+            <span className="flex-1">
+              {prep.failure === 'rate_limited'
+                ? limitReached(prep.retryAfterS)
+                : FAILURE_COPY[prep.failure]()}
+            </span>
             {!['rejected', 'not_found', 'quota'].includes(prep.failure) && (
               <Button size="sm" variant="outline" onClick={onStart}>
                 {m.asm_try_again()}

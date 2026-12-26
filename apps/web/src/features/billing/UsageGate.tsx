@@ -1,8 +1,15 @@
 import { Link } from 'react-router-dom';
-import type { Availability, MeteredOperation } from '@resumegraph/core';
+import {
+  allowanceReturnsOn,
+  unlimitedWork,
+  type Availability,
+  type MeteredOperation,
+} from '@resumegraph/core';
 import { useAccountPrompt } from './accountPrompt.js';
+import { useBilling } from './billingState.js';
 import { PROVIDER_BILLING_URL } from './BillingNotices.js';
-import { m, rich } from '../../i18n/index.js';
+import { formatDay, m, rich } from '../../i18n/index.js';
+import { unlimitedList } from '../../i18n/core-text.js';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { cn } from '@/lib/utils';
@@ -12,6 +19,8 @@ const GATE =
 
 const SPENT: Record<MeteredOperation, () => string> = {
   run: m.gate_spent_run,
+  // A letter is only ever refused where letters draw on the resumes.
+  cover_letter: m.gate_spent_run,
   source_addition: m.gate_spent_import,
   translation: m.gate_spent_translation,
   assessment: m.gate_grant_spent_assessment,
@@ -20,6 +29,7 @@ const SPENT: Record<MeteredOperation, () => string> = {
 /* Free's grant: it does not come back next month, so no line says it will. */
 const GRANT_SPENT: Record<MeteredOperation, () => string> = {
   run: m.gate_grant_spent_run,
+  cover_letter: m.gate_grant_spent_run,
   source_addition: m.gate_grant_spent_import,
   translation: m.gate_grant_spent_translation,
   assessment: m.gate_grant_spent_assessment,
@@ -38,7 +48,20 @@ export function UsageGate({
   availability: Availability | null;
 }) {
   const requestAccount = useAccountPrompt();
+  const usage = useBilling()?.usage;
   if (!availability || availability.allowed) return null;
+
+  const resumes = operation === 'run' || operation === 'cover_letter';
+  /* What still works with the resumes used up: said only where letters do too. */
+  const list =
+    operation === 'run' &&
+    usage &&
+    !usage.allowance_ended &&
+    unlimitedWork(usage.plan).includes('cover_letter')
+      ? unlimitedList(usage.plan)
+      : null;
+  const keepsWorking = list ? `${m.gate_keeps_working({ list })} ` : '';
+  const returnsOn = usage ? allowanceReturnsOn(usage) : null;
 
   /* A guest has made what a guest may make: no counts, just the way on. */
   if (availability.reason === 'account_required') {
@@ -74,7 +97,7 @@ export function UsageGate({
       <Alert className={GATE}>
         <span>
           {GRANT_SPENT[operation]()}{' '}
-          {operation === 'run'
+          {resumes
             ? rich(m.gate_grant_more_run, {
                 more: <Link to="/upgrade">{m.gate_get_more()}</Link>,
               })
@@ -93,7 +116,8 @@ export function UsageGate({
     return (
       <Alert className={GATE}>
         <span>
-          {operation === 'run'
+          {keepsWorking}
+          {resumes
             ? rich(m.gate_ended_run, {
                 more: <Link to="/upgrade">{m.gate_get_more()}</Link>,
               })
@@ -108,8 +132,15 @@ export function UsageGate({
     <Alert className={GATE}>
       <span>
         {SPENT[operation]()}{' '}
-        {operation === 'run'
-          ? rich(m.gate_renews_run, {
+        {resumes && returnsOn
+          ? /* The day itself, worked out from the period the meter counts by. */
+            m.plan_returns_on({
+              date: formatDay(returnsOn, { month: 'long', day: 'numeric' }),
+            }) + ' '
+          : null}
+        {keepsWorking}
+        {resumes
+          ? rich(returnsOn ? m.gate_grant_more_run : m.gate_renews_run, {
               more: <Link to="/upgrade">{m.gate_get_more()}</Link>,
             })
           : rich(m.gate_renews_import, {

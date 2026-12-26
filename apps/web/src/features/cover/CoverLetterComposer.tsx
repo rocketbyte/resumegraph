@@ -8,8 +8,14 @@ import {
   type LetterNotes,
   type RunSummary,
 } from '@resumegraph/core';
-import { NoCareerProfileError, type CoverLetterClient } from '../../api.js';
+import {
+  LetterQuotaError,
+  NoCareerProfileError,
+  TooManyAttemptsError,
+  type CoverLetterClient,
+} from '../../api.js';
 import { documentDate, titleOf } from '../../documentTitle.js';
+import { limitReached } from '../../relativeTime.js';
 import { TEMPLATE_THUMBS } from '../template/thumbnails.js';
 import { UsageGate } from '../billing/UsageGate.js';
 import { CopyLetterButton } from './CopyLetterButton.js';
@@ -67,10 +73,26 @@ export interface CoverLetterComposerProps {
   runs: RunSummary[];
   /** Opens on Details with this resume already chosen. */
   initialRunId?: string;
-  availability: Availability | null;
+  /** Whether a letter can be written from `run`, or from a posting without one. */
+  availabilityFor: (run?: RunSummary) => Availability | null;
   /** Told once a letter is written and saved. */
   onWritten: (letter: CoverLetterView) => void;
+  /** Told when the server says nothing covers the letter: the count is stale. */
+  onRefused?: () => void;
 }
+
+type WriteError =
+  | { reason: 'profile' | 'quota' | 'failed' }
+  | { reason: 'limited'; retryAfterS?: number };
+
+const errorOf = (e: unknown): WriteError =>
+  e instanceof NoCareerProfileError
+    ? { reason: 'profile' }
+    : e instanceof LetterQuotaError
+      ? { reason: 'quota' }
+      : e instanceof TooManyAttemptsError
+        ? { reason: 'limited', retryAfterS: e.retryAfterS }
+        : { reason: 'failed' };
 
 /**
  * Writing a cover letter, in three named steps: where it comes from, the
@@ -86,8 +108,9 @@ export function CoverLetterComposer({
   client,
   runs,
   initialRunId,
-  availability,
+  availabilityFor,
   onWritten,
+  onRefused,
 }: CoverLetterComposerProps) {
   const [step, setStep] = useState<Step>('source');
   const [back, setBack] = useState(false);
@@ -99,7 +122,7 @@ export function CoverLetterComposer({
   const [emphasis, setEmphasis] = useState('');
   const [reading, setReading] = useState(false);
   const [result, setResult] = useState<CoverLetterView | null>(null);
-  const [error, setError] = useState<'profile' | 'failed' | null>(null);
+  const [error, setError] = useState<WriteError | null>(null);
   const stage = useRef<HTMLDivElement>(null);
 
   /* Every opening starts fresh — or on Details, when sent from a resume. */
@@ -164,12 +187,17 @@ export function CoverLetterComposer({
       setStep('letter');
       onWritten(letter);
     } catch (e) {
-      setError(e instanceof NoCareerProfileError ? 'profile' : 'failed');
+      const refusal = errorOf(e);
+      setError(refusal);
+      if (refusal.reason === 'quota') onRefused?.();
       setBack(true);
       setStep('details');
     }
   }
 
+  const availability = availabilityFor(
+    source?.kind === 'resume' ? source.run : undefined,
+  );
   const blocked = availability?.allowed === false;
   const index = stepIndex(step);
 
@@ -432,7 +460,7 @@ export function CoverLetterComposer({
                   <FieldDescription>{m.composer_lead_hint()}</FieldDescription>
                 </Field>
 
-                {error === 'profile' && (
+                {error?.reason === 'profile' && (
                   <p
                     className="text-(length:--text-sm) text-(--color-danger)"
                     role="alert"
@@ -446,15 +474,36 @@ export function CoverLetterComposer({
                     })}
                   </p>
                 )}
-                {error === 'failed' && (
+                {/* The gate below says it better, once the count is re-read. */}
+                {error?.reason === 'quota' && !blocked && (
                   <p
                     className="text-(length:--text-sm) text-(--color-danger)"
                     role="alert"
                   >
-                    {m.composer_err_failed()}
+                    {rich(m.composer_err_quota, {
+                      plans: (
+                        <Link to="/upgrade" onClick={onClose}>
+                          {m.plan_see_plans()}
+                        </Link>
+                      ),
+                    })}
                   </p>
                 )}
-                <UsageGate operation="run" availability={availability} />
+                {(error?.reason === 'failed' ||
+                  error?.reason === 'limited') && (
+                  <p
+                    className="text-(length:--text-sm) text-(--color-danger)"
+                    role="alert"
+                  >
+                    {error.reason === 'limited'
+                      ? limitReached(error.retryAfterS)
+                      : m.composer_err_failed()}
+                  </p>
+                )}
+                <UsageGate
+                  operation="cover_letter"
+                  availability={availability}
+                />
               </div>
             )}
 

@@ -47,7 +47,8 @@ function fakeProvider(
   return {
     topics,
     cursors,
-    async prepare({ topic, cursor }) {
+    async prepare({ topic, cursor, onRequest }) {
+      await onRequest?.();
       topics.push(topic);
       cursors.push(cursor);
       if (topic === 'Rust') {
@@ -193,6 +194,17 @@ describe('preparing a topic', () => {
     });
   });
 
+  it('stops asking for papers at twenty-five a day, though none is ever graded', async () => {
+    const provider = fakeProvider();
+    const t = await setup({ provider, skills: ['Kubernetes'] });
+    const ask = () => t.post('/assessments/prepare', { slug: 'kubernetes' });
+    for (let i = 0; i < 25; i++) expect((await ask()).status).toBe(200);
+    const refused = await ask();
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('retry-after')).toBeTruthy();
+    expect(provider.topics).toHaveLength(25);
+  });
+
   it('says assessments are unavailable when no service is configured', async () => {
     const t = await setup({
       provider: unavailableAssessmentProvider,
@@ -284,6 +296,36 @@ describe('grading an attempt', () => {
     const { res } = await t.grade([0, 0, 0], A2);
     expect(res.status).toBe(429);
     expect(res.headers.get('retry-after')).toBeTruthy();
+  });
+});
+
+describe('Pro’s assessments', () => {
+  it('have no monthly limit, and stop at ten new attempts a day', async () => {
+    const t = await setup({ skills: ['Kubernetes'] });
+    await t.metering.subscriptions.upsert({
+      uid: OWNER,
+      plan: 'pro',
+      provider: 'paypal',
+      provider_subscription_id: 'I-TEST',
+      status: 'active',
+      cancel_at_period_end: false,
+      updated_at: '2026-07-01T00:00:00.000Z',
+    });
+    const attempt = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+    for (let n = 1; n <= 10; n++) {
+      expect((await t.grade([0, 0, 0], attempt(n))).res.status).toBe(200);
+    }
+    // Resending the last one is not another take.
+    expect((await t.grade([0, 0, 0], attempt(10))).res.status).toBe(200);
+
+    const { res } = await t.grade([0, 0, 0], attempt(11));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBeTruthy();
+    expect(await t.metering.counters.read(OWNER)).toMatchObject({
+      assessments: 10,
+      count: 0,
+    });
   });
 });
 

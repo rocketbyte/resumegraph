@@ -1,6 +1,10 @@
 import {
+  DAILY_SAFETY_LIMITS,
   PLANS,
   TEMPLATES,
+  planHasGrant,
+  unlimitedWork,
+  type MeteredOperation,
   type Rule,
   type BillingTerm,
   type DensityId,
@@ -61,11 +65,13 @@ const INCLUDES: Record<Catalog, readonly Line[]> = {
     m.plan_pro_include_3,
     m.plan_pro_include_4,
     m.plan_pro_include_5,
-    () => m.plan_pro_include_6({ count: PLANS.pro.translations }),
+    m.plan_pro_include_6,
     m.plan_pro_include_7,
     m.plan_pro_include_8,
     m.plan_pro_include_9,
     m.plan_pro_include_10,
+    m.plan_pro_include_11,
+    m.plan_pro_include_12,
   ],
   credits: [
     m.plan_credits_include_1,
@@ -131,6 +137,39 @@ export function planIncludesLines(
 /** Who the plan suits. */
 export function planTagline(plan: Catalog): string {
   return TAGLINES[plan]();
+}
+
+/* In the order Pro's card lists them. */
+const UNLIMITED: readonly [MeteredOperation, Line][] = [
+  ['cover_letter', m.plan_unlimited_cover_letter],
+  ['translation', m.plan_unlimited_translation],
+  ['source_addition', m.plan_unlimited_source_addition],
+  ['assessment', m.plan_unlimited_assessment],
+];
+
+/**
+ * What a plan includes without a monthly limit, as one phrase: "cover letters,
+ * translations and downloads". Null on a plan that counts everything.
+ */
+export function unlimitedList(plan: PlanId): string | null {
+  const unlimited = unlimitedWork(plan);
+  const work = UNLIMITED.filter(([op]) => unlimited.includes(op)).map(
+    ([, name]) => name(),
+  );
+  if (work.length === 0) return null;
+  if (planHasGrant(plan, 'template_export'))
+    work.push(m.plan_unlimited_download());
+  // British English only for its list style: no comma before the "and", as the
+  // rest of the copy is written.
+  const locale = getLocale() === 'en' ? 'en-GB' : getLocale();
+  return new Intl.ListFormat(locale).format(work);
+}
+
+/** What "unlimited" means, for a plan that says it; null for one that does not. */
+export function unlimitedNote(plan: PlanId): string | null {
+  return unlimitedWork(plan).length > 0
+    ? m.plan_unlimited_note(DAILY_SAFETY_LIMITS)
+    : null;
 }
 
 /** The one-time purchase's name: "Pay as you go", "Pago por uso". */

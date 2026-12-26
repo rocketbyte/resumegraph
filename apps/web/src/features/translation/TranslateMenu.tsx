@@ -6,6 +6,7 @@ import {
   type ResumeLanguages,
 } from '@resumegraph/core';
 import { m, useLocale } from '../../i18n/index.js';
+import { limitReached } from '../../relativeTime.js';
 import type { TranslationFailure } from './useResumeTranslation.js';
 // The export menu's frame (`.dl`), imported here rather than assumed loaded.
 import { useAccountPrompt } from '../billing/accountPrompt.js';
@@ -27,8 +28,10 @@ export interface TranslateMenuProps {
   languages: ResumeLanguages | null;
   switching: LanguageCode | null;
   failure: TranslationFailure | null;
-  /** Translations left; absent while unknown. */
-  remaining?: number;
+  /** With a `limited` failure: seconds until it may be tried again. */
+  retryAfterS?: number;
+  /** Translations left; absent while unknown, and null with no monthly limit. */
+  remaining?: number | null;
   /** The translations are Free's one-time grant rather than a month's. */
   once?: boolean;
   onOpen?: () => void;
@@ -57,13 +60,14 @@ const GROUP =
  * Languages the resume has already been in come first, each saying what
  * choosing it costs — current, saved (instant, free) or outdated (translated
  * again because the resume changed) — and every other language follows, which
- * costs one translation. Names are shown in their own language, with the app's
+ * is a new translation. Names are shown in their own language, with the app's
  * name for them beneath, so a reader finds theirs either way.
  */
 export function TranslateMenu({
   languages,
   switching,
   failure,
+  retryAfterS,
   remaining,
   once,
   onOpen,
@@ -191,22 +195,30 @@ export function TranslateMenu({
               <p className="mt-[2px] text-xs/[1.45] text-(--color-text-muted)">
                 {remaining === undefined
                   ? m.tr_hint()
-                  : once
-                    ? m.tr_hint_remaining_free({ count: remaining })
-                    : m.tr_hint_remaining({ count: remaining })}
+                  : remaining === null
+                    ? m.tr_hint_unlimited()
+                    : once
+                      ? m.tr_hint_remaining_free({ count: remaining })
+                      : m.tr_hint_remaining({ count: remaining })}
               </p>
             </div>
 
             {failure && (
               <Alert
-                variant={failure === 'quota' ? 'warning' : 'destructive'}
+                variant={
+                  failure === 'quota' || failure === 'limited'
+                    ? 'warning'
+                    : 'destructive'
+                }
                 className="mx-(--space-2) mt-(--space-2)"
               >
                 {failure === 'quota'
                   ? m.tr_err_quota()
-                  : failure === 'busy'
-                    ? m.tr_err_busy()
-                    : m.tr_err_failed()}
+                  : failure === 'limited'
+                    ? limitReached(retryAfterS)
+                    : failure === 'busy'
+                      ? m.tr_err_busy()
+                      : m.tr_err_failed()}
               </Alert>
             )}
 

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
-  planTranslations,
+  PLANS,
   shownResume,
   type LlmPort,
   type ResumeLanguages,
@@ -192,7 +192,7 @@ describe('switching a resume’s language', () => {
   it('refuses a new translation once the allowance is spent, but still switches to a saved one', async () => {
     const t = await setup();
     await t.switchTo('es');
-    for (let i = 1; i < planTranslations('free'); i++) {
+    for (let i = 1; i < PLANS.free.translations; i++) {
       await t.metering.meter.reserve('owner-1', 'translation');
     }
 
@@ -203,6 +203,23 @@ describe('switching a resume’s language', () => {
       allowance: 'translations',
     });
     expect((await t.switchTo('en')).status).toBe(200);
+  });
+
+  it('limits the translations a model makes in a day, and never a saved one', async () => {
+    vi.stubEnv('CVGS_LIMIT_TRANSLATE_PER_DAY', '1');
+    const t = await setup();
+    expect((await t.switchTo('es')).status).toBe(200);
+    // Back and forth between saved languages is not counted.
+    expect((await t.switchTo('en')).status).toBe(200);
+    expect((await t.switchTo('es')).status).toBe(200);
+
+    const refused = await t.switchTo('de');
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('retry-after')).toBeTruthy();
+    expect((await t.metering.counters.read('owner-1')).grant_translations).toBe(
+      1,
+    );
+    vi.unstubAllEnvs();
   });
 
   it('deletes every language with the resume', async () => {

@@ -10,7 +10,6 @@ import {
   resumeObjectToText,
   type CoverLetterSummary,
   type CoverLetterView,
-  type Reservation,
   ModelBusyError,
 } from '@resumegraph/core';
 import type { CoverLetterInput, WriterAnswer } from '@resumegraph/agents';
@@ -22,7 +21,7 @@ import {
 } from './application-links.js';
 import { exportSubjectPrefix } from '../export/cache.js';
 import { invalidRequest, readBody, notFound } from './http.js';
-import { releaseReservation } from '../metering/release.js';
+import { reserveLetter, type LetterReservation } from '../metering/letter.js';
 import { logFailedUsage, logUsage } from '../usage-log.js';
 import { sendDraft } from './draft-stream.js';
 import { devDetail } from '../runtime.js';
@@ -58,7 +57,7 @@ export function coverLetterRoutes(deps: ApiDeps): Hono {
   function streamLetter(
     c: Context,
     owner: string,
-    reservation: Reservation,
+    reservation: LetterReservation,
     prepare: () => Promise<{ input: CoverLetterInput; run_id?: string }>,
   ) {
     return streamSSE(c, async (stream) => {
@@ -76,7 +75,7 @@ export function coverLetterRoutes(deps: ApiDeps): Hono {
           ...(subjectId && { subjectId }),
           retry: 'resend',
         });
-        await releaseReservation(deps, reservation, { ownerId: owner });
+        await reservation.release();
         await stream.writeSSE({
           event: 'error',
           data:
@@ -146,8 +145,9 @@ export function coverLetterRoutes(deps: ApiDeps): Hono {
     const parsed = await readBody(c, GenerateLetterRequestSchema, {});
     if (!parsed.success) return invalidRequest(c, parsed.error);
 
-    // Metering gate: reserve BEFORE any LLM call; refuse when over the plan cap.
-    const reservation = await deps.meter.reserve(owner);
+    // Metering gate: reserve BEFORE any LLM call; refuse when nothing covers it.
+    await deps.rateLimit(owner, 'cover_letter');
+    const reservation = await reserveLetter(deps, owner, run);
     if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
 
     const jobSpec = run.job_spec;
@@ -188,7 +188,8 @@ export function coverLetterRoutes(deps: ApiDeps): Hono {
       return c.json({ error: 'no_career_profile' }, 409);
     }
 
-    const reservation = await deps.meter.reserve(owner);
+    await deps.rateLimit(owner, 'cover_letter');
+    const reservation = await reserveLetter(deps, owner);
     if (!reservation) return c.json({ error: 'quota_exceeded' }, 402);
 
     return streamLetter(c, owner, reservation, async () => {

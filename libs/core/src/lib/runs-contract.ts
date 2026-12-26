@@ -539,6 +539,11 @@ export const RunSummarySchema = z.object({
    */
   updated_at: z.string().optional(),
   /**
+   * A credit paid for this resume and the cover letter it includes has not been
+   * written (#183), so one can be written with nothing left on the account.
+   */
+  letter_included: z.literal(true).optional(),
+  /**
    * Written in the background without an interview (#171): the app tells its
    * owner when it settles. Absent on every other run.
    */

@@ -624,9 +624,9 @@ function reportingFailures<A extends unknown[], R>(
  */
 function neverRefusing(meter: UsageMeter): UsageMeter {
   return {
-    async reserve(owner_id, operation = 'run') {
+    async reserve(owner_id, operation = 'run', options) {
       return (
-        (await meter.reserve(owner_id, operation)) ?? {
+        (await meter.reserve(owner_id, operation, options)) ?? {
           id: 'load-test',
           owner_id,
           operation,

@@ -145,6 +145,7 @@ export function translationRoutes(deps: ApiDeps): Hono {
       const pending = textsToTranslate([...fields, ...noteFields], known);
 
       if (pending.length > 0) {
+        await deps.rateLimit(owner, 'translate');
         const reservation = await deps.meter.reserve(owner, 'translation');
         if (!reservation) {
           return c.json(

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  allowanceEndsBeforePlan,
+  allowanceReturnsOn,
   isPurchasablePlan,
   planDetails,
   planTerms,
@@ -16,6 +18,8 @@ import {
   planIncludes,
   planTagline,
   purchaseLabel,
+  unlimitedList,
+  unlimitedNote,
 } from '../i18n/core-text.js';
 import { IconCheck } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -78,6 +82,14 @@ export function BillingSection({
   const pending = subscription?.pending_term;
   const pendingBilling =
     usage && pending ? planTerms(usage.plan)?.[pending.term] : undefined;
+  const returnsOn = usage ? allowanceReturnsOn(usage) : null;
+  const unlimited =
+    usage && !usage.allowance_ended ? unlimitedList(usage.plan) : null;
+  const note =
+    usage && !usage.allowance_ended ? unlimitedNote(usage.plan) : null;
+  /* A cancelled plan outlives its allowance: two dates, never one for both. */
+  const allowanceEnds = usage ? allowanceEndsBeforePlan(usage) : null;
+  const allowanceEndsOn = allowanceEnds && formatDay(allowanceEnds);
   const retryOn = formatDate(subscription?.payment_retry_at);
 
   /*
@@ -199,6 +211,18 @@ export function BillingSection({
                   }}
                 />
               </div>
+              {returnsOn && (
+                <p>
+                  {m.billing_left_resets({
+                    remaining: usage.remaining,
+                    date: formatDay(returnsOn, {
+                      month: 'long',
+                      day: 'numeric',
+                    }),
+                  })}
+                </p>
+              )}
+              {unlimited && <p>{m.plan_unlimited_list({ list: unlimited })}</p>}
               {usage.credits > 0 && (
                 <p className="text-(--color-text-muted) [&_strong]:text-(--color-text)">
                   <strong>{m.billing_extra({ count: usage.credits })}</strong>{' '}
@@ -239,7 +263,21 @@ export function BillingSection({
                 className="text-(length:--text-sm) font-medium text-(--color-warning-ink)"
                 role="status"
               >
-                {m.billing_cancelled_until({ plan: plan.name, date: endsOn })}
+                {usage.allowance_ended
+                  ? m.billing_cancelled_allowance_ended({
+                      plan: plan.name,
+                      date: endsOn,
+                    })
+                  : allowanceEndsOn
+                    ? m.billing_cancelled_until_month({
+                        plan: plan.name,
+                        allowance_date: allowanceEndsOn,
+                        date: endsOn,
+                      })
+                    : m.billing_cancelled_until({
+                        plan: plan.name,
+                        date: endsOn,
+                      })}
               </p>
             ) : pending && pendingBilling ? (
               <p
@@ -293,6 +331,11 @@ export function BillingSection({
                   </li>
                 ))}
               </ul>
+              {note && (
+                <p className="text-(length:--text-sm)/[1.5] text-(--color-text)">
+                  {note}
+                </p>
+              )}
             </div>
 
             <div className="-mx-(--space-5) -mb-(--space-5) flex flex-wrap items-center justify-end gap-(--space-3) rounded-b-(--radius-xl) border-t border-(--color-border) bg-(--color-canvas-sunken) px-(--space-5) py-(--space-3)">
@@ -382,10 +425,16 @@ export function BillingSection({
           <DialogBody>
             <p>
               {endsOn
-                ? m.billing_cancel_until({
-                    plan: plan?.name ?? '',
-                    date: endsOn,
-                  })
+                ? allowanceEndsOn
+                  ? m.billing_cancel_until_month({
+                      plan: plan?.name ?? '',
+                      allowance_date: allowanceEndsOn,
+                      date: endsOn,
+                    })
+                  : m.billing_cancel_until({
+                      plan: plan?.name ?? '',
+                      date: endsOn,
+                    })
                 : m.billing_cancel_period()}
             </p>
             <p className="text-(--color-text-muted)">
