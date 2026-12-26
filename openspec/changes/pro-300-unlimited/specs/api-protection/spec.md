@@ -13,8 +13,9 @@ instance. A request over the limit SHALL be refused with `429` and a
 `Retry-After` header giving the seconds until the window resets. Limits SHALL be configurable per
 environment.
 
-Work a plan may include without a monthly limit SHALL also have a daily limit per account: 60 cover
-letters, 60 translations, 60 career profile additions and 30 graded assessments. The refusal SHALL
+Work a plan may include without a monthly limit SHALL also have a daily limit per account: 40 cover
+letters, 40 translations, 40 career profile additions and 10 graded assessments. Making resumes SHALL have no
+daily limit. The refusal SHALL
 come before anything is reserved, and SHALL NOT be reported as a spent allowance.
 
 If the counter store is unavailable the request SHALL proceed and the failure SHALL be reported.
@@ -26,8 +27,13 @@ If the counter store is unavailable the request SHALL proceed and the failure SH
 
 #### Scenario: A daily safety limit
 
-- **WHEN** an account on any plan asks for its sixty-first cover letter in a day
+- **WHEN** an account on any plan asks for its forty-first cover letter in a day
 - **THEN** it is refused with `429` and `Retry-After`, no model is called, and nothing is drawn
+
+#### Scenario: Many resumes in one day
+
+- **WHEN** a Pro account with resumes left makes its fiftieth resume in a day, within the hourly limit
+- **THEN** it is made
 
 #### Scenario: A saved translation is not counted
 
