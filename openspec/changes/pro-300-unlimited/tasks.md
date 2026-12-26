@@ -12,7 +12,7 @@
 - [ ] 1.1 `PLANS`: Pro `limit` 300; `translations`, `source_additions` and `assessments` `null`; new
       `cover_letters` (`null` on Pro, `'shared'` on Free and Starter). `planTranslations` and
       `planSourceAdditions` return `number | null`; `planAllowance` reads `null` as no limit. (libs/core)
-- [ ] 1.2 The daily safety limits as catalog data (40, and 10 for assessments), read by both the
+- [ ] 1.2 The daily safety limits as catalog data (25, 40 for cover letters and 10 for assessments), read by both the
       limiter and the copy. (libs/core)
 - [ ] 1.3 The `cover_letter` operation in `decideReservation` and `availability` (design D4), with its counter in `Usage` and a reservation source for "included with its credit". Tests: Pro, Free, a cancelled plan, a credit-funded run. (libs/core)
 - [ ] 1.4 `UsageViewSchema`: nullable limits for translations and career profile additions. (libs/core)
@@ -26,7 +26,7 @@
 - [ ] 2.1 The meter: count unlimited work, limit nothing, refund the right source. (apps/api)
 - [ ] 2.2 `rate-limit.ts`: a daily window; new work `cover_letter` and `translate`; a daily limit for
       `source_add`, `assessment_grade` and `rewrite`. The first writing of a run is not counted by the day, and making
-      resumes has no daily limit. Tests: a 41st rewrite is refused; a 41st new resume in a day is not. List every
+      resumes has no daily limit. Tests: a 26th rewrite is refused; a 26th new resume in a day is not. List every
       route that calls a model and confirm that each has an allowance or a daily limit. Call it before the reservation on the letter, translation,
       career profile and import routes. A saved translation is not counted. (apps/api)
 - [ ] 2.3 `GET /usage` reports `null` limits. Update `apps/api/README.md`. (apps/api)

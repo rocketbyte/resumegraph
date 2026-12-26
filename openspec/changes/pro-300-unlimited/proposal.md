@@ -32,12 +32,11 @@ Pro is better than its page says it is, and its limits are older than its costs.
   terms, and in the app the plans page, checkout, sidebar, account screen and limit messages.
 - **Customers see their 300-resume window:** how many are left and the day they come back. The 300 can be used at
   any pace in the month.
-- **"Unlimited" is protected and disclosed.** Unlimited work has a daily safety limit (40 for each feature, 10 for
-  assessments), far above what a person does, and it is stated beside the claim.
+- **"Unlimited" is protected and disclosed.** Unlimited work has a daily safety limit (25 for each feature, 40 for cover letters, 10 for assessments), far above what a person does, and it is stated beside the claim.
 - **A credit includes its cover letter**, as the page already says: the first letter written for a resume that a
   credit paid for draws nothing.
 - **Nothing that calls a model is left open.** Writing the same resume again, which had only an hourly limit, gains a
-  daily one of 40.
+  daily one of 25.
 - **Pro's description is rewritten**: who it is for, the one limit, then what is unlimited (design D5).
 
 ## Non-goals
