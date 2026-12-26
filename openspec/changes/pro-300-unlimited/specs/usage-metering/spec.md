@@ -36,12 +36,13 @@ change from its next usage period without a migration.
 
 ## ADDED Requirements
 
-### Requirement: Cover letters draw by plan
+### Requirement: Cover letters draw by plan, and a credit includes one
 
 The system SHALL meter a generated cover letter as its own `cover_letter` operation, decided atomically. On a plan with
 unlimited letters whose allowance is open, it SHALL succeed and be counted, and SHALL draw neither the resume
-allowance nor a credit. Otherwise it SHALL draw what a resume draws. A letter that fails SHALL return exactly what it
-drew.
+allowance nor a credit. The first letter written for a resume that a credit paid for SHALL succeed and draw
+nothing. Otherwise it SHALL draw what a resume draws. A letter that fails SHALL return exactly what it drew,
+including the letter a credit includes.
 
 #### Scenario: Pro writes letters without using resumes
 
@@ -55,12 +56,28 @@ drew.
 
 #### Scenario: Other accounts pay for letters as before
 
-- **WHEN** an account on Free, or on credits alone, writes a letter
+- **WHEN** an account on Free writes a letter, or an account on credits alone writes a second letter for the
+  same resume
 - **THEN** one unit of its grant, or one credit, is used
+
+#### Scenario: One credit buys a resume and its letter
+
+- **WHEN** an account with one credit and no allowance makes a resume and then its cover letter
+- **THEN** both are written, and one credit is used
+
+#### Scenario: The included letter is given once
+
+- **WHEN** two letters are requested at the same time for a resume that a credit paid for
+- **THEN** one draws nothing and the other draws as any letter does
+
+#### Scenario: A failed included letter
+
+- **WHEN** the included letter fails to generate
+- **THEN** the next letter for that resume still draws nothing
 
 #### Scenario: A cancelled plan's allowance has ended
 
-- **WHEN** a cancelled Pro account whose allowance has ended writes a letter
+- **WHEN** a cancelled Pro account whose allowance has ended writes a letter for a resume no credit paid for
 - **THEN** the letter is no longer unlimited and draws a credit, or is refused without one
 
 ### Requirement: The monthly resumes are a window the owner can see and spend at any pace

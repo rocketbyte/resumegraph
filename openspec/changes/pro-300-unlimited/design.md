@@ -63,7 +63,7 @@ Teal and Jobscan could not be read. None of the three pages carries a fair-use n
 **Goals:** Pro reads as generous as its competitors, everywhere it is shown, and every word is literally true. No
 billing term loses money in real use.
 
-**Non-Goals:** changing any price, pay as you go, Free, Starter, or the AI pipeline.
+**Non-Goals:** changing any price, Free, Starter, or the AI pipeline.
 
 ## Decisions
 
@@ -131,9 +131,14 @@ _Rejected: a quiet limit, or one only in the terms._ Common, but it is what the 
   limit, as assessments already do. Never a large number.
 - `PLANS[plan].cover_letters` is new: `null` on Pro (unlimited), `'shared'` on Free and Starter, where a letter
   keeps drawing on the resume allowance.
-- `cover_letter` is a new metered operation, decided in the same transaction. If the plan's letters are unlimited and
-  its allowance is open, it succeeds, is counted and draws nothing. Otherwise it draws exactly as today: the
-  allowance or grant, then a credit.
+- `cover_letter` is a new metered operation, decided in the same transaction. In this order:
+  1. The plan's letters are unlimited and its allowance is open: it succeeds, is counted and draws nothing.
+  2. It is the first letter for a run whose `funded_by` is `credit`: it succeeds and draws nothing.
+  3. Otherwise it draws exactly as today: the allowance or grant, then a credit.
+- **Step 2 is claimed on the run, atomically, and given back if the letter fails**, so two requests at once cannot both
+  be free and a failure costs nothing. A second letter for the same resume draws as today, and so does a letter
+  written from a pasted posting, which has no resume. A letter costs about $0.001, so a $0.70 credit still earns
+  about $0.62 after fees. Resumes already bought with a credit gain the letter too.
 - The reservation records which of these paid, so `release` returns the unit to the right place.
 - Unlimited use is still **counted**, so real use can be read before the limits are looked at again.
 - `GET /usage` reports a `null` limit and no remaining figure for unlimited work.
@@ -231,8 +236,7 @@ Decided or found while writing this, and left out on purpose:
 
 - **Pay as you go at $0.50, $0.40 and $0.30** by quantity, and lower quarterly and annual prices. The figures are in
   this file's history (pull requests #334 and #335).
-- **A credit does not include its letter.** The page sells "one matched resume and its cover letter, per credit", but
-  the letter draws a second credit. Fix the charge or the sentence.
+
 - **Writing a resume again has only an hourly limit** (20) and draws nothing. A script could cost about $66 a month,
   today as well as after this change.
 
