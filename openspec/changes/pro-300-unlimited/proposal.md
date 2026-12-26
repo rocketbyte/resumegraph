@@ -19,14 +19,22 @@ Pro's limits were set when a tailored resume cost about 11 cents to make. Since 
 - **Pro limits one thing: 300 matched resumes a month** (was 100). Everything else on Pro has no
   monthly limit:
 
-  | Pro, each month                                 | Today                    | After         |
-  | ----------------------------------------------- | ------------------------ | ------------- |
-  | Matched resumes                                 | 100, shared with letters | **300**       |
-  | Cover letters                                   | share the 100            | **Unlimited** |
-  | Resume translations                             | 100                      | **Unlimited** |
-  | Additions to the career profile                 | 150                      | **Unlimited** |
-  | Skills assessments                              | Unlimited                | Unlimited     |
-  | Price (monthly / quarterly / annual, per month) | $29.95 / $23.95 / $19.95 | unchanged     |
+  | Pro, each month                 | Today                    | After         |
+  | ------------------------------- | ------------------------ | ------------- |
+  | Matched resumes                 | 100, shared with letters | **300**       |
+  | Cover letters                   | share the 100            | **Unlimited** |
+  | Resume translations             | 100                      | **Unlimited** |
+  | Additions to the career profile | 150                      | **Unlimited** |
+  | Skills assessments              | Unlimited                | Unlimited     |
+
+- **The longer terms cost less; monthly stays at $29.95.** Quarterly is the price the page shows
+  first, and Rezi's is $19:
+
+  | Pro term  | Today, per month (billed) | After, per month (billed) | Saving against monthly |
+  | --------- | ------------------------- | ------------------------- | ---------------------- |
+  | Monthly   | $29.95                    | $29.95 (unchanged)        |                        |
+  | Quarterly | $23.95 ($71.85)           | **$19.95 ($59.85)**       | $30.00 (33%)           |
+  | Annual    | $19.95 ($239.40)          | **$16.95 ($203.40)**      | $156.00 (43%)          |
 
 - **"Unlimited" is protected and disclosed.** Unlimited work keeps an hourly limit and gains a daily
   one (60 a day for each feature, 30 for assessments), far above what a person does and low enough
@@ -50,8 +58,8 @@ Pro's limits were set when a tailored resume cost about 11 cents to make. Since 
 
 ## Non-goals
 
-- **No subscription price change**, no new plan and no change to billing terms. PayPal plans are
-  not touched.
+- **No change to the monthly price**, no new plan and no new billing term. Quarterly stays the
+  default term.
 - **No change to Free** (2 resumes or letters, 2 translations, 5 additions, 3 assessments, once) or
   to the retired Starter plan.
 - **No "unlimited resumes".** A cap is enforced, so it is stated as 300.
