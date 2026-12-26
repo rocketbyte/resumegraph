@@ -87,17 +87,17 @@ each month, after PayPal's domestic fee, assessments included:
 
 | Pro term  | Kept after fee | Heavy real use | Heavy use at 2¢ a resume | Every daily limit, all month |
 | --------- | -------------: | -------------: | -----------------------: | ---------------------------: |
-| Monthly   |         $28.41 |     **$24.60** |               **$20.28** |                   **$15.27** |
-| Quarterly |         $22.95 |     **$19.14** |               **$14.82** |                    **$9.81** |
-| Annual    |         $19.21 |     **$15.40** |               **$11.08** |                    **$6.07** |
+| Monthly   |         $28.41 |     **$24.60** |               **$20.28** |                    **$9.75** |
+| Quarterly |         $22.95 |     **$19.14** |               **$14.82** |                    **$4.29** |
+| Annual    |         $19.21 |     **$15.40** |               **$11.08** |                    **$0.55** |
 
 - **Heavy real use, $3.81:** 300 resumes ($2.34), 100 letters ($0.12), 100 translations ($0.24), 150 career
   profile additions ($0.45), 100 resumes written again ($0.46) and 20 assessments, all with new questions
   ($0.20).
 - **At 2 cents, $8.13:** resumes, rewrites and assessments at about twice their cost or more.
-- **Every daily limit, $13.14:** 300 resumes, then every day for 30 days 40 letters, 40 translations and 40
-  additions ($7.80), and 10 assessments with new questions ($3.00). Writing a resume again is not in this
-  column: it has only an hourly limit today, which this change does not touch (see Deferred).
+- **Every daily limit, $18.66:** 300 resumes, then every day for 30 days 40 letters, 40 translations and 40
+  additions ($7.80), 40 resumes written again ($5.52) and 10 assessments with new questions ($3.00). Even this
+  account does not lose money, at the measured cost and without an affiliate.
 - **With an affiliate's share** (30% of monthly, 20% of longer terms) a heavy real user still leaves $15.62, $14.35
   and $11.41.
 - **At the old cost this fails:** 300 × $0.109 = $32.70. Hence the release gate in task 6.1.
@@ -107,6 +107,7 @@ each month, after PayPal's domestic fee, assessments included:
 | Work                           | Per hour       | Per day  |
 | ------------------------------ | -------------- | -------- |
 | Making a resume                | 20 (as today)  | none     |
+| Writing the same resume again  | 20 (as today)  | 40 (new) |
 | Cover letter                   | 20 (new)       | 40 (new) |
 | Translation that calls a model | 20 (new)       | 40 (new) |
 | Career profile addition        | 20 (as today)  | 40 (new) |
@@ -114,6 +115,11 @@ each month, after PayPal's domestic fee, assessments included:
 | Download                       | 120 (as today) | none     |
 
 - 40 a day is one every 24 minutes for 16 hours. Ten assessments take about three and a half hours.
+- **No work that calls a model is left without a limit** (the owner's rule, 2026-12-26). "Unlimited" is what a person
+  experiences, never what the server allows. A new feature that calls a model needs its limit before it ships.
+- **Writing a resume again had only an hourly limit**, although it runs the most expensive step and draws no allowance:
+  a script could have cost about $66 a month. The first writing of a resume never counts towards the daily limit, so it
+  cannot get in the way of the 300.
 - They apply to every plan, through the existing limiter, as a second window. Each is configurable
   like the hourly ones.
 - Over the limit, the answer is `429` with `Retry-After`, never `402`: buying more is not the way
@@ -236,9 +242,6 @@ Decided or found while writing this, and left out on purpose:
 
 - **Pay as you go at $0.50, $0.40 and $0.30** by quantity, and lower quarterly and annual prices. The figures are in
   this file's history (pull requests #334 and #335).
-
-- **Writing a resume again has only an hourly limit** (20) and draws nothing. A script could cost about $66 a month,
-  today as well as after this change.
 
 ## Migration Plan
 

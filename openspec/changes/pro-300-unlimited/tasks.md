@@ -25,7 +25,9 @@
 
 - [ ] 2.1 The meter: count unlimited work, limit nothing, refund the right source. (apps/api)
 - [ ] 2.2 `rate-limit.ts`: a daily window; new work `cover_letter` and `translate`; a daily limit for
-      `source_add` and `assessment_grade`. Making resumes has no daily limit. Call it before the reservation on the letter, translation,
+      `source_add`, `assessment_grade` and `rewrite`. The first writing of a run is not counted by the day, and making
+      resumes has no daily limit. Tests: a 41st rewrite is refused; a 41st new resume in a day is not. List every
+      route that calls a model and confirm that each has an allowance or a daily limit. Call it before the reservation on the letter, translation,
       career profile and import routes. A saved translation is not counted. (apps/api)
 - [ ] 2.3 `GET /usage` reports `null` limits. Update `apps/api/README.md`. (apps/api)
 - [ ] 2.4 `cover-letters.ts`: both routes reserve `cover_letter`. The first letter of a credit-funded run is

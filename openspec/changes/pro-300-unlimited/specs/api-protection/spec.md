@@ -14,8 +14,9 @@ instance. A request over the limit SHALL be refused with `429` and a
 environment.
 
 Work a plan may include without a monthly limit SHALL also have a daily limit per account: 40 cover
-letters, 40 translations, 40 career profile additions and 10 graded assessments. Making resumes SHALL have no
-daily limit. The refusal SHALL
+letters, 40 translations, 40 career profile additions and 10 graded assessments. Writing a resume again SHALL have a daily limit of 40. The first writing of a resume SHALL NOT count towards it, and making resumes SHALL have no daily limit.
+
+No route that calls a model SHALL be reachable without either an allowance or a daily limit. The refusal SHALL
 come before anything is reserved, and SHALL NOT be reported as a spent allowance.
 
 If the counter store is unavailable the request SHALL proceed and the failure SHALL be reported.
@@ -34,6 +35,16 @@ If the counter store is unavailable the request SHALL proceed and the failure SH
 
 - **WHEN** a Pro account with resumes left makes its fiftieth resume in a day, within the hourly limit
 - **THEN** it is made
+
+#### Scenario: The same resume written many times
+
+- **WHEN** an account asks for its forty-first rewrite in a day
+- **THEN** it is refused with `429`, no model is called, and the resume it holds is unchanged
+
+#### Scenario: Unlimited is never open
+
+- **WHEN** a Pro account sends requests for any unlimited feature without stopping
+- **THEN** each feature refuses it once its daily limit is reached, and no model is called past it
 
 #### Scenario: A saved translation is not counted
 
