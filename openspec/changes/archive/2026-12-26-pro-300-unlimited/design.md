@@ -185,6 +185,9 @@ urgency, no "most popular", no invented numbers. Figures in braces come from the
 avanzado mucho! Podrás escribir más cartas de presentación {mañana}." The feature and the time change to fit. It gives no
 figure and offers nothing to buy. An hourly refusal says the same with its own time, without "today".
 
+_Decided while building:_ the time is always the wait itself, "in 5 hours", never the word "tomorrow". The day's window
+turns at midnight UTC, which is the afternoon or evening in the Americas, so "tomorrow" would send people back too early.
+
 **When the 300 are used:** "Your resumes come back on {January 1}. Everything else keeps working." / "Tus currículums
 vuelven el {1 de enero}. Todo lo demás sigue funcionando." The existing way to buy more stays beside it.
 
