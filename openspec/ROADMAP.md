@@ -2110,7 +2110,7 @@ search** (Applications · Calendar), above Workspace.
 | 179 | `follow-up-keeps-edits`           | modifies `template-editing`, `runs-api`, `failure-audit`                                                         | ✅     |
 | 180 | `ai-cost-and-speed`               | `ai-step-config`, `ai-benchmark` (modifies `tailoring-pipeline`, `runs-api`, `domain-ports`, `tailoring-ux`)     | ✅     |
 | 181 | `recruiter-ready-resumes`         | modifies `resume-knowledge-base`, `tailoring-pipeline`, `ai-benchmark`                                           | ✅     |
-| 182 | `fuller-resumes`                  | modifies `tailoring-pipeline`                                                                                    | 🔨     |
+| 182 | `fuller-resumes`                  | modifies `tailoring-pipeline`                                                                                    | ✅     |
 
 - `fuller-resumes`: **a first draft that leaves out figures it had room for, or a must-have its summary could name, is asked for once more**. Depends on #181. **Paid benchmark runs, with the owner's approval; no PII change.**
 - `recruiter-ready-resumes`: **the tailored resume follows recruiting practice, not only the benchmark**. Limits stay out of the resume, the summary stops copying the bullets, each skill is listed once, and a change of field is named. Three new measures. Depends on #180. **Paid benchmark runs, with the owner's approval; no PII change.**
