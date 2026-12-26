@@ -19,17 +19,22 @@ function caseIn(text: string): BenchmarkCase {
   return c;
 }
 
+/** People answer as "I" and "we"; a resume never does, and is sent back if so. */
+const impersonal = (text: string) =>
+  text.replace(/\b(i|me|my|mine|we|our)\b\s*/gi, '');
+
 /** The candidate's resume with each answer placed under the role it names. */
 function writtenResume(c: BenchmarkCase) {
   const experience = c.resume.experience.map((role) => ({
     ...role,
-    bullets: role.bullets.slice(0, 2),
+    bullets: role.bullets.slice(0, 2).map(impersonal),
   }));
   const answer_placements = c.answers.flatMap((a) => {
     if (a.attribution?.kind !== 'roles') return [];
     const [key] = a.attribution.role_keys;
     const entry_index = experience.findIndex((role) => roleKey(role) === key);
-    const bullet_index = experience[entry_index].bullets.push(a.answer) - 1;
+    const bullet_index =
+      experience[entry_index].bullets.push(impersonal(a.answer)) - 1;
     return [{ entry_index, bullet_index, requirement_ids: [a.requirement_id] }];
   });
   return {

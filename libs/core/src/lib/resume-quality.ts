@@ -7,10 +7,11 @@ import type { TailoredResume } from './tailoring.js';
  * What the writer is held to, checked in code rather than asked of a model.
  *
  * The honesty checks (figures, employers) are repaired: a claim the candidate
- * never made must not reach the resume or the career record behind it. The
- * style checks (jargon, first person, summary length, keyword coverage) are
- * only MEASURED — a repair is a full-price writer call, and a slightly long
- * summary is not worth one. See `expert-resume-writer`.
+ * never made must not reach the resume or the career record behind it. A role
+ * left out and a first-person word are sent back too, but never fail a run. The
+ * other style checks (jargon, summary length, keyword coverage) are only
+ * MEASURED — a repair is a full writer call, and a slightly long summary is not
+ * worth one. See `expert-resume-writer`.
  *
  * Nothing here returns resume text: violations are locations, signals are
  * counts. Both may be sent back to a model or recorded on a span.
@@ -54,6 +55,137 @@ export function bulletBudget(
     return BULLET_BUDGET.older;
   }
   return index === 1 ? BULLET_BUDGET.second : BULLET_BUDGET.recent;
+}
+
+/** Whether `text` holds one of the keywords as words of their own. */
+function mentionsAny(text: string, keywords: readonly string[]): boolean {
+  return keywords.some((keyword) => {
+    const escaped = keyword.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return (
+      escaped !== '' &&
+      new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').test(
+        text,
+      )
+    );
+  });
+}
+
+/**
+ * Open every role with a bullet that proves a must-have, when it has one.
+ *
+ * The writer is told to, and often opens with the general duty instead. Which
+ * bullet names a requirement is not a matter of judgement, so the order is
+ * settled here: the first bullet that does moves up, the rest keep their order
+ * and placements are re-indexed. A role whose first bullet already does, or
+ * that proves none, is left as written.
+ */
+export function leadWithProof(
+  tailored: TailoredResume,
+  jobSpec: Pick<JobSpec, 'requirements'>,
+): TailoredResume {
+  const keywords = jobSpec.requirements
+    .filter((r) => r.priority === 'must_have')
+    .flatMap((r) => r.keywords);
+  /** For each role that changes, the bullet that moved to the front. */
+  const moved = new Map<number, number>();
+  const experience = tailored.resume_object.experience.map((entry, e) => {
+    const lead = entry.bullets.findIndex((b) => mentionsAny(b, keywords));
+    if (lead <= 0) return entry;
+    moved.set(e, lead);
+    return {
+      ...entry,
+      bullets: [
+        entry.bullets[lead],
+        ...entry.bullets.filter((_, b) => b !== lead),
+      ],
+    };
+  });
+  if (moved.size === 0) return tailored;
+  return {
+    ...tailored,
+    resume_object: { ...tailored.resume_object, experience },
+    answer_placements: tailored.answer_placements.map((p) => {
+      const lead = moved.get(p.entry_index);
+      const at = p.bullet_index;
+      if (lead === undefined || at === undefined || at > lead) return p;
+      return { ...p, bullet_index: at === lead ? 0 : at + 1 };
+    }),
+  };
+}
+
+/** The recorded roles that the resume being rewritten states itself. */
+function rolesStated(resumeText: string, grounding: ResumeObject) {
+  const plain = (text: string) => ` ${words(text).join(' ')} `;
+  const text = plain(resumeText);
+  return grounding.experience.filter(
+    (role) =>
+      text.includes(plain(role.company)) && text.includes(plain(role.title)),
+  );
+}
+
+const sameJob = (
+  a: ResumeObject['experience'][number],
+  b: ResumeObject['experience'][number],
+) => a.start === b.start && words(a.company).join() === words(b.company).join();
+
+/** Give every role the title the resume states, however the writer spelled it. */
+export function keepTitles<R extends Pick<ResumeObject, 'experience'>>(
+  resume: R,
+  resumeText: string,
+  grounding: ResumeObject,
+): R {
+  const stated = rolesStated(resumeText, grounding);
+  return {
+    ...resume,
+    experience: resume.experience.map((role) => {
+      const same = stated.filter((s) => sameJob(s, role));
+      return same.length === 1 ? { ...role, title: same[0].title } : role;
+    }),
+  };
+}
+
+/**
+ * Open the headline with the title the candidate holds, not the posting's.
+ *
+ * A model asked to aim a resume at "Lead Data Engineer" writes that at the top
+ * of it, whatever the rule says, and it reads as a claim. Only a headline that
+ * OPENS with a title nobody held changes: "moving into customer education" says
+ * where the candidate is going, and stays.
+ */
+export function ownHeadline<
+  R extends Pick<ResumeObject, 'headline' | 'experience'>,
+>(resume: R, jobTitle: string): R {
+  const headline = resume.headline?.trim() ?? '';
+  const wanted = jobTitle.trim();
+  const held = resume.experience[0]?.title;
+  const opens =
+    wanted !== '' && headline.toLowerCase().startsWith(wanted.toLowerCase());
+  const same = (title: string) => words(title).join() === words(wanted).join();
+  if (!held || !opens || resume.experience.some((r) => same(r.title))) {
+    return resume;
+  }
+  const rest = headline.slice(wanted.length).trim();
+  const after = rest.replace(/^[^\p{L}\p{N}]+/u, '');
+  return {
+    ...resume,
+    headline: after.toLowerCase().startsWith(held.toLowerCase())
+      ? after
+      : [held, after].filter(Boolean).join(' | '),
+  };
+}
+
+/**
+ * How many roles of the resume the rewrite left out. A role only the career
+ * record holds does not count: this resume never had it.
+ */
+export function rolesLeftOut(
+  resume: Pick<ResumeObject, 'experience'>,
+  resumeText: string,
+  grounding: ResumeObject,
+): number {
+  return rolesStated(resumeText, grounding).filter(
+    (s) => !resume.experience.some((role) => sameJob(s, role)),
+  ).length;
 }
 
 /**
@@ -172,7 +304,7 @@ function normalizeText(text: string): string {
 const FIGURE = /(?<![a-z\d.])(\d+(?:\.\d+)?)\s*(%|x\b|k\b|m\b|b\b)?(?![a-z])/g;
 
 /** A figure's comparable form: `pct:40`, `x:2.5`, or a plain magnitude. */
-function figuresIn(text: string): string[] {
+export function figuresIn(text: string): string[] {
   const out: string[] = [];
   for (const match of normalizeText(text).matchAll(FIGURE)) {
     const value = Number(match[1]);
@@ -564,7 +696,10 @@ export interface QualitySignals {
 
 /** Counts that describe how the resume reads. No text leaves this function. */
 export function qualitySignals(
-  resume: Pick<ResumeObject, 'summary' | 'headline' | 'skills' | 'experience'>,
+  resume: Pick<
+    ResumeObject,
+    'summary' | 'headline' | 'skills' | 'experience' | 'certifications'
+  >,
   jobSpec: Pick<JobSpec, 'requirements'>,
 ): QualitySignals {
   const prose = [
@@ -575,6 +710,7 @@ export function qualitySignals(
     resume.headline ?? '',
     prose,
     ...resume.skills.flatMap((group) => group.items),
+    ...resume.certifications,
     ...resume.experience.flatMap((entry) => entry.tech ?? []),
   ]
     .join('\n')

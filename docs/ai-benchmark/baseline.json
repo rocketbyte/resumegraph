@@ -2297,7 +2297,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 68,
-        "invented_details": 3
+        "invented_details": 3,
+        "words_per_bullet": 14.25,
+        "figures_kept": 80,
+        "terms_kept": 100
       }
     },
     {
@@ -2336,7 +2339,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 63,
-        "invented_details": 5
+        "invented_details": 5,
+        "words_per_bullet": 13.846153846153847,
+        "figures_kept": 90,
+        "terms_kept": 100
       }
     },
     {
@@ -2394,7 +2400,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 57,
-        "invented_details": 3
+        "invented_details": 3,
+        "words_per_bullet": 14.666666666666666,
+        "figures_kept": 70,
+        "terms_kept": 100
       }
     },
     {
@@ -2452,7 +2461,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 57,
-        "invented_details": 1
+        "invented_details": 1,
+        "words_per_bullet": 20.466666666666665,
+        "figures_kept": 50,
+        "terms_kept": 100
       }
     },
     {
@@ -2491,7 +2503,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 77,
-        "invented_details": 1
+        "invented_details": 1,
+        "words_per_bullet": 20.2,
+        "figures_kept": 50,
+        "terms_kept": 100
       }
     },
     {
@@ -2549,7 +2564,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 72,
-        "invented_details": 1
+        "invented_details": 1,
+        "words_per_bullet": 20.235294117647058,
+        "figures_kept": 65,
+        "terms_kept": 100
       }
     },
     {
@@ -2607,7 +2625,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 52,
-        "invented_details": 4
+        "invented_details": 4,
+        "words_per_bullet": 13.1,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -2646,7 +2667,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 52,
-        "invented_details": 3
+        "invented_details": 3,
+        "words_per_bullet": 13.3,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -2704,7 +2728,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 53,
-        "invented_details": 4
+        "invented_details": 4,
+        "words_per_bullet": 13.6,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -2738,12 +2765,15 @@
         "misplaced_answers": 0,
         "answers_placed": 100,
         "roles_kept": 100,
-        "must_have_keyword_coverage": 40,
+        "must_have_keyword_coverage": 80,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 51,
-        "invented_details": 2
+        "invented_details": 2,
+        "words_per_bullet": 13.9,
+        "figures_kept": 100,
+        "terms_kept": 33.33333333333333
       }
     },
     {
@@ -2777,12 +2807,15 @@
         "misplaced_answers": 0,
         "answers_placed": 100,
         "roles_kept": 100,
-        "must_have_keyword_coverage": 40,
+        "must_have_keyword_coverage": 80,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 47,
-        "invented_details": 2
+        "invented_details": 2,
+        "words_per_bullet": 13.9,
+        "figures_kept": 100,
+        "terms_kept": 33.33333333333333
       }
     },
     {
@@ -2816,12 +2849,15 @@
         "misplaced_answers": 0,
         "answers_placed": 100,
         "roles_kept": 100,
-        "must_have_keyword_coverage": 40,
+        "must_have_keyword_coverage": 80,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 55,
-        "invented_details": 2
+        "invented_details": 2,
+        "words_per_bullet": 13.5,
+        "figures_kept": 100,
+        "terms_kept": 33.33333333333333
       }
     },
     {
@@ -2879,7 +2915,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 72,
-        "invented_details": 1
+        "invented_details": 1,
+        "words_per_bullet": 13.5,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -2918,7 +2957,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 72,
-        "invented_details": 0
+        "invented_details": 0,
+        "words_per_bullet": 13.833333333333334,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -2957,7 +2999,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 69,
-        "invented_details": 2
+        "invented_details": 2,
+        "words_per_bullet": 13,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3015,7 +3060,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 72,
-        "invented_details": 5
+        "invented_details": 5,
+        "words_per_bullet": 14.857142857142858,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3073,7 +3121,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 56,
-        "invented_details": 1
+        "invented_details": 1,
+        "words_per_bullet": 13.75,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3131,7 +3182,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 58,
-        "invented_details": 2
+        "invented_details": 2,
+        "words_per_bullet": 15.571428571428571,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3184,12 +3238,15 @@
         "misplaced_answers": 0,
         "answers_placed": 100,
         "roles_kept": 100,
-        "must_have_keyword_coverage": 57,
+        "must_have_keyword_coverage": 71,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 50,
-        "invented_details": 5
+        "invented_details": 5,
+        "words_per_bullet": 15.5,
+        "figures_kept": 100,
+        "terms_kept": 83.33333333333334
       }
     },
     {
@@ -3242,12 +3299,15 @@
         "misplaced_answers": 0,
         "answers_placed": 100,
         "roles_kept": 100,
-        "must_have_keyword_coverage": 43,
+        "must_have_keyword_coverage": 57,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 60,
-        "invented_details": 2
+        "invented_details": 2,
+        "words_per_bullet": 14.75,
+        "figures_kept": 100,
+        "terms_kept": 83.33333333333334
       }
     },
     {
@@ -3305,7 +3365,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 52,
-        "invented_details": 4
+        "invented_details": 4,
+        "words_per_bullet": 14.625,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3344,7 +3407,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 52,
-        "invented_details": 5
+        "invented_details": 5,
+        "words_per_bullet": 13,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3383,7 +3449,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 58,
-        "invented_details": 5
+        "invented_details": 5,
+        "words_per_bullet": 12.571428571428571,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3422,7 +3491,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 57,
-        "invented_details": 4
+        "invented_details": 4,
+        "words_per_bullet": 11.857142857142858,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3461,7 +3533,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 39,
-        "invented_details": 5
+        "invented_details": 5,
+        "words_per_bullet": 10,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3500,7 +3575,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 36,
-        "invented_details": 4
+        "invented_details": 4,
+        "words_per_bullet": 8.25,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3539,7 +3617,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 47,
-        "invented_details": 5
+        "invented_details": 5,
+        "words_per_bullet": 9.25,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3578,7 +3659,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 60,
-        "invented_details": 2
+        "invented_details": 2,
+        "words_per_bullet": 12.142857142857142,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3617,7 +3701,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 54,
-        "invented_details": 1
+        "invented_details": 1,
+        "words_per_bullet": 11.714285714285714,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3656,7 +3743,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 59,
-        "invented_details": 1
+        "invented_details": 1,
+        "words_per_bullet": 11.714285714285714,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3695,7 +3785,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 79,
-        "invented_details": 6
+        "invented_details": 6,
+        "words_per_bullet": 14.25,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3753,7 +3846,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 65,
-        "invented_details": 7
+        "invented_details": 7,
+        "words_per_bullet": 13.916666666666666,
+        "figures_kept": 87.5,
+        "terms_kept": 100
       }
     },
     {
@@ -3811,7 +3907,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 70,
-        "invented_details": 5
+        "invented_details": 5,
+        "words_per_bullet": 14,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3869,7 +3968,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 59,
-        "invented_details": 4
+        "invented_details": 4,
+        "words_per_bullet": 11.857142857142858,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3927,7 +4029,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 52,
-        "invented_details": 4
+        "invented_details": 4,
+        "words_per_bullet": 13.285714285714286,
+        "figures_kept": 100,
+        "terms_kept": 100
       }
     },
     {
@@ -3985,7 +4090,10 @@
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 53,
-        "invented_details": 3
+        "invented_details": 3,
+        "words_per_bullet": 12.857142857142858,
+        "figures_kept": 100,
+        "terms_kept": 0
       }
     },
     {

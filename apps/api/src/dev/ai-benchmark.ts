@@ -30,6 +30,7 @@ import { BENCHMARK_CASES } from './benchmark/cases/index.js';
 import { estimate } from './benchmark/estimate.js';
 import { gateFailures } from './benchmark/gates.js';
 import { priceOf, PRICES_READ_ON } from './benchmark/prices.js';
+import { measureQuality } from './benchmark/quality.js';
 import { report, stepFigures } from './benchmark/report.js';
 import type { Results, RunRecord } from './benchmark/results.js';
 import { runBenchmark, TOKENIZER, type Output } from './benchmark/run.js';
@@ -57,6 +58,7 @@ const usage = `Usage: pnpm nx run api:ai-benchmark -- <options>
   --no-judges           skip the paid judges: a first look, which passes no gate
   --against <label>     check the gates against these results, and compare blind
   --overwrite           measure again from the start instead of going on
+  --rescore <label>     measure its saved outputs again: free, keeps the judges' scores
   --report              write ${DOCS}/report.md from the baseline and the final run`;
 
 class UsageError extends Error {}
@@ -188,6 +190,39 @@ function unfinished(
   return found;
 }
 
+/**
+ * Measure what an earlier run generated again, for a measure it did not have.
+ * Calls no model: what the judges found stays as it was.
+ */
+function rescore(label: string): void {
+  const results = readResults(label);
+  const changed = new Map<string, number>();
+  let missing = 0;
+  for (const run of results.runs.filter((r) => r.succeeded)) {
+    const c = BENCHMARK_CASES.find(({ id }) => id === run.case);
+    const file = outputPath(label, run);
+    if (!c || !existsSync(file)) {
+      missing++;
+      continue;
+    }
+    const { result } = JSON.parse(readFileSync(file, 'utf8')) as Output;
+    const measured = measureQuality(run.step, c, result);
+    for (const [measure, value] of Object.entries(measured)) {
+      const before = run.quality?.[measure];
+      if (before === undefined || Math.abs(before - value) > 1e-9) {
+        const name = `${run.step}.${measure} ${before === undefined ? 'added' : 'CHANGED'}`;
+        changed.set(name, (changed.get(name) ?? 0) + 1);
+      }
+    }
+    run.quality = { ...run.quality, ...measured };
+  }
+  writeJson(resultsPath(label), results);
+  console.info(
+    `Scored “${label}” again; ${missing} runs have no saved output.`,
+  );
+  for (const [name, runs] of changed) console.info(`  ${name}: ${runs} runs`);
+}
+
 /** Each measured step against the results it has to beat. */
 function printGates(before: Results, after: Results, steps: Step[]): void {
   for (const step of steps) {
@@ -215,6 +250,7 @@ async function main(): Promise<void> {
       help: { type: 'boolean' },
       'dry-run': { type: 'boolean' },
       report: { type: 'boolean' },
+      rescore: { type: 'string' },
       overwrite: { type: 'boolean' },
       label: { type: 'string' },
       limit: { type: 'string' },
@@ -233,6 +269,8 @@ async function main(): Promise<void> {
     write(path, report(readResults('baseline'), readResults('final')));
     return console.info(`Wrote ${path}.`);
   }
+
+  if (args.rescore) return rescore(args.rescore);
 
   const steps = pick(args.steps, STEPS, 'step');
   const ids = pick(

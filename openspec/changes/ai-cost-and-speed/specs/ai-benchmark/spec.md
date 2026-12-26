@@ -49,10 +49,24 @@ A model, setting or prompt change SHALL be adopted for a step only when its resu
 - **WHEN** a cheaper writer adds work the candidate never described more often than the baseline, even with no invented number or employer
 - **THEN** it is not adopted for the writer
 
+#### Scenario: Shorter by leaving things out
+
+- **WHEN** a writer's resumes keep fewer of the figures, tools and names the candidate stated, by more than the baseline's own repeats differ
+- **THEN** it is not adopted for the writer
+
 #### Scenario: Cheaper but less accurate
 
 - **WHEN** a cheaper model gives wrong "strong" evidence more often than the baseline
 - **THEN** it is not adopted for the gap analysis, and the report says why
+
+### Requirement: Saved outputs can be scored again
+
+When a measure that needs no judge is added or changed, the benchmark SHALL be able to score the outputs of earlier runs again without calling a model, so that every version is compared by the same measures. Scoring again SHALL keep what the judges found.
+
+#### Scenario: A measure added after the baseline
+
+- **WHEN** a new measure is added and an earlier run's outputs are scored again
+- **THEN** its results gain the new measure, no model is called, and its judged measures are unchanged
 
 ### Requirement: The report shows before, after and percentage per step
 

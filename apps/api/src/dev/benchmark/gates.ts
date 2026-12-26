@@ -32,6 +32,8 @@ export const GATES: Record<Step, Record<string, Rule>> = {
     roles_kept: { better: 'higher', within: 'spread' },
     must_have_keyword_coverage: { better: 'higher', within: 'spread' },
     lead_bullet_relevance: { better: 'higher', within: 'spread' },
+    figures_kept: { better: 'higher', within: 'spread' },
+    terms_kept: { better: 'higher', within: 'spread' },
     jargon_phrases: { better: 'lower', within: 'spread' },
     first_person: { better: 'lower', within: 'spread' },
   },

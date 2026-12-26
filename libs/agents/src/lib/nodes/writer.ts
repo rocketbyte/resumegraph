@@ -4,8 +4,13 @@ import {
   enforceBulletBudget,
   groundLocations,
   groundSkills,
+  keepTitles,
+  leadWithProof,
+  ownHeadline,
   placementViolations,
   qualitySignals,
+  rolesLeftOut,
+  unplacedAnswers,
   unsupportedClaims,
   type AnswerAttribution,
   type GapReport,
@@ -19,6 +24,9 @@ import { writerMessages, type WriterAnswer } from '../prompts.js';
 import { nodeSpan, usageAttributes } from '../node-span.js';
 import type { PipelineDeps } from '../state.js';
 import type { NodeUsage } from '../step-usage.js';
+
+/** The attempts that may be sent back for something other than an untruth. */
+const TIDY_CHECKS = 2;
 
 export interface WriterInput {
   resume_text: string;
@@ -77,6 +85,8 @@ export function makeWriter(deps: PipelineDeps) {
 
     return nodeSpan(deps, 'writer', step.model, async (span) => {
       let rejected = 0;
+      let rolesAskedFor = 0;
+      let checks = 0;
       /* Per kind, summed across attempts — what the model tried to invent. */
       const unsupported: Record<string, number> = {};
       const { value, usage } = await callWithRepair(
@@ -97,7 +107,7 @@ export function makeWriter(deps: PipelineDeps) {
             /*
              * ONE correction for every honesty rule, so a response with a
              * misplaced answer AND an invented figure costs one repair, not two.
-             * Style is never repaired here — it is measured below.
+             * Style alone is measured below, except a first-person word.
              */
             (tailored) => {
               const complaints: string[] = [];
@@ -126,17 +136,57 @@ export function makeWriter(deps: PipelineDeps) {
               }
               const correction = CORRECTIONS.unsupported(claims);
               if (correction) complaints.push(correction);
+              /*
+               * Never on the last attempt. A resume without an old internship,
+               * or with a stray "my", is worth having; failing the run is not.
+               */
+              checks++;
+              if (checks <= TIDY_CHECKS) {
+                if (grounding) {
+                  const leftOut = rolesLeftOut(
+                    tailored.resume_object,
+                    input.resume_text,
+                    grounding,
+                  );
+                  rolesAskedFor += leftOut;
+                  if (leftOut > 0)
+                    complaints.push(CORRECTIONS.rolesLeftOut(leftOut));
+                  const unplaced = unplacedAnswers(
+                    asResumeObject(tailored.resume_object),
+                    tailored.answer_placements,
+                    attributions,
+                    grounding,
+                  );
+                  if (unplaced.length > 0)
+                    complaints.push(CORRECTIONS.unplaced(unplaced));
+                }
+                const { first_person } = qualitySignals(
+                  tailored.resume_object,
+                  input.job_spec,
+                );
+                if (first_person > 0) complaints.push(CORRECTIONS.firstPerson);
+              }
               return complaints.length > 0 ? complaints.join('\n\n') : null;
             },
         },
       );
 
-      const { tailored: budgeted, trimmed } = enforceBulletBudget(value);
+      const { tailored: budgeted, trimmed } = enforceBulletBudget(
+        leadWithProof(value, input.job_spec),
+      );
       const { resume: grounded, dropped } = groundSkills(
-        groundLocations(budgeted.resume_object, input.resume_text),
+        groundLocations(
+          grounding
+            ? keepTitles(budgeted.resume_object, input.resume_text, grounding)
+            : budgeted.resume_object,
+          input.resume_text,
+        ),
         claimSources,
       );
-      const result = { ...budgeted, resume_object: grounded };
+      const result = {
+        ...budgeted,
+        resume_object: ownHeadline(grounded, input.job_spec.title),
+      };
       const signals = qualitySignals(result.resume_object, input.job_spec);
 
       span.setAttributes({
@@ -146,6 +196,7 @@ export function makeWriter(deps: PipelineDeps) {
         // Counts only — never an employer, a requirement, or a bullet.
         'cvgs.placements': result.answer_placements.length,
         'cvgs.placements_rejected': rejected,
+        'cvgs.roles_asked_for': rolesAskedFor,
         'cvgs.unsourced_figures': unsupported['figures'] ?? 0,
         'cvgs.unknown_employers': unsupported['employers'] ?? 0,
         'cvgs.unsupported_titles': unsupported['titles'] ?? 0,

@@ -12,7 +12,7 @@ import { BULLET_BUDGET } from './resume-quality.js';
 describe('resume knowledge base', () => {
   it('validates as structured data with a version and rules', () => {
     const parsed = KnowledgeBaseSchema.parse(KNOWLEDGE_BASE);
-    expect(parsed.version).toBe('2026.3');
+    expect(parsed.version).toBe('2026.4');
     expect(parsed.rules.length).toBeGreaterThan(0);
   });
 

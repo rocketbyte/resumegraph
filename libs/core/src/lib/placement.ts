@@ -105,6 +105,30 @@ export function groundingRoleKeys(grounding: ResumeObject): Set<string> {
 }
 
 /**
+ * The answers that belong to a role of this resume and that no bullet cites.
+ * One whose role the resume does not have is not counted: it may not add it.
+ */
+export function unplacedAnswers(
+  tailored: ResumeObject,
+  placements: readonly AnswerPlacement[],
+  attributions: AttributionsByRequirement,
+  grounding: ResumeObject,
+): string[] {
+  const groundingKeys = groundingRoleKeys(grounding);
+  const cited = new Set(placements.flatMap((p) => p.requirement_ids));
+  return [...attributions]
+    .filter(
+      ([id, attribution]) =>
+        attribution?.kind === 'roles' &&
+        !cited.has(id) &&
+        tailored.experience.some((entry) =>
+          resolveNamedRole(entry, attribution.role_keys, groundingKeys),
+        ),
+    )
+    .map(([id]) => id);
+}
+
+/**
  * Every declared placement that the candidate's attribution does not support.
  *
  * Pure. Empty means every answer the writer says it used sits under a role the

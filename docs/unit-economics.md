@@ -19,8 +19,8 @@ Capacity and rate limits are in `docs/production-capacity.md`.
 | Firestore (`nam5`)      | $0.06 per 100k reads, $0.18 per 100k writes; free: 50k reads, 20k writes a day | GCP pricing                    |
 | PayPal                  | 3.49% + $0.49 a charge (US standard); **+1.5% on international payments**      | PayPal account → fees          |
 
-Every step runs on Haiku 5.5. Sonnet 5 is only the fallback, for a third attempt or a refusal, and no
-run of the final benchmark needed it.
+Every step runs on Haiku 5.5. Sonnet 5 is only the fallback, for a third attempt or a refusal. One
+run in 36 of the letter needed it in the final benchmark, and none of the writer's.
 
 ## 2. What an action costs
 

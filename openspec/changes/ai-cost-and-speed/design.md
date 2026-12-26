@@ -152,6 +152,23 @@ The writer's prompt may be adjusted for Haiku 5.5 against the faults the probe f
 
 "No worse" means within the spread between the baseline's own repeats. The blind comparison shows a judge model (Opus 5.6, on made-up data only) both versions in random order. It is lost when the current version is preferred in more than 60% of the cases that have a winner. The owner also reads six before/after pairs before the writer's model changes.
 
+**The writer's gate also measures detail.** The first final run passed every rule while its bullets were 7% shorter, for 11 of the 12 people: nothing measured length or lost detail. Two measures were added to the gate, each "no worse", and one to the report:
+
+- `figures_kept`, the share of the figures in the candidate's jobs and placed answers that the new resume still states;
+- `terms_kept`, the share of the case's labelled tools and names that it still mentions;
+- `words_per_bullet`, the average length of a bullet, reported without a gate. Some of the baseline's extra words were padding nobody stated ("handling transactions accurately"), and a rule on length would ask for it back.
+
+Scored this way, the first final run fails: it kept 91.3% of the figures against 94.2%. The baseline and the first final run were scored again from their saved outputs, so all versions have the same measures.
+
+**What wording could not settle is settled in code** (`resume-quality.ts`, applied in the writer):
+
+- `leadWithProof` moves the first bullet that names a must-have to the top of its role. Asking for it in the prompt made the score worse.
+- `keepTitles` restores each role's title as the resume states it.
+- A dropped role, an unused answer or a first-person word is sent back, on the first two attempts only, so it never fails a run: a resume without an old internship is still worth having. The correction asks for every other bullet word for word, because a second answer written afresh lost figures.
+- `ownHeadline` replaces a posting's title at the start of the headline when the candidate never held it.
+
+**The headline is the candidate's own title**, then the strengths this job asks for (knowledge base `2026.4`). The rule used to be "mirrors the job title", and about a third of the details the judge listed were a title nobody had held. Cover letters read the same group of rules, so they are measured again too.
+
 ### D5. The last attempt goes to a stronger model
 
 Today a rejected answer is retried up to twice on the same model. The bound stays at three attempts, but the third uses the step's `fallback`. A refusal goes straight to the fallback once, because the same model usually refuses again and Haiku 5.5 has no server-side fallback. A response cut off at the output limit is still never repeated.

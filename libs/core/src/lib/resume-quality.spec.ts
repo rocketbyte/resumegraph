@@ -4,6 +4,9 @@ import {
   careerYears,
   groundLocations,
   groundSkills,
+  leadWithProof,
+  ownHeadline,
+  rolesLeftOut,
   unsupportedClaims,
   enforceBulletBudget,
   qualitySignals,
@@ -75,6 +78,84 @@ describe('bullet budget', () => {
       tailored: input,
       trimmed: 0,
     });
+  });
+});
+
+describe('proof first', () => {
+  const job = {
+    requirements: [
+      {
+        id: 'go',
+        text: 'Go',
+        priority: 'must_have' as const,
+        keywords: ['Go'],
+      },
+    ],
+  };
+
+  it('opens a role with the bullet that proves a must-have, answers following it', () => {
+    const input = tailored(
+      [
+        entry('A', 'Present', [
+          'Used Google Docs',
+          'Ran on-call',
+          'Built it in Go',
+        ]),
+      ],
+      [
+        { entry_index: 0, bullet_index: 2, requirement_ids: ['go'] },
+        { entry_index: 0, bullet_index: 0, requirement_ids: ['docs'] },
+      ],
+    );
+    const out = leadWithProof(input, job);
+    expect(out.resume_object.experience[0].bullets).toEqual([
+      'Built it in Go',
+      'Used Google Docs',
+      'Ran on-call',
+    ]);
+    expect(out.answer_placements.map((p) => p.bullet_index)).toEqual([0, 1]);
+  });
+});
+
+describe('the headline', () => {
+  const headline = (text: string, title = 'Data Engineer') =>
+    ownHeadline(
+      {
+        headline: text,
+        experience: [{ ...entry('A', 'Present', ['x']), title }],
+      },
+      'Lead Data Engineer',
+    ).headline;
+
+  it('claims no title from the posting that the candidate never held', () => {
+    expect(headline('Lead Data Engineer')).toBe('Data Engineer');
+    expect(headline('Lead Data Engineer | Airflow, dbt')).toBe(
+      'Data Engineer | Airflow, dbt',
+    );
+    expect(headline('Lead Data Engineer | Data Engineer, Airflow')).toBe(
+      'Data Engineer, Airflow',
+    );
+  });
+
+  it('keeps a title that was held, and a stated move', () => {
+    expect(headline('Lead Data Engineer', 'Lead Data Engineer')).toBe(
+      'Lead Data Engineer',
+    );
+    expect(headline('Data Engineer moving to Lead Data Engineer')).toBe(
+      'Data Engineer moving to Lead Data Engineer',
+    );
+  });
+});
+
+describe('roles of the resume', () => {
+  it('counts a role that was dropped, not one only the career record has', () => {
+    const [a, b, c] = ['Acme', 'Birch', 'Cedar'].map((name) =>
+      entry(name, '2020-01', ['x']),
+    );
+    const record = tailored([a, b, c]).resume_object as never;
+    const text = 'Engineer, Acme\nEngineer, Birch';
+    expect(rolesLeftOut({ experience: [a] }, text, record)).toBe(1);
+    expect(rolesLeftOut({ experience: [a, b] }, text, record)).toBe(0);
   });
 });
 
@@ -151,6 +232,7 @@ describe('quality signals', () => {
         summary: 'I am a results-driven engineer who leveraged Go.',
         skills: [{ category: 'Backend', items: ['Go'] }],
         experience: [entry('A', 'Present', ['Built a robust API in Go'])],
+        certifications: [],
       },
       {
         requirements: [

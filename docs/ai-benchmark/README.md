@@ -16,6 +16,9 @@ pnpm nx run api:ai-benchmark --label baseline --limit 10
 pnpm nx run api:ai-benchmark --label writer-haiku --limit 10 --repeats 1 \
   --steps writer --candidate writer=claude-haiku-5-5 --against baseline
 
+# A measure was added: score what an earlier run wrote again. Free.
+pnpm nx run api:ai-benchmark --rescore baseline
+
 # The product after the change, then the before and after of every step.
 pnpm nx run api:ai-benchmark --label final --limit 10 --against baseline
 pnpm nx run api:ai-benchmark --report

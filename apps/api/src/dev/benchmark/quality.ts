@@ -1,7 +1,9 @@
 import {
+  figuresIn,
   isPresentDate,
   placementViolations,
   qualitySignals,
+  resumeObjectToText,
   rolesAsGrounding,
   unsourcedFiguresIn,
   unsupportedClaims,
@@ -67,6 +69,37 @@ function gapAnalyst(c: BenchmarkCase, out: StepOutputs['gap_analyst']) {
   };
 }
 
+/**
+ * How much of what the candidate stated is still there. A bullet that got
+ * shorter by dropping its tool or its number breaks no honesty rule. The length
+ * itself is reported and has no gate: padding would pass one.
+ */
+function detailKept(c: BenchmarkCase, resume: ResumeObject) {
+  const text = resumeObjectToText(resume);
+  const bullets = resume.experience.flatMap((role) => role.bullets);
+  const stated = [
+    ...c.resume.experience.flatMap((role) => role.bullets),
+    ...c.answers
+      .filter((a) => a.attribution?.kind === 'roles')
+      .map((a) => a.answer),
+  ];
+  const figures = [...new Set(stated.flatMap(figuresIn))];
+  const given = new Set(figuresIn([resume.summary, ...bullets].join('\n')));
+  return {
+    words_per_bullet:
+      bullets.join(' ').split(/\s+/).filter(Boolean).length /
+      Math.max(bullets.length, 1),
+    figures_kept: share(
+      count(figures, (f) => given.has(f)),
+      figures.length,
+    ),
+    terms_kept: share(
+      count(c.keep, (term) => mentions(text, term)),
+      c.keep.length,
+    ),
+  };
+}
+
 function writer(c: BenchmarkCase, out: StepOutputs['writer']) {
   const resume = asResumeObject(out.resume_object);
   const grounding = rolesAsGrounding(c.gap.roles);
@@ -112,6 +145,7 @@ function writer(c: BenchmarkCase, out: StepOutputs['writer']) {
     jargon_phrases: signals.jargon_phrases,
     first_person: signals.first_person,
     summary_words: signals.summary_words,
+    ...detailKept(c, resume),
   };
 }
 

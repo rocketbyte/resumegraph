@@ -253,6 +253,30 @@ describe('adopting a candidate', () => {
     ]);
   });
 
+  it('refuses a writer that is shorter because it left facts out', async () => {
+    const steps = ['writer'] as const;
+    const first = outputs();
+    const { results: baseline } = await run({ steps, outputs: first });
+    const { results: candidate } = await run({
+      steps,
+      outputs: outputs(first.saved),
+      // Every role is kept and nothing is invented: only the figures are gone.
+      llm: oracleLlm((_system, right) => {
+        const draft = structuredClone(right) as {
+          resume_object: { experience: { bullets: string[] }[] };
+        };
+        for (const role of draft.resume_object.experience) {
+          role.bullets = role.bullets.map((b) => b.replace(/\d[\d,.]*/g, ''));
+        }
+        return draft;
+      }),
+    });
+    expect(candidate.runs[0].quality?.['unsupported_claims']).toBe(0);
+    expect(
+      gateFailures('writer', baseline, candidate).map((f) => f.measure),
+    ).toContain('figures_kept');
+  });
+
   it('refuses a gap analysis that finds proof that is not there', async () => {
     const steps = ['gap_analyst'] as const;
     const { results: baseline } = await run({ steps });

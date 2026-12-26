@@ -52,6 +52,8 @@ Tests stay few: only behavior a user or the bill would notice. Checks and benchm
 - [x] 6.4 `libs/agents`, `apps/api`: tune the writer's prompt for Haiku 5.5, then compare candidates for the writer and the letter. If the writer fails its gate, it stays on Sonnet 5.
 - [ ] 6.5 **Owner:** read six before/after resume pairs and approve the writer's model.
 - [x] 6.6 `libs/agents`: set the writer, the letter, every fallback and every output limit.
+- [x] 6.7 `apps/api`: measure the detail a resume keeps (`figures_kept` and `terms_kept` in the writer's gate, `words_per_bullet` in the report) and score the saved outputs again without calling a model.
+- [x] 6.8 `libs/agents`: have the writer keep every detail the source states, without inventing more, and measure it against the baseline and against the version before this fix.
 
 ## 7. Report and close
 

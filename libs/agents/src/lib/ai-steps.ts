@@ -174,7 +174,9 @@ const STEPS: AiSteps = {
       '1. Experience. Write an entry for EVERY role in the current resume: the ' +
       'oldest, the least relevant, an internship, two titles at one employer. To ' +
       'save space cut bullets, never a role; one bullet is enough for a role that ' +
-      'does not matter here. Then rewrite the bullets.\n' +
+      'does not matter here. A requirement whose proof is strong or partial, ' +
+      'nice-to-have too, rests on a line of the resume: find that line and keep it ' +
+      'as a bullet, before any other. Then rewrite the bullets.\n' +
       '2. Answers. Each of the ANSWERS TO PLACE becomes a bullet in the role it ' +
       'names, or part of one. They are what the candidate added for this job, so ' +
       'make room for all of them; when a bullet already says it, that bullet is ' +
@@ -188,7 +190,11 @@ const STEPS: AiSteps = {
       '4. Go through the must-have requirements once more. Where the resume or an ' +
       'answer proves one, its keywords appear in a bullet and in the skills, in ' +
       "the posting's own words.\n\n" +
-      'REWRITING A BULLET changes its words, never its facts. Say what the source ' +
+      'REWRITING A BULLET changes its words, never its facts. Keep every figure, ' +
+      'tool, name, scope and result the source gives for that work: shorten the ' +
+      'wording around them, never by leaving one out. A bullet merged from two of ' +
+      'the same role holds the facts of both; the work of two roles is never ' +
+      'merged. Then say what the source ' +
       'says and stop there: no tool, purpose, result, frequency, scale, audience or ' +
       'quality it does not state, even when it is very likely true. A tool listed ' +
       'only under skills stays under skills. Someone who took part did not lead.\n\n' +
@@ -202,7 +208,7 @@ const STEPS: AiSteps = {
       'skills without naming a job, or list its requirement in still_missing.',
     message: ({ resume, role, answers, toPlace, forSummary }) => [
       `CURRENT RESUME:\n${resume}`,
-      `TARGET ROLE:\n${role}\n\nCANDIDATE ANSWERS:\n${answers}\n\nANSWERS TO PLACE: ${toPlace || '(none)'}\n\nANSWERS FOR THE SUMMARY OR SKILLS: ${forSummary || '(none)'}\n\nThe answers say "I", "me" and "my". The resume never does, not even at the end of a bullet.`,
+      `TARGET ROLE:\n${role}\n\nCANDIDATE ANSWERS:\n${answers}\n\nANSWERS TO PLACE: ${toPlace || '(none)'}\n\nANSWERS FOR THE SUMMARY OR SKILLS: ${forSummary || '(none)'}\n\nThe answers say "I", "me" and "my". The resume never does, not even at the end of a bullet.\n\nBefore you finish, check two things:\n1. Each "must" line above whose proof is strong or partial, or that an answer covers: its keywords are in the resume letter for letter, not reworded, in the bullet that proves it. Where the proof does not reach the keyword, leave it out.\n2. The bullets of each role. Where a role has fewer than its budget and the resume says more about it, add the line you left out, one with a figure first.`,
     ],
   },
 
@@ -406,6 +412,23 @@ export const CORRECTIONS = {
   misplaced,
   /** A resume or letter states what the candidate did not. Null when it does not. */
   unsupported,
+  /** The resume lost a role. Counts only, like every correction. */
+  rolesLeftOut: (count: number): string =>
+    `Your answer leaves out ${count} of the roles in the current resume. ` +
+    'Return the full resume with an entry for every role it has, one bullet ' +
+    'where a role matters little here. Copy every bullet you already wrote word ' +
+    'for word, figures included: add the missing roles, and shorten nothing to ' +
+    'make room for them.',
+  /** An answer the candidate placed at a role was not used there. */
+  unplaced: (ids: readonly string[]): string =>
+    `No bullet uses these answers: ${ids.join(', ')}. Return the full resume ` +
+    'with each one in a bullet of a role it names, cited in answer_placements. ' +
+    'Copy every other bullet word for word, figures included.',
+  /** The resume speaks as "I". */
+  firstPerson:
+    'The resume says "I", "me", "my", "we" or "our" somewhere. Return the full ' +
+    'resume with those places reworded, or left out where they only say what the ' +
+    'candidate did not do. Copy everything else word for word.',
   /** The translation has more or fewer strings than were sent. */
   wrongCount: (returned: number, expected: number): string =>
     `You returned ${returned} strings for ${expected} inputs. ` +

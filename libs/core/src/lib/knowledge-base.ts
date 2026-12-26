@@ -227,7 +227,7 @@ const RULES: readonly Rule[] = [
     id: 'six-second-scan',
     dimension: 'recruiter-attractiveness',
     statement:
-      'Make the top third prove the target title; the headline mirrors the job title.',
+      'Make the top third prove the fit for the target title. The headline is the title the candidate holds or last held, exactly as the resume states it, then the two or three proven strengths this job asks for; never the posting’s title unless the candidate held it.',
     rationale:
       'Recruiters triage in about six seconds; the top of the page decides the first cut.',
   },
@@ -250,6 +250,6 @@ const RULES: readonly Rule[] = [
 ];
 
 export const KNOWLEDGE_BASE: KnowledgeBase = KnowledgeBaseSchema.parse({
-  version: '2026.3',
+  version: '2026.4',
   rules: RULES,
 });

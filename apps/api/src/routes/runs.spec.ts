@@ -933,10 +933,11 @@ describe('a finished run enriches the record', () => {
     ...sampleTailored,
     resume_object: {
       ...record,
-      experience: [{ ...acme, bullets: [...acme.bullets, NEW_BULLET] }],
+      // Proof of a must-have leads its role, so this order is kept as it is.
+      experience: [{ ...acme, bullets: [NEW_BULLET, ...acme.bullets] }],
     },
     answer_placements: [
-      { entry_index: 0, bullet_index: 1, requirement_ids: ['terraform'] },
+      { entry_index: 0, bullet_index: 0, requirement_ids: ['terraform'] },
     ],
   };
 
@@ -1121,8 +1122,8 @@ describe('a finished run enriches the record', () => {
       await app.request(`/runs/${created.run_id}`),
     );
     expect(view.result?.resume_object.experience[0].bullets).toEqual([
-      'Ran the platform',
       NEW_BULLET,
+      'Ran the platform',
     ]);
   });
 });

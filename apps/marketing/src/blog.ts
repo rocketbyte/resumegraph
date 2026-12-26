@@ -353,7 +353,7 @@ export const RULE_ES: Record<string, { statement: string; rationale: string }> =
     },
     'six-second-scan': {
       statement:
-        'Haz que el primer tercio de la página demuestre el puesto objetivo; el titular refleja el título de la oferta.',
+        'Haz que el primer tercio de la página demuestre que encajas en el puesto objetivo. El titular es el puesto que tienes o tuviste por último, tal como figura en tu currículum, seguido de las dos o tres fortalezas demostradas que pide la oferta; nunca el título de la oferta si no lo has tenido.',
       rationale:
         'Quien revisa criba en unos seis segundos; lo alto de la página decide el primer corte.',
     },
