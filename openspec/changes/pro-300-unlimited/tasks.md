@@ -12,7 +12,7 @@
 - [ ] 1.1 `PLANS`: Pro `limit` 300; `translations`, `source_additions` and `assessments` `null`; new
       `cover_letters` (`null` on Pro, `'shared'` on Free and Starter). `planTranslations` and
       `planSourceAdditions` return `number | null`; `planAllowance` reads `null` as no limit. (libs/core)
-- [ ] 1.2 The daily safety limits as catalog data (25, and 10 for assessments), read by both the
+- [ ] 1.2 The daily safety limits as catalog data (25, 40 for cover letters and 10 for assessments), read by both the
       limiter and the copy. (libs/core)
 - [ ] 1.3 The `cover_letter` operation in `decideReservation` and `availability` (design D4), with its counter in `Usage` and a reservation source for "included with its credit". Tests: Pro, Free, a cancelled plan, a credit-funded run. (libs/core)
 - [ ] 1.4 `UsageViewSchema`: nullable limits for translations and career profile additions. (libs/core)

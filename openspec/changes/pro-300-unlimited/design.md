@@ -87,16 +87,16 @@ each month, after PayPal's domestic fee, assessments included:
 
 | Pro term  | Kept after fee | Heavy real use | Heavy use at 2¢ a resume | Every daily limit, all month |
 | --------- | -------------: | -------------: | -----------------------: | ---------------------------: |
-| Monthly   |         $28.41 |     **$24.60** |               **$20.28** |                   **$14.75** |
-| Quarterly |         $22.95 |     **$19.14** |               **$14.82** |                    **$9.29** |
-| Annual    |         $19.21 |     **$15.40** |               **$11.08** |                    **$5.55** |
+| Monthly   |         $28.41 |     **$24.60** |               **$20.28** |                   **$14.21** |
+| Quarterly |         $22.95 |     **$19.14** |               **$14.82** |                    **$8.75** |
+| Annual    |         $19.21 |     **$15.40** |               **$11.08** |                    **$5.01** |
 
 - **Heavy real use, $3.81:** 300 resumes ($2.34), 100 letters ($0.12), 100 translations ($0.24), 150 career
   profile additions ($0.45), 100 resumes written again ($0.46) and 20 assessments, all with new questions
   ($0.20).
 - **At 2 cents, $8.13:** resumes, rewrites and assessments at about twice their cost or more.
-- **Every daily limit, $13.67:** 300 resumes, then every day for 30 days 25 letters, 25 translations and 25
-  additions ($4.88), 25 resumes written again ($3.45) and 10 assessments with new questions ($3.00). Even this
+- **Every daily limit, $14.21:** 300 resumes, then every day for 30 days 40 letters, 25 translations and 25
+  additions ($5.42), 25 resumes written again ($3.45) and 10 assessments with new questions ($3.00). Even this
   account does not lose money, at the measured cost and without an affiliate.
 - **With an affiliate's share** (30% of monthly, 20% of longer terms) a heavy real user still leaves $15.62, $14.35
   and $11.41.
@@ -108,13 +108,14 @@ each month, after PayPal's domestic fee, assessments included:
 | ------------------------------ | -------------- | -------- |
 | Making a resume                | 20 (as today)  | none     |
 | Writing the same resume again  | 20 (as today)  | 25 (new) |
-| Cover letter                   | 20 (new)       | 25 (new) |
+| Cover letter                   | 20 (new)       | 40 (new) |
 | Translation that calls a model | 20 (new)       | 25 (new) |
 | Career profile addition        | 20 (as today)  | 25 (new) |
 | Assessment graded              | 30 (as today)  | 10 (new) |
 | Download                       | 120 (as today) | none     |
 
-- 25 a day is one every 38 minutes for 16 hours. Ten assessments take about three and a half hours.
+- 25 a day is one every 38 minutes for 16 hours. Cover letters get 40, because resumes have no daily limit and each
+  one can need a letter. The extra 15 cost at most about $0.54 a month. Ten assessments take about three and a half hours.
 - **No work that calls a model is left without a limit** (the owner's rule, 2026-12-26). "Unlimited" is what a person
   experiences, never what the server allows. A new feature that calls a model needs its limit before it ships.
 - **Writing a resume again had only an hourly limit**, although it runs the most expensive step and draws no allowance:
@@ -171,8 +172,8 @@ urgency, no "most popular", no invented numbers. Figures in braces come from the
 | 7   | The coach, match report, career profile, templates, plain text and tracker lines, as on Free | Las mismas líneas que en Gratis                                                |
 
 **Beside Pro's list, in normal text, not a footnote:** "Unlimited means no monthly limit. To stop automated use, each
-feature allows up to {25} a day, and assessments {10}." / "Ilimitado significa sin límite mensual. Para evitar el uso
-automatizado, cada función permite hasta {25} al día, y las evaluaciones {10}."
+feature allows up to {25} a day, cover letters {40} and assessments {10}." / "Ilimitado significa sin límite mensual. Para evitar el uso
+automatizado, cada función permite hasta {25} al día, las cartas de presentación {40} y las evaluaciones {10}."
 
 **When the 300 are used:** "Your resumes come back on {January 1}. Everything else keeps working." / "Tus currículums
 vuelven el {1 de enero}. Todo lo demás sigue funcionando." The existing way to buy more stays beside it.
@@ -234,7 +235,7 @@ fails on every plan, in both languages. The same rule replaces the ones in the m
 - **Assessments share one daily generation budget across all accounts** in Synapset ($20 by default). If it is spent,
   topics without questions wait until the next day and stored ones keep working → ten a day keeps one account to
   about 10 cents of it.
-- **The daily limit weakens the word "unlimited"** → it is 25 a day and stated beside the claim.
+- **The daily limit weakens the word "unlimited"** → it is 25 a day, 40 for letters, and stated beside the claim.
 
 ## Deferred
 
