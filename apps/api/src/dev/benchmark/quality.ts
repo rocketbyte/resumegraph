@@ -137,7 +137,7 @@ function topOfResume(c: BenchmarkCase, resume: ResumeObject) {
  * result of zero is a good sign and not a proof.
  */
 const LIMITS =
-  /\b(?:(?:with(?:out| no)|no) direct reports|areas? to (?:build|develop|improve)|outside (?:this|the) role|seeking|looking to|(?:kept|written) by the candidate|(?:reviewed|checked|approved) by|(?:reviews|approves|handles) (?:them|their)|sin personas a cargo|áreas? de mejora|busco|revisad[oa]s? por)\b/giu;
+  /\b(?:(?:with(?:out| no)|no) direct reports|areas? to (?:build|develop|improve)|outside (?:this|the) role|seeking|looking to|not yet|(?:in|on) the resume|to be added|(?:kept|written) by the candidate|(?:reviewed|checked|approved) by|(?:reviews|approves|handles) (?:them|their)|sin personas a cargo|áreas? de mejora|busco|revisad[oa]s? por)\b/giu;
 
 const PHRASE = 5;
 const phrases = (text: string): string[] => {

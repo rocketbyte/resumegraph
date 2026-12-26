@@ -27,7 +27,7 @@ const impersonal = (text: string) =>
 function writtenResume(c: BenchmarkCase) {
   const experience = c.resume.experience.map((role) => ({
     ...role,
-    bullets: role.bullets.slice(0, 2).map(impersonal),
+    bullets: role.bullets.map(impersonal),
   }));
   const answer_placements = c.answers.flatMap((a) => {
     if (a.attribution?.kind !== 'roles') return [];
@@ -37,8 +37,15 @@ function writtenResume(c: BenchmarkCase) {
       experience[entry_index].bullets.push(impersonal(a.answer)) - 1;
     return [{ entry_index, bullet_index, requirement_ids: [a.requirement_id] }];
   });
+  const required = c.job.requirements
+    .filter((r) => r.priority === 'must_have')
+    .map((r) => r.keywords[0]);
   return {
-    resume_object: { ...c.resume, experience },
+    resume_object: {
+      ...c.resume,
+      experience,
+      summary: `${c.resume.summary} ${required.join(', ')}`,
+    },
     changes: [],
     answer_placements,
     still_missing: [],

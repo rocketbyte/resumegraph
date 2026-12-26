@@ -434,7 +434,24 @@ export const CORRECTIONS = {
   unplaced: (ids: readonly string[]): string =>
     `No bullet uses these answers: ${ids.join(', ')}. Return the full resume ` +
     'with each one in a bullet of a role it names, cited in answer_placements. ' +
-    'Where an answer says both what was done and what was not, write the part that was done; leave out only one with nothing done in it. Copy every other bullet word for word, figures included.',
+    'Where an answer says both what was done and what was not, the part that was done is a bullet: "I set no budgets, but I check the till every night" becomes "Check the till every night", cited for that answer even if it falls short of the requirement. Leave out only an answer that tells of no work at all. Copy every other bullet word for word, figures included.',
+  /** The draft leaves out what it has room for. */
+  thin: (roles: readonly number[], unproven: readonly string[]): string =>
+    [
+      roles.length > 0 &&
+        `These roles have room for more bullets: ${roles.map((e) => `experience[${e}]`).join(', ')}. ` +
+          'Where the resume says something about that same role that you left out, ' +
+          'add it: first what proves a requirement, then what has a figure. Add ' +
+          'nothing to a role the resume says no more about.',
+      unproven.length > 0 &&
+        `The summary proves too few must-haves. Name the strongest of these in it, in the posting's words: ${unproven.join(', ')}. ` +
+          'Say only what the resume or an answer states: a skill that is only ' +
+          'listed is named as a skill, and one the candidate does not have is ' +
+          'left out.',
+      'Return the full resume. Copy every bullet you already wrote word for word, figures included. The summary says its proof in other words than the bullets.',
+    ]
+      .filter(Boolean)
+      .join('\n'),
   /** The resume speaks as "I". */
   firstPerson:
     'The resume says "I", "me", "my", "we" or "our" somewhere, or speaks of ' +

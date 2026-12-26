@@ -10,6 +10,7 @@ import {
   ownHeadline,
   tidySkills,
   rolesLeftOut,
+  roomForMore,
   unsupportedClaims,
   enforceBulletBudget,
   qualitySignals,
@@ -237,6 +238,46 @@ describe('roles of the resume', () => {
   });
 });
 
+describe('a role whose employer the writer lost', () => {
+  it('gets it back from the record', () => {
+    const role = entry('Acme', 'Present', ['x']);
+    const grounding = tailored([role]).resume_object as never;
+    const written = { experience: [{ ...role, company: 'Engineer' }] };
+    expect(
+      keepTitles(written, 'Engineer, Acme, 2010-01', grounding).experience[0]
+        .company,
+    ).toBe('Acme');
+  });
+});
+
+describe('a draft that leaves out what it had room for', () => {
+  const text = `Ada, +44 20 7946 0000
+Acme, Engineer, 2010-01 – Present
+Cut costs by 30%. Supervised 12 people.
+Skills: Excel`;
+  const excel = { id: 'excel', keywords: ['Excel'] };
+  const draft = (summary: string, ...bullets: string[]) =>
+    roomForMore(
+      { summary, experience: [entry('Acme', 'Present', bullets)] },
+      text,
+      [excel],
+      NOW,
+    );
+
+  it('names the role with room and the must-have the summary skips', () => {
+    expect(draft('Engineer.', 'Cut costs by 30%')).toEqual({
+      roles: [0],
+      unproven: ['excel'],
+    });
+  });
+
+  it('asks for nothing when no figure is lost, whatever the dates say', () => {
+    expect(
+      draft('Engineer who uses Excel.', 'Cut costs by 30%', 'Supervised 12'),
+    ).toEqual({ roles: [], unproven: [] });
+  });
+});
+
 describe('a title and the headline', () => {
   it('does not lend a role the longer title of the headline', () => {
     const role = { ...entry('Acme', 'Present', ['x']), title: 'Engineer' };
@@ -401,6 +442,7 @@ describe('first person', () => {
     'Cared for patients with an ICU nurse beside me',
     'My team shipped it',
     'Trained a colleague of mine.',
+    'Word is not demonstrated in the resume',
   ])('is found wherever it stands: %s', (bullet) => {
     expect(count(bullet)).toBe(1);
   });

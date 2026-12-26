@@ -125,7 +125,7 @@ export const sampleTailored: TailoredResume = {
     name: 'Ada Lovelace',
     contact: { email: 'ada@example.com' },
     links: [],
-    summary: 'Site Reliability Engineer',
+    summary: 'Site Reliability Engineer who runs Kubernetes with Terraform',
     skills: [{ category: 'Infrastructure', items: ['Kubernetes'] }],
     experience: [
       {

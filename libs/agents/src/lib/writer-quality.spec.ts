@@ -117,6 +117,17 @@ describe('an honest draft that could read better', () => {
     ]);
   });
 
+  it('is asked once, and only once, for what it had room to say', async () => {
+    const thin = {
+      ...sampleTailored,
+      resume_object: { ...sampleTailored.resume_object, summary: 'Engineer' },
+    };
+    const llm = new FakeLlm([{ value: thin }, { value: thin }]);
+    await makeWriter({ llm })(input);
+    expect(llm.calls).toHaveLength(2);
+    expect(llm.calls[1].messages.at(-1)?.content).toContain('kubernetes');
+  });
+
   it.each([
     ['nothing better comes', [untidy, untidy, untidy]],
     ['the first answer was malformed', [invalid, untidy, untidy]],

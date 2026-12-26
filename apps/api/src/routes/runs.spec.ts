@@ -36,6 +36,7 @@ const groundedTailored = {
   ...sampleTailored,
   resume_object: {
     ...sampleTailored.resume_object,
+    summary: 'SRE who runs Kubernetes with Terraform',
     experience: sampleTailored.resume_object.experience.map((role) => ({
       ...role,
       bullets: [...role.bullets, 'Provisioned the estate with Terraform'],
@@ -645,7 +646,7 @@ describe('answer attribution', () => {
     courses: [],
     passions: [],
     languages: [],
-    summary: 'SRE',
+    summary: 'SRE who runs Kubernetes with Terraform',
     skills: [],
     experience: [acme],
     education: [],
@@ -914,7 +915,7 @@ describe('a finished run enriches the record', () => {
     courses: [],
     passions: [],
     languages: [],
-    summary: 'SRE',
+    summary: 'SRE who runs Kubernetes with Terraform',
     skills: [],
     experience: [acme],
     education: [],

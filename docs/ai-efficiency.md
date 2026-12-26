@@ -151,9 +151,33 @@ Reading the resumes showed faults no measure caught. Three were added, and the w
   management" as a skill of someone who trains two people, and a headline that names a move for what is
   only a step up.
 
+### After #182: a thin first draft is asked for once more
+
+Code finds roles with room while a figure of the resume is missing, and summaries that skip a proven
+must-have, and sends the first draft back once.
+
+| Measure                                  | Old product | #181    | #182, judged     | #182, final code, not judged |
+| ---------------------------------------- | ----------- | ------- | ---------------- | ---------------------------- |
+| Stated figures kept (needs 93.6%)        | 94.2%       | 92.9%   | 94.0%            | 94.6%                        |
+| Summary proves two must-haves            | 97.2%       | 93.1%   | 100%             | 98.6%                        |
+| Roles kept, with their title             | 96.1%       | 95.8%   | 100%             | 100%                         |
+| Must-have keywords                       | 77.3%       | 78.5%   | 81.7%            | 78.0%                        |
+| Details nobody stated, per resume        | 3.17        | 1.94    | 2.00             |                              |
+| Summary copied from the bullets          | 6.1%        | 6.2%    | **8.2%, missed** | 6.2%                         |
+| Limits stated, per resume                | 0.08        | 0       | 0.08             | 0                            |
+| Preferred to the old product, read blind |             | 10/12   | 11/12            |                              |
+| Cost, cold cache                         | $0.0354     | $0.0015 | $0.0030          | $0.0031                      |
+
+- **The final code was not judged**, and the owner accepted it so on 2026-12-26. After the judged run two things changed: a second draft keeps its
+  summary in other words, and "not yet demonstrated in the resume" is sent back. The judged run had
+  written that once and the measure missed it; the measure was widened and every run scored again.
+- **An example leaked**: "coach two new cooks" in a correction became "two new staff accountants" in a
+  resume. Examples in corrections share no words with what people do.
+- **A role lost its employer** once, to its own title. Code gives it back from the record.
+
 ## What it cost to find out
 
-**#181 spent $1.16 of the approved $1.20**, for six trials and one judged run of the writer and the letter:
+**#182 spent $0.73 of the approved $0.82**, $12.40 in all. **#181 spent $1.16 of the approved $1.20**, for six trials and one judged run of the writer and the letter:
 $11.68 in all. #180 before it: **$10.52 of the approved $10.60**: $7.88 for the baseline, the candidates and the first two final runs, and
 $2.64 for keeping the detail (tuning, judging the writer twice and the letter once). $0.61 of the first
 part measured shorter prompts on the old models by mistake. The checks in the browser made about 20

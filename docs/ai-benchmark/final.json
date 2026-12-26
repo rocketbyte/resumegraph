@@ -2345,218 +2345,20 @@
           "thinking": "off",
           "effort": "medium",
           "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 1019,
-          "cache_read": 6261,
-          "cache_write": 0,
-          "output": 1112,
-          "first_token_ms": 733,
-          "first_part_ms": 1488,
-          "total_ms": 4436,
-          "billed_usd": 0.0007205099999999999,
-          "cold_usd": 0.0014369,
-          "warm_usd": 0.000838785,
-          "same_tokenizer": {
-            "input": 6348,
-            "output": 1119
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 75,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 44,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 2.380952380952381,
-        "limits_stated": 0,
-        "words_per_bullet": 14.2,
-        "figures_kept": 70,
-        "terms_kept": 100,
-        "invented_details": 1
-      },
-      "preferred": "candidate"
-    },
-    {
-      "step": "writer",
-      "case": "backend-engineer",
-      "repeat": 1,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 1019,
-          "cache_read": 6261,
-          "cache_write": 0,
-          "output": 1239,
-          "first_token_ms": 568,
-          "first_part_ms": 1312,
-          "total_ms": 4493,
-          "billed_usd": 0.00078401,
-          "cold_usd": 0.0015004,
-          "warm_usd": 0.000902285,
-          "same_tokenizer": {
-            "input": 6348,
-            "output": 1246
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 75,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 50,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 0,
-        "limits_stated": 0,
-        "words_per_bullet": 13.76923076923077,
-        "figures_kept": 80,
-        "terms_kept": 100,
-        "invented_details": 2
-      }
-    },
-    {
-      "step": "writer",
-      "case": "backend-engineer",
-      "repeat": 2,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 1019,
-          "cache_read": 6261,
-          "cache_write": 0,
-          "output": 1177,
-          "first_token_ms": 562,
-          "first_part_ms": 1318,
-          "total_ms": 4379,
-          "billed_usd": 0.00075301,
-          "cold_usd": 0.0014694,
-          "warm_usd": 0.000871285,
-          "same_tokenizer": {
-            "input": 6348,
-            "output": 1184
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 100,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 50,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 4.25531914893617,
-        "limits_stated": 0,
-        "words_per_bullet": 14,
-        "figures_kept": 70,
-        "terms_kept": 100,
-        "invented_details": 2
-      }
-    },
-    {
-      "step": "writer",
-      "case": "senior-accountant",
-      "repeat": 0,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 1211,
-          "cache_read": 8092,
-          "cache_write": 0,
-          "output": 1854,
-          "first_token_ms": 734,
-          "first_part_ms": 1485,
-          "total_ms": 6923,
-          "billed_usd": 0.00112902,
-          "cold_usd": 0.0020563499999999998,
-          "warm_usd": 0.00147675,
-          "same_tokenizer": {
-            "input": 8371,
-            "output": 1861
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 83,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 49,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 0,
-        "limits_stated": 0,
-        "words_per_bullet": 19.357142857142858,
-        "figures_kept": 50,
-        "terms_kept": 100,
-        "invented_details": 6
-      },
-      "preferred": "candidate"
-    },
-    {
-      "step": "writer",
-      "case": "senior-accountant",
-      "repeat": 1,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
           "outcome": "rejected_check",
-          "input": 1211,
-          "cache_read": 8092,
+          "input": 1019,
+          "cache_read": 6261,
           "cache_write": 0,
-          "output": 1445,
-          "first_token_ms": 425,
-          "first_part_ms": 1167,
-          "total_ms": 5164,
-          "billed_usd": 0.00092452,
-          "cold_usd": 0.00185185,
-          "warm_usd": 0.00127225,
+          "output": 1260,
+          "first_token_ms": 943,
+          "first_part_ms": 1719,
+          "total_ms": 5028,
+          "billed_usd": 0.00079451,
+          "cold_usd": 0.0015109000000000001,
+          "warm_usd": 0.0009127849999999999,
           "same_tokenizer": {
-            "input": 8371,
-            "output": 1452
+            "input": 6348,
+            "output": 1267
           }
         },
         {
@@ -2565,378 +2367,19 @@
           "effort": "medium",
           "max_tokens": 8000,
           "outcome": "accepted",
-          "input": 2750,
-          "cache_read": 8092,
+          "input": 2385,
+          "cache_read": 6261,
           "cache_write": 0,
-          "output": 1647,
-          "first_token_ms": 550,
+          "output": 1348,
+          "first_token_ms": 443,
           "first_part_ms": 1086,
-          "total_ms": 5058,
-          "billed_usd": 0.00117942,
-          "cold_usd": 0.00119112,
-          "warm_usd": 0.00119112,
+          "total_ms": 4242,
+          "billed_usd": 0.0009751100000000001,
+          "cold_usd": 0.00098816,
+          "warm_usd": 0.00098816,
           "same_tokenizer": {
-            "input": 9906,
-            "output": 1654
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 100,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 48,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 8.88888888888889,
-        "limits_stated": 0,
-        "words_per_bullet": 22.384615384615383,
-        "figures_kept": 55.00000000000001,
-        "terms_kept": 85.71428571428571,
-        "invented_details": 3
-      }
-    },
-    {
-      "step": "writer",
-      "case": "senior-accountant",
-      "repeat": 2,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "rejected_check",
-          "input": 1211,
-          "cache_read": 8092,
-          "cache_write": 0,
-          "output": 1552,
-          "first_token_ms": 476,
-          "first_part_ms": 1319,
-          "total_ms": 5622,
-          "billed_usd": 0.00097802,
-          "cold_usd": 0.0019053499999999999,
-          "warm_usd": 0.00132575,
-          "same_tokenizer": {
-            "input": 8371,
-            "output": 1559
-          }
-        },
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 2862,
-          "cache_read": 8092,
-          "cache_write": 0,
-          "output": 1629,
-          "first_token_ms": 590,
-          "first_part_ms": 1233,
-          "total_ms": 5119,
-          "billed_usd": 0.00118162,
-          "cold_usd": 0.0011933199999999999,
-          "warm_usd": 0.0011933199999999999,
-          "same_tokenizer": {
-            "input": 10018,
-            "output": 1636
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 100,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 64,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 8.064516129032258,
-        "limits_stated": 0,
-        "words_per_bullet": 20,
-        "figures_kept": 45,
-        "terms_kept": 100,
-        "invented_details": 3
-      }
-    },
-    {
-      "step": "writer",
-      "case": "account-executive",
-      "repeat": 0,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 922,
-          "cache_read": 5984,
-          "cache_write": 0,
-          "output": 1048,
-          "first_token_ms": 733,
-          "first_part_ms": 1611,
-          "total_ms": 4474,
-          "billed_usd": 0.0006760399999999999,
-          "cold_usd": 0.001360725,
-          "warm_usd": 0.00075778,
-          "same_tokenizer": {
-            "input": 5974,
-            "output": 1055
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 100,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 55,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 7.4074074074074066,
-        "limits_stated": 0,
-        "words_per_bullet": 12.2,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 6
-      },
-      "preferred": "current"
-    },
-    {
-      "step": "writer",
-      "case": "account-executive",
-      "repeat": 1,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 922,
-          "cache_read": 5984,
-          "cache_write": 0,
-          "output": 1037,
-          "first_token_ms": 423,
-          "first_part_ms": 1267,
-          "total_ms": 4002,
-          "billed_usd": 0.00067054,
-          "cold_usd": 0.0013552249999999998,
-          "warm_usd": 0.0007522799999999999,
-          "same_tokenizer": {
-            "input": 5974,
-            "output": 1044
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 60,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 54,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 8.928571428571429,
-        "limits_stated": 0,
-        "words_per_bullet": 11.5,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 4
-      }
-    },
-    {
-      "step": "writer",
-      "case": "account-executive",
-      "repeat": 2,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 922,
-          "cache_read": 5984,
-          "cache_write": 0,
-          "output": 948,
-          "first_token_ms": 503,
-          "first_part_ms": 1244,
-          "total_ms": 3739,
-          "billed_usd": 0.00062604,
-          "cold_usd": 0.001310725,
-          "warm_usd": 0.00070778,
-          "same_tokenizer": {
-            "input": 5974,
-            "output": 955
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 60,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 51,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 6.382978723404255,
-        "limits_stated": 0,
-        "words_per_bullet": 11.7,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 2
-      }
-    },
-    {
-      "step": "writer",
-      "case": "registered-nurse",
-      "repeat": 0,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "rejected_check",
-          "input": 991,
-          "cache_read": 6129,
-          "cache_write": 0,
-          "output": 1121,
-          "first_token_ms": 753,
-          "first_part_ms": 1707,
-          "total_ms": 4387,
-          "billed_usd": 0.00072089,
-          "cold_usd": 0.0014221,
-          "warm_usd": 0.00082203,
-          "same_tokenizer": {
-            "input": 6188,
-            "output": 1128
-          }
-        },
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 2200,
-          "cache_read": 6129,
-          "cache_write": 0,
-          "output": 1122,
-          "first_token_ms": 590,
-          "first_part_ms": 1341,
-          "total_ms": 3621,
-          "billed_usd": 0.00084229,
-          "cold_usd": 0.00085534,
-          "warm_usd": 0.00085534,
-          "same_tokenizer": {
-            "input": 7393,
-            "output": 1129
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 60,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 57,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 0,
-        "limits_stated": 0,
-        "words_per_bullet": 13.6,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 0
-      },
-      "preferred": "candidate"
-    },
-    {
-      "step": "writer",
-      "case": "registered-nurse",
-      "repeat": 1,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "rejected_check",
-          "input": 991,
-          "cache_read": 6129,
-          "cache_write": 0,
-          "output": 1117,
-          "first_token_ms": 589,
-          "first_part_ms": 1349,
-          "total_ms": 4192,
-          "billed_usd": 0.00071889,
-          "cold_usd": 0.0014200999999999999,
-          "warm_usd": 0.00082003,
-          "same_tokenizer": {
-            "input": 6188,
-            "output": 1124
-          }
-        },
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 2196,
-          "cache_read": 6129,
-          "cache_write": 0,
-          "output": 1116,
-          "first_token_ms": 567,
-          "first_part_ms": 1211,
-          "total_ms": 3574,
-          "billed_usd": 0.0008388900000000001,
-          "cold_usd": 0.00085194,
-          "warm_usd": 0.00085194,
-          "same_tokenizer": {
-            "input": 7389,
-            "output": 1123
+            "input": 7710,
+            "output": 1355
           }
         }
       ],
@@ -2953,9 +2396,629 @@
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 9.615384615384617,
+        "summary_repeats": 16,
         "limits_stated": 0,
-        "words_per_bullet": 14.555555555555555,
+        "words_per_bullet": 13.285714285714286,
+        "figures_kept": 70,
+        "terms_kept": 100,
+        "invented_details": 0
+      },
+      "preferred": "candidate"
+    },
+    {
+      "step": "writer",
+      "case": "backend-engineer",
+      "repeat": 1,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "rejected_check",
+          "input": 1019,
+          "cache_read": 6261,
+          "cache_write": 0,
+          "output": 1162,
+          "first_token_ms": 545,
+          "first_part_ms": 1283,
+          "total_ms": 4276,
+          "billed_usd": 0.00074551,
+          "cold_usd": 0.0014619000000000001,
+          "warm_usd": 0.0008637849999999999,
+          "same_tokenizer": {
+            "input": 6348,
+            "output": 1169
+          }
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 2287,
+          "cache_read": 6261,
+          "cache_write": 0,
+          "output": 1303,
+          "first_token_ms": 396,
+          "first_part_ms": 1058,
+          "total_ms": 4107,
+          "billed_usd": 0.00094281,
+          "cold_usd": 0.00095586,
+          "warm_usd": 0.00095586,
+          "same_tokenizer": {
+            "input": 7612,
+            "output": 1310
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 75,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 48,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 4.25531914893617,
+        "limits_stated": 0,
+        "words_per_bullet": 13.785714285714286,
+        "figures_kept": 70,
+        "terms_kept": 100,
+        "invented_details": 1
+      }
+    },
+    {
+      "step": "writer",
+      "case": "backend-engineer",
+      "repeat": 2,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "rejected_check",
+          "input": 1019,
+          "cache_read": 6261,
+          "cache_write": 0,
+          "output": 1151,
+          "first_token_ms": 519,
+          "first_part_ms": 1261,
+          "total_ms": 4164,
+          "billed_usd": 0.00074001,
+          "cold_usd": 0.0014564,
+          "warm_usd": 0.000858285,
+          "same_tokenizer": {
+            "input": 6348,
+            "output": 1158
+          }
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 2276,
+          "cache_read": 6261,
+          "cache_write": 0,
+          "output": 1288,
+          "first_token_ms": 632,
+          "first_part_ms": 1274,
+          "total_ms": 4131,
+          "billed_usd": 0.00093421,
+          "cold_usd": 0.00094726,
+          "warm_usd": 0.00094726,
+          "same_tokenizer": {
+            "input": 7601,
+            "output": 1295
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 75,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 53,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 17.647058823529413,
+        "limits_stated": 0,
+        "words_per_bullet": 13.714285714285714,
+        "figures_kept": 70,
+        "terms_kept": 100,
+        "invented_details": 0
+      }
+    },
+    {
+      "step": "writer",
+      "case": "senior-accountant",
+      "repeat": 0,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "rejected_check",
+          "input": 1211,
+          "cache_read": 8092,
+          "cache_write": 0,
+          "output": 1710,
+          "first_token_ms": 785,
+          "first_part_ms": 1538,
+          "total_ms": 6438,
+          "billed_usd": 0.0010570199999999999,
+          "cold_usd": 0.0019843499999999997,
+          "warm_usd": 0.00140475,
+          "same_tokenizer": {
+            "input": 8371,
+            "output": 1717
+          }
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 3180,
+          "cache_read": 8092,
+          "cache_write": 0,
+          "output": 1959,
+          "first_token_ms": 502,
+          "first_part_ms": 1145,
+          "total_ms": 6018,
+          "billed_usd": 0.00137842,
+          "cold_usd": 0.00139012,
+          "warm_usd": 0.00139012,
+          "same_tokenizer": {
+            "input": 10336,
+            "output": 1966
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 83,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 48,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 6.666666666666667,
+        "limits_stated": 0,
+        "words_per_bullet": 18.875,
+        "figures_kept": 60,
+        "terms_kept": 100,
+        "invented_details": 4
+      },
+      "preferred": "current"
+    },
+    {
+      "step": "writer",
+      "case": "senior-accountant",
+      "repeat": 1,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "rejected_check",
+          "input": 1211,
+          "cache_read": 8092,
+          "cache_write": 0,
+          "output": 1621,
+          "first_token_ms": 564,
+          "first_part_ms": 1413,
+          "total_ms": 5947,
+          "billed_usd": 0.00101252,
+          "cold_usd": 0.00193985,
+          "warm_usd": 0.00136025,
+          "same_tokenizer": {
+            "input": 8371,
+            "output": 1628
+          }
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 2938,
+          "cache_read": 8092,
+          "cache_write": 0,
+          "output": 1836,
+          "first_token_ms": 564,
+          "first_part_ms": 1206,
+          "total_ms": 5672,
+          "billed_usd": 0.00129272,
+          "cold_usd": 0.0013044200000000001,
+          "warm_usd": 0.0013044200000000001,
+          "same_tokenizer": {
+            "input": 10094,
+            "output": 1843
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 83,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 51,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 12.244897959183673,
+        "limits_stated": 0,
+        "words_per_bullet": 16.6875,
+        "figures_kept": 60,
+        "terms_kept": 100,
+        "invented_details": 3
+      }
+    },
+    {
+      "step": "writer",
+      "case": "senior-accountant",
+      "repeat": 2,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "rejected_check",
+          "input": 1211,
+          "cache_read": 8092,
+          "cache_write": 0,
+          "output": 1668,
+          "first_token_ms": 651,
+          "first_part_ms": 1498,
+          "total_ms": 6098,
+          "billed_usd": 0.00103602,
+          "cold_usd": 0.00196335,
+          "warm_usd": 0.00138375,
+          "same_tokenizer": {
+            "input": 8371,
+            "output": 1675
+          }
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "rejected_check",
+          "input": 3138,
+          "cache_read": 8092,
+          "cache_write": 0,
+          "output": 1844,
+          "first_token_ms": 605,
+          "first_part_ms": 1460,
+          "total_ms": 5778,
+          "billed_usd": 0.00131672,
+          "cold_usd": 0.00132842,
+          "warm_usd": 0.00132842,
+          "same_tokenizer": {
+            "input": 10294,
+            "output": 1851
+          }
+        },
+        {
+          "model": "claude-sonnet-5",
+          "thinking": "off",
+          "effort": "high",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 5064,
+          "cache_read": 8093,
+          "cache_write": 0,
+          "output": 1856,
+          "first_token_ms": 943,
+          "first_part_ms": 2590,
+          "total_ms": 12843,
+          "billed_usd": 0.0303066,
+          "cold_usd": 0.04873,
+          "warm_usd": 0.037501400000000004,
+          "same_tokenizer": {
+            "input": 12222,
+            "output": 1863
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 83,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 69,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 4.477611940298507,
+        "limits_stated": 1,
+        "words_per_bullet": 18.266666666666666,
+        "figures_kept": 55.00000000000001,
+        "terms_kept": 85.71428571428571,
+        "invented_details": 6
+      }
+    },
+    {
+      "step": "writer",
+      "case": "account-executive",
+      "repeat": 0,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 922,
+          "cache_read": 5984,
+          "cache_write": 0,
+          "output": 1058,
+          "first_token_ms": 794,
+          "first_part_ms": 1767,
+          "total_ms": 4425,
+          "billed_usd": 0.0006810399999999999,
+          "cold_usd": 0.001365725,
+          "warm_usd": 0.00076278,
+          "same_tokenizer": {
+            "input": 5974,
+            "output": 1065
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 60,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 67,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 10.606060606060606,
+        "limits_stated": 0,
+        "words_per_bullet": 11.8,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 2
+      },
+      "preferred": "candidate"
+    },
+    {
+      "step": "writer",
+      "case": "account-executive",
+      "repeat": 1,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 922,
+          "cache_read": 5984,
+          "cache_write": 0,
+          "output": 1014,
+          "first_token_ms": 427,
+          "first_part_ms": 1378,
+          "total_ms": 4006,
+          "billed_usd": 0.00065904,
+          "cold_usd": 0.0013437249999999998,
+          "warm_usd": 0.00074078,
+          "same_tokenizer": {
+            "input": 5974,
+            "output": 1021
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 80,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 57,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 3.6363636363636362,
+        "limits_stated": 0,
+        "words_per_bullet": 11.5,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 0
+      }
+    },
+    {
+      "step": "writer",
+      "case": "account-executive",
+      "repeat": 2,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 922,
+          "cache_read": 5984,
+          "cache_write": 0,
+          "output": 1033,
+          "first_token_ms": 562,
+          "first_part_ms": 1301,
+          "total_ms": 4269,
+          "billed_usd": 0.0006685399999999999,
+          "cold_usd": 0.001353225,
+          "warm_usd": 0.00075028,
+          "same_tokenizer": {
+            "input": 5974,
+            "output": 1040
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 80,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 49,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 14.285714285714285,
+        "limits_stated": 0,
+        "words_per_bullet": 11.4,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 5
+      }
+    },
+    {
+      "step": "writer",
+      "case": "registered-nurse",
+      "repeat": 0,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 991,
+          "cache_read": 6129,
+          "cache_write": 0,
+          "output": 1097,
+          "first_token_ms": 830,
+          "first_part_ms": 1671,
+          "total_ms": 4629,
+          "billed_usd": 0.00070889,
+          "cold_usd": 0.0014100999999999999,
+          "warm_usd": 0.00081003,
+          "same_tokenizer": {
+            "input": 6188,
+            "output": 1104
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 100,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 51,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 0,
+        "words_per_bullet": 14.222222222222221,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 2
+      },
+      "preferred": "candidate"
+    },
+    {
+      "step": "writer",
+      "case": "registered-nurse",
+      "repeat": 1,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 991,
+          "cache_read": 6129,
+          "cache_write": 0,
+          "output": 1192,
+          "first_token_ms": 651,
+          "first_part_ms": 1520,
+          "total_ms": 4513,
+          "billed_usd": 0.00075639,
+          "cold_usd": 0.0014575999999999999,
+          "warm_usd": 0.00085753,
+          "same_tokenizer": {
+            "input": 6188,
+            "output": 1199
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 80,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 56,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 0,
+        "words_per_bullet": 16.5,
         "figures_kept": 100,
         "terms_kept": 100,
         "invented_details": 0
@@ -2976,16 +3039,16 @@
           "input": 991,
           "cache_read": 6129,
           "cache_write": 0,
-          "output": 1162,
-          "first_token_ms": 516,
-          "first_part_ms": 1363,
-          "total_ms": 4524,
-          "billed_usd": 0.00074139,
-          "cold_usd": 0.0014425999999999998,
-          "warm_usd": 0.00084253,
+          "output": 1195,
+          "first_token_ms": 745,
+          "first_part_ms": 1714,
+          "total_ms": 4856,
+          "billed_usd": 0.00075789,
+          "cold_usd": 0.0014590999999999999,
+          "warm_usd": 0.00085903,
           "same_tokenizer": {
             "input": 6188,
-            "output": 1169
+            "output": 1202
           }
         }
       ],
@@ -2998,13 +3061,13 @@
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 46,
+        "summary_words": 59,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 0,
+        "summary_repeats": 1.7543859649122806,
         "limits_stated": 0,
-        "words_per_bullet": 13.7,
+        "words_per_bullet": 13.8,
         "figures_kept": 100,
         "terms_kept": 100,
         "invented_details": 1
@@ -3025,16 +3088,16 @@
           "input": 940,
           "cache_read": 5847,
           "cache_write": 0,
-          "output": 885,
-          "first_token_ms": 788,
-          "first_part_ms": 1645,
-          "total_ms": 4274,
-          "billed_usd": 0.00059497,
-          "cold_usd": 0.00126375,
-          "warm_usd": 0.0006591949999999999,
+          "output": 869,
+          "first_token_ms": 535,
+          "first_part_ms": 1402,
+          "total_ms": 3773,
+          "billed_usd": 0.00058697,
+          "cold_usd": 0.00125575,
+          "warm_usd": 0.0006511949999999999,
           "same_tokenizer": {
             "input": 5855,
-            "output": 892
+            "output": 876
           }
         }
       ],
@@ -3047,16 +3110,16 @@
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 57,
+        "summary_words": 55,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 11.11111111111111,
+        "summary_repeats": 5.88235294117647,
         "limits_stated": 0,
-        "words_per_bullet": 13,
+        "words_per_bullet": 13.166666666666666,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 3
+        "invented_details": 2
       },
       "preferred": "candidate"
     },
@@ -3071,20 +3134,41 @@
           "thinking": "off",
           "effort": "medium",
           "max_tokens": 8000,
-          "outcome": "accepted",
+          "outcome": "rejected_check",
           "input": 940,
           "cache_read": 5847,
           "cache_write": 0,
-          "output": 894,
-          "first_token_ms": 512,
-          "first_part_ms": 1374,
-          "total_ms": 3790,
-          "billed_usd": 0.0005994700000000001,
-          "cold_usd": 0.00126825,
-          "warm_usd": 0.000663695,
+          "output": 835,
+          "first_token_ms": 541,
+          "first_part_ms": 1388,
+          "total_ms": 3624,
+          "billed_usd": 0.00056997,
+          "cold_usd": 0.00123875,
+          "warm_usd": 0.0006341949999999999,
           "same_tokenizer": {
             "input": 5855,
-            "output": 901
+            "output": 842
+          }
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 1966,
+          "cache_read": 5847,
+          "cache_write": 0,
+          "output": 953,
+          "first_token_ms": 590,
+          "first_part_ms": 1234,
+          "total_ms": 3251,
+          "billed_usd": 0.0007315700000000001,
+          "cold_usd": 0.00074462,
+          "warm_usd": 0.00074462,
+          "same_tokenizer": {
+            "input": 6877,
+            "output": 960
           }
         }
       ],
@@ -3097,13 +3181,13 @@
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 59,
+        "summary_words": 61,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 10.714285714285714,
+        "summary_repeats": 18.64406779661017,
         "limits_stated": 0,
-        "words_per_bullet": 13.5,
+        "words_per_bullet": 13.333333333333334,
         "figures_kept": 100,
         "terms_kept": 100,
         "invented_details": 3
@@ -3120,119 +3204,41 @@
           "thinking": "off",
           "effort": "medium",
           "max_tokens": 8000,
-          "outcome": "accepted",
+          "outcome": "rejected_check",
           "input": 940,
           "cache_read": 5847,
           "cache_write": 0,
-          "output": 868,
-          "first_token_ms": 598,
-          "first_part_ms": 1546,
-          "total_ms": 3769,
-          "billed_usd": 0.0005864700000000001,
-          "cold_usd": 0.00125525,
-          "warm_usd": 0.000650695,
+          "output": 882,
+          "first_token_ms": 563,
+          "first_part_ms": 1403,
+          "total_ms": 3669,
+          "billed_usd": 0.00059347,
+          "cold_usd": 0.00126225,
+          "warm_usd": 0.0006576949999999999,
           "same_tokenizer": {
             "input": 5855,
-            "output": 875
+            "output": 889
           }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 60,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 57,
-        "summary_proof": 50,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 0,
-        "limits_stated": 0,
-        "words_per_bullet": 11.285714285714286,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 1
-      }
-    },
-    {
-      "step": "writer",
-      "case": "security-analyst-es",
-      "repeat": 0,
-      "succeeded": true,
-      "attempts": [
+        },
         {
           "model": "claude-haiku-5-5",
           "thinking": "off",
           "effort": "medium",
           "max_tokens": 8000,
           "outcome": "accepted",
-          "input": 1041,
-          "cache_read": 5978,
+          "input": 1940,
+          "cache_read": 5847,
           "cache_write": 0,
-          "output": 1085,
-          "first_token_ms": 625,
-          "first_part_ms": 1477,
-          "total_ms": 4141,
-          "billed_usd": 0.0007063799999999999,
-          "cold_usd": 0.001389975,
-          "warm_usd": 0.00078864,
+          "output": 883,
+          "first_token_ms": 468,
+          "first_part_ms": 1208,
+          "total_ms": 3109,
+          "billed_usd": 0.00069397,
+          "cold_usd": 0.0007070199999999999,
+          "warm_usd": 0.0007070199999999999,
           "same_tokenizer": {
-            "input": 6087,
-            "output": 1092
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 100,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 54,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 12,
-        "limits_stated": 0,
-        "words_per_bullet": 13.75,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 1
-      },
-      "preferred": "candidate"
-    },
-    {
-      "step": "writer",
-      "case": "security-analyst-es",
-      "repeat": 1,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 1041,
-          "cache_read": 5978,
-          "cache_write": 0,
-          "output": 1140,
-          "first_token_ms": 538,
-          "first_part_ms": 1498,
-          "total_ms": 4206,
-          "billed_usd": 0.00073388,
-          "cold_usd": 0.001417475,
-          "warm_usd": 0.00081614,
-          "same_tokenizer": {
-            "input": 6087,
-            "output": 1147
+            "input": 6851,
+            "output": 890
           }
         }
       ],
@@ -3249,9 +3255,108 @@
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 8.47457627118644,
+        "summary_repeats": 11.475409836065573,
         "limits_stated": 0,
-        "words_per_bullet": 14.75,
+        "words_per_bullet": 14,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 1
+      }
+    },
+    {
+      "step": "writer",
+      "case": "security-analyst-es",
+      "repeat": 0,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 1041,
+          "cache_read": 5978,
+          "cache_write": 0,
+          "output": 1039,
+          "first_token_ms": 435,
+          "first_part_ms": 1282,
+          "total_ms": 3864,
+          "billed_usd": 0.00068338,
+          "cold_usd": 0.001366975,
+          "warm_usd": 0.0007656399999999999,
+          "same_tokenizer": {
+            "input": 6087,
+            "output": 1046
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 75,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 45,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 14.634146341463413,
+        "limits_stated": 0,
+        "words_per_bullet": 15.142857142857142,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 0
+      },
+      "preferred": "candidate"
+    },
+    {
+      "step": "writer",
+      "case": "security-analyst-es",
+      "repeat": 1,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 1041,
+          "cache_read": 5978,
+          "cache_write": 0,
+          "output": 1166,
+          "first_token_ms": 397,
+          "first_part_ms": 1246,
+          "total_ms": 4321,
+          "billed_usd": 0.00074688,
+          "cold_usd": 0.001430475,
+          "warm_usd": 0.00082914,
+          "same_tokenizer": {
+            "input": 6087,
+            "output": 1173
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 100,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 53,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 6.122448979591836,
+        "limits_stated": 0,
+        "words_per_bullet": 13.75,
         "figures_kept": 100,
         "terms_kept": 100,
         "invented_details": 2
@@ -3272,16 +3377,16 @@
           "input": 1041,
           "cache_read": 5978,
           "cache_write": 0,
-          "output": 1109,
-          "first_token_ms": 656,
-          "first_part_ms": 1614,
-          "total_ms": 4236,
-          "billed_usd": 0.00071838,
-          "cold_usd": 0.0014019750000000002,
-          "warm_usd": 0.00080064,
+          "output": 1114,
+          "first_token_ms": 407,
+          "first_part_ms": 1257,
+          "total_ms": 3946,
+          "billed_usd": 0.00072088,
+          "cold_usd": 0.001404475,
+          "warm_usd": 0.00080314,
           "same_tokenizer": {
             "input": 6087,
-            "output": 1116
+            "output": 1121
           }
         }
       ],
@@ -3294,16 +3399,16 @@
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 58,
+        "summary_words": 63,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 5.555555555555555,
+        "summary_repeats": 13.559322033898304,
         "limits_stated": 0,
-        "words_per_bullet": 13.25,
+        "words_per_bullet": 13.875,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 2
+        "invented_details": 1
       }
     },
     {
@@ -3321,16 +3426,66 @@
           "input": 1017,
           "cache_read": 5898,
           "cache_write": 0,
-          "output": 1006,
-          "first_token_ms": 526,
-          "first_part_ms": 1386,
-          "total_ms": 4106,
-          "billed_usd": 0.00066368,
-          "cold_usd": 0.0013380999999999998,
-          "warm_usd": 0.000735385,
+          "output": 968,
+          "first_token_ms": 395,
+          "first_part_ms": 1348,
+          "total_ms": 3785,
+          "billed_usd": 0.00064468,
+          "cold_usd": 0.0013191,
+          "warm_usd": 0.0007163849999999999,
           "same_tokenizer": {
             "input": 5983,
-            "output": 1013
+            "output": 975
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 71,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 56,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 0,
+        "words_per_bullet": 13.75,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 2
+      },
+      "preferred": "candidate"
+    },
+    {
+      "step": "writer",
+      "case": "penetration-tester",
+      "repeat": 1,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 1017,
+          "cache_read": 5898,
+          "cache_write": 0,
+          "output": 1055,
+          "first_token_ms": 524,
+          "first_part_ms": 1369,
+          "total_ms": 4231,
+          "billed_usd": 0.00068818,
+          "cold_usd": 0.0013625999999999998,
+          "warm_usd": 0.000759885,
+          "same_tokenizer": {
+            "input": 5983,
+            "output": 1062
           }
         }
       ],
@@ -3343,66 +3498,16 @@
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 54,
+        "summary_words": 53,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 0,
+        "summary_repeats": 7.8431372549019605,
         "limits_stated": 0,
         "words_per_bullet": 14.125,
         "figures_kept": 100,
         "terms_kept": 100,
         "invented_details": 3
-      },
-      "preferred": "candidate"
-    },
-    {
-      "step": "writer",
-      "case": "penetration-tester",
-      "repeat": 1,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 1017,
-          "cache_read": 5898,
-          "cache_write": 0,
-          "output": 998,
-          "first_token_ms": 880,
-          "first_part_ms": 1722,
-          "total_ms": 4394,
-          "billed_usd": 0.00065968,
-          "cold_usd": 0.0013341,
-          "warm_usd": 0.000731385,
-          "same_tokenizer": {
-            "input": 5983,
-            "output": 1005
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 86,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 46,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 0,
-        "limits_stated": 0,
-        "words_per_bullet": 14.125,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 4
       }
     },
     {
@@ -3420,16 +3525,16 @@
           "input": 1017,
           "cache_read": 5898,
           "cache_write": 0,
-          "output": 942,
-          "first_token_ms": 441,
-          "first_part_ms": 1279,
-          "total_ms": 3720,
-          "billed_usd": 0.00063168,
-          "cold_usd": 0.0013061,
-          "warm_usd": 0.000703385,
+          "output": 1030,
+          "first_token_ms": 549,
+          "first_part_ms": 1393,
+          "total_ms": 4217,
+          "billed_usd": 0.0006756800000000001,
+          "cold_usd": 0.0013501,
+          "warm_usd": 0.000747385,
           "same_tokenizer": {
             "input": 5983,
-            "output": 949
+            "output": 1037
           }
         }
       ],
@@ -3438,17 +3543,17 @@
         "misplaced_answers": 0,
         "answers_placed": 100,
         "roles_kept": 100,
-        "must_have_keyword_coverage": 43,
+        "must_have_keyword_coverage": 71,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 55,
+        "summary_words": 62,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 5.88235294117647,
+        "summary_repeats": 5.172413793103448,
         "limits_stated": 0,
-        "words_per_bullet": 13.875,
+        "words_per_bullet": 14.125,
         "figures_kept": 100,
         "terms_kept": 100,
         "invented_details": 2
@@ -3469,16 +3574,16 @@
           "input": 899,
           "cache_read": 5903,
           "cache_write": 0,
-          "output": 948,
-          "first_token_ms": 819,
-          "first_part_ms": 1772,
-          "total_ms": 4120,
-          "billed_usd": 0.0006229300000000001,
-          "cold_usd": 0.0012983250000000001,
-          "warm_usd": 0.000694,
+          "output": 918,
+          "first_token_ms": 624,
+          "first_part_ms": 1361,
+          "total_ms": 3773,
+          "billed_usd": 0.00060793,
+          "cold_usd": 0.001283325,
+          "warm_usd": 0.000679,
           "same_tokenizer": {
             "input": 5870,
-            "output": 955
+            "output": 925
           }
         }
       ],
@@ -3486,18 +3591,18 @@
         "unsupported_claims": 0,
         "misplaced_answers": 0,
         "answers_placed": 100,
-        "roles_kept": 50,
+        "roles_kept": 100,
         "must_have_keyword_coverage": 60,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 46,
+        "summary_words": 41,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 10.869565217391305,
+        "summary_repeats": 4.878048780487805,
         "limits_stated": 0,
-        "words_per_bullet": 12.5,
+        "words_per_bullet": 11,
         "figures_kept": 100,
         "terms_kept": 100,
         "invented_details": 0
@@ -3519,114 +3624,16 @@
           "input": 899,
           "cache_read": 5903,
           "cache_write": 0,
-          "output": 941,
-          "first_token_ms": 786,
-          "first_part_ms": 1761,
-          "total_ms": 4086,
-          "billed_usd": 0.00061943,
-          "cold_usd": 0.001294825,
-          "warm_usd": 0.0006905,
+          "output": 978,
+          "first_token_ms": 689,
+          "first_part_ms": 1533,
+          "total_ms": 4071,
+          "billed_usd": 0.0006379300000000001,
+          "cold_usd": 0.001313325,
+          "warm_usd": 0.000709,
           "same_tokenizer": {
             "input": 5870,
-            "output": 948
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 50,
-        "must_have_keyword_coverage": 60,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 49,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 6.122448979591836,
-        "limits_stated": 0,
-        "words_per_bullet": 12.125,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 0
-      }
-    },
-    {
-      "step": "writer",
-      "case": "virology-scientist",
-      "repeat": 2,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 899,
-          "cache_read": 5903,
-          "cache_write": 0,
-          "output": 946,
-          "first_token_ms": 710,
-          "first_part_ms": 1681,
-          "total_ms": 4094,
-          "billed_usd": 0.00062193,
-          "cold_usd": 0.001297325,
-          "warm_usd": 0.000693,
-          "same_tokenizer": {
-            "input": 5870,
-            "output": 953
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 50,
-        "must_have_keyword_coverage": 60,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 49,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 14.583333333333334,
-        "limits_stated": 0,
-        "words_per_bullet": 12.428571428571429,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 1
-      }
-    },
-    {
-      "step": "writer",
-      "case": "retail-short",
-      "repeat": 0,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 649,
-          "cache_read": 5648,
-          "cache_write": 0,
-          "output": 515,
-          "first_token_ms": 562,
-          "first_part_ms": 1400,
-          "total_ms": 2718,
-          "billed_usd": 0.00037888,
-          "cold_usd": 0.0010257,
-          "warm_usd": 0.000413555,
-          "same_tokenizer": {
-            "input": 5365,
-            "output": 522
+            "output": 985
           }
         }
       ],
@@ -3635,20 +3642,118 @@
         "misplaced_answers": 0,
         "answers_placed": 100,
         "roles_kept": 100,
-        "must_have_keyword_coverage": 50,
+        "must_have_keyword_coverage": 60,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
         "summary_words": 48,
-        "summary_proof": 0,
+        "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
         "summary_repeats": 0,
         "limits_stated": 0,
-        "words_per_bullet": 6.75,
+        "words_per_bullet": 12.5,
         "figures_kept": 100,
         "terms_kept": 100,
         "invented_details": 1
+      }
+    },
+    {
+      "step": "writer",
+      "case": "virology-scientist",
+      "repeat": 2,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 899,
+          "cache_read": 5903,
+          "cache_write": 0,
+          "output": 935,
+          "first_token_ms": 617,
+          "first_part_ms": 1487,
+          "total_ms": 3746,
+          "billed_usd": 0.0006164300000000001,
+          "cold_usd": 0.0012918250000000001,
+          "warm_usd": 0.0006875,
+          "same_tokenizer": {
+            "input": 5870,
+            "output": 942
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 60,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 52,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 15.09433962264151,
+        "limits_stated": 0,
+        "words_per_bullet": 12.571428571428571,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 0
+      }
+    },
+    {
+      "step": "writer",
+      "case": "retail-short",
+      "repeat": 0,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 649,
+          "cache_read": 5648,
+          "cache_write": 0,
+          "output": 490,
+          "first_token_ms": 474,
+          "first_part_ms": 1112,
+          "total_ms": 2192,
+          "billed_usd": 0.00036637999999999997,
+          "cold_usd": 0.0010132000000000001,
+          "warm_usd": 0.000401055,
+          "same_tokenizer": {
+            "input": 5365,
+            "output": 497
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 50,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 33,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 0,
+        "words_per_bullet": 7.5,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 2
       },
       "preferred": "candidate"
     },
@@ -3667,114 +3772,16 @@
           "input": 649,
           "cache_read": 5648,
           "cache_write": 0,
-          "output": 543,
-          "first_token_ms": 510,
-          "first_part_ms": 1145,
-          "total_ms": 2520,
-          "billed_usd": 0.00039288,
-          "cold_usd": 0.0010397,
-          "warm_usd": 0.000427555,
+          "output": 534,
+          "first_token_ms": 400,
+          "first_part_ms": 1239,
+          "total_ms": 2410,
+          "billed_usd": 0.00038838,
+          "cold_usd": 0.0010352,
+          "warm_usd": 0.000423055,
           "same_tokenizer": {
             "input": 5365,
-            "output": 550
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 50,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 39,
-        "summary_proof": 100,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 0,
-        "limits_stated": 0,
-        "words_per_bullet": 7.25,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 0
-      }
-    },
-    {
-      "step": "writer",
-      "case": "retail-short",
-      "repeat": 2,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 649,
-          "cache_read": 5648,
-          "cache_write": 0,
-          "output": 509,
-          "first_token_ms": 397,
-          "first_part_ms": 1030,
-          "total_ms": 2171,
-          "billed_usd": 0.00037588,
-          "cold_usd": 0.0010227,
-          "warm_usd": 0.000410555,
-          "same_tokenizer": {
-            "input": 5365,
-            "output": 516
-          }
-        }
-      ],
-      "quality": {
-        "unsupported_claims": 0,
-        "misplaced_answers": 0,
-        "answers_placed": 100,
-        "roles_kept": 100,
-        "must_have_keyword_coverage": 50,
-        "lead_bullet_relevance": 100,
-        "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 37,
-        "summary_proof": 0,
-        "headline_strengths": 100,
-        "skills_repeated": 0,
-        "summary_repeats": 2.857142857142857,
-        "limits_stated": 0,
-        "words_per_bullet": 7.25,
-        "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 1
-      }
-    },
-    {
-      "step": "writer",
-      "case": "marketing-manager",
-      "repeat": 0,
-      "succeeded": true,
-      "attempts": [
-        {
-          "model": "claude-haiku-5-5",
-          "thinking": "off",
-          "effort": "medium",
-          "max_tokens": 8000,
-          "outcome": "accepted",
-          "input": 742,
-          "cache_read": 5799,
-          "cache_write": 0,
-          "output": 853,
-          "first_token_ms": 521,
-          "first_part_ms": 1360,
-          "total_ms": 3690,
-          "billed_usd": 0.00055869,
-          "cold_usd": 0.0012226,
-          "warm_usd": 0.000614365,
-          "same_tokenizer": {
-            "input": 5609,
-            "output": 860
+            "output": 541
           }
         }
       ],
@@ -3786,24 +3793,93 @@
         "must_have_keyword_coverage": 100,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
-        "first_person": 0,
-        "summary_words": 50,
+        "first_person": 2,
+        "summary_words": 49,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 2,
-        "limits_stated": 0,
-        "words_per_bullet": 12.714285714285714,
+        "summary_repeats": 2.127659574468085,
+        "limits_stated": 2,
+        "words_per_bullet": 7.25,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
-      },
-      "preferred": "current"
+        "invented_details": 2
+      }
+    },
+    {
+      "step": "writer",
+      "case": "retail-short",
+      "repeat": 2,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "rejected_check",
+          "input": 649,
+          "cache_read": 5648,
+          "cache_write": 0,
+          "output": 654,
+          "first_token_ms": 729,
+          "first_part_ms": 1586,
+          "total_ms": 3317,
+          "billed_usd": 0.00044838,
+          "cold_usd": 0.0010952,
+          "warm_usd": 0.00048305500000000003,
+          "same_tokenizer": {
+            "input": 5365,
+            "output": 661
+          }
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 1410,
+          "cache_read": 5648,
+          "cache_write": 0,
+          "output": 672,
+          "first_token_ms": 460,
+          "first_part_ms": 1101,
+          "total_ms": 2455,
+          "billed_usd": 0.00053348,
+          "cold_usd": 0.0005432000000000001,
+          "warm_usd": 0.0005432000000000001,
+          "same_tokenizer": {
+            "input": 6122,
+            "output": 679
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 50,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 61,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 4.918032786885246,
+        "limits_stated": 0,
+        "words_per_bullet": 7.5,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 2
+      }
     },
     {
       "step": "writer",
       "case": "marketing-manager",
-      "repeat": 1,
+      "repeat": 0,
       "succeeded": true,
       "attempts": [
         {
@@ -3815,16 +3891,16 @@
           "input": 742,
           "cache_read": 5799,
           "cache_write": 0,
-          "output": 741,
-          "first_token_ms": 642,
-          "first_part_ms": 1393,
-          "total_ms": 3275,
-          "billed_usd": 0.00050269,
-          "cold_usd": 0.0011665999999999998,
-          "warm_usd": 0.000558365,
+          "output": 846,
+          "first_token_ms": 428,
+          "first_part_ms": 1065,
+          "total_ms": 3341,
+          "billed_usd": 0.00055519,
+          "cold_usd": 0.0012190999999999999,
+          "warm_usd": 0.000610865,
           "same_tokenizer": {
             "input": 5609,
-            "output": 748
+            "output": 853
           }
         }
       ],
@@ -3841,12 +3917,62 @@
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 12.121212121212121,
+        "summary_repeats": 8.823529411764707,
         "limits_stated": 0,
-        "words_per_bullet": 11.285714285714286,
+        "words_per_bullet": 11.714285714285714,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 2
+      },
+      "preferred": "candidate"
+    },
+    {
+      "step": "writer",
+      "case": "marketing-manager",
+      "repeat": 1,
+      "succeeded": true,
+      "attempts": [
+        {
+          "model": "claude-haiku-5-5",
+          "thinking": "off",
+          "effort": "medium",
+          "max_tokens": 8000,
+          "outcome": "accepted",
+          "input": 742,
+          "cache_read": 5799,
+          "cache_write": 0,
+          "output": 861,
+          "first_token_ms": 441,
+          "first_part_ms": 1180,
+          "total_ms": 3482,
+          "billed_usd": 0.00056269,
+          "cold_usd": 0.0012266,
+          "warm_usd": 0.0006183650000000001,
+          "same_tokenizer": {
+            "input": 5609,
+            "output": 868
+          }
+        }
+      ],
+      "quality": {
+        "unsupported_claims": 0,
+        "misplaced_answers": 0,
+        "answers_placed": 100,
+        "roles_kept": 100,
+        "must_have_keyword_coverage": 100,
+        "lead_bullet_relevance": 100,
+        "jargon_phrases": 0,
+        "first_person": 0,
+        "summary_words": 43,
+        "summary_proof": 100,
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 9.523809523809524,
+        "limits_stated": 0,
+        "words_per_bullet": 13,
+        "figures_kept": 100,
+        "terms_kept": 100,
+        "invented_details": 1
       }
     },
     {
@@ -3864,16 +3990,16 @@
           "input": 742,
           "cache_read": 5799,
           "cache_write": 0,
-          "output": 745,
-          "first_token_ms": 552,
-          "first_part_ms": 1189,
-          "total_ms": 2953,
-          "billed_usd": 0.00050469,
-          "cold_usd": 0.0011685999999999999,
-          "warm_usd": 0.0005603650000000001,
+          "output": 767,
+          "first_token_ms": 647,
+          "first_part_ms": 1380,
+          "total_ms": 3430,
+          "billed_usd": 0.0005156900000000001,
+          "cold_usd": 0.0011795999999999998,
+          "warm_usd": 0.000571365,
           "same_tokenizer": {
             "input": 5609,
-            "output": 752
+            "output": 774
           }
         }
       ],
@@ -3886,16 +4012,16 @@
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 41,
+        "summary_words": 40,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 7.317073170731707,
+        "summary_repeats": 7.5,
         "limits_stated": 0,
-        "words_per_bullet": 11.428571428571429,
+        "words_per_bullet": 11,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 1
       }
     },
     {
@@ -3913,16 +4039,16 @@
           "input": 1078,
           "cache_read": 6048,
           "cache_write": 0,
-          "output": 1335,
-          "first_token_ms": 599,
-          "first_part_ms": 1581,
-          "total_ms": 4761,
-          "billed_usd": 0.0008357799999999999,
-          "cold_usd": 0.0015273499999999998,
-          "warm_usd": 0.000927395,
+          "output": 1278,
+          "first_token_ms": 480,
+          "first_part_ms": 1458,
+          "total_ms": 4619,
+          "billed_usd": 0.00080728,
+          "cold_usd": 0.00149885,
+          "warm_usd": 0.000898895,
           "same_tokenizer": {
             "input": 6194,
-            "output": 1342
+            "output": 1285
           }
         }
       ],
@@ -3935,16 +4061,16 @@
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 67,
+        "summary_words": 52,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 20.3125,
+        "summary_repeats": 16,
         "limits_stated": 0,
-        "words_per_bullet": 12.416666666666666,
-        "figures_kept": 87.5,
+        "words_per_bullet": 13.5,
+        "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 3
+        "invented_details": 7
       },
       "preferred": "candidate"
     },
@@ -3963,16 +4089,16 @@
           "input": 1078,
           "cache_read": 6048,
           "cache_write": 0,
-          "output": 1268,
-          "first_token_ms": 549,
-          "first_part_ms": 1501,
-          "total_ms": 4773,
-          "billed_usd": 0.0008022799999999999,
-          "cold_usd": 0.00149385,
-          "warm_usd": 0.000893895,
+          "output": 1376,
+          "first_token_ms": 478,
+          "first_part_ms": 1441,
+          "total_ms": 5132,
+          "billed_usd": 0.00085628,
+          "cold_usd": 0.00154785,
+          "warm_usd": 0.000947895,
           "same_tokenizer": {
             "input": 6194,
-            "output": 1275
+            "output": 1383
           }
         }
       ],
@@ -3985,13 +4111,13 @@
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 54,
+        "summary_words": 69,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 13.725490196078432,
+        "summary_repeats": 16.417910447761194,
         "limits_stated": 0,
-        "words_per_bullet": 13.333333333333334,
+        "words_per_bullet": 13.5,
         "figures_kept": 100,
         "terms_kept": 100,
         "invented_details": 5
@@ -4012,16 +4138,16 @@
           "input": 1078,
           "cache_read": 6048,
           "cache_write": 0,
-          "output": 1269,
-          "first_token_ms": 587,
-          "first_part_ms": 1543,
-          "total_ms": 4811,
-          "billed_usd": 0.00080278,
-          "cold_usd": 0.00149435,
-          "warm_usd": 0.000894395,
+          "output": 1304,
+          "first_token_ms": 460,
+          "first_part_ms": 1304,
+          "total_ms": 4770,
+          "billed_usd": 0.00082028,
+          "cold_usd": 0.00151185,
+          "warm_usd": 0.000911895,
           "same_tokenizer": {
             "input": 6194,
-            "output": 1276
+            "output": 1311
           }
         }
       ],
@@ -4034,16 +4160,16 @@
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 61,
+        "summary_words": 54,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 13.559322033898304,
+        "summary_repeats": 9.803921568627452,
         "limits_stated": 0,
-        "words_per_bullet": 12.75,
-        "figures_kept": 87.5,
+        "words_per_bullet": 13.75,
+        "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 6
+        "invented_details": 4
       }
     },
     {
@@ -4061,16 +4187,16 @@
           "input": 1051,
           "cache_read": 5866,
           "cache_write": 0,
-          "output": 987,
-          "first_token_ms": 534,
-          "first_part_ms": 1382,
-          "total_ms": 3926,
-          "billed_usd": 0.00065726,
-          "cold_usd": 0.001327875,
-          "warm_usd": 0.00072516,
+          "output": 952,
+          "first_token_ms": 682,
+          "first_part_ms": 1428,
+          "total_ms": 3902,
+          "billed_usd": 0.00063976,
+          "cold_usd": 0.001310375,
+          "warm_usd": 0.0007076599999999999,
           "same_tokenizer": {
             "input": 5985,
-            "output": 994
+            "output": 959
           }
         }
       ],
@@ -4079,20 +4205,20 @@
         "misplaced_answers": 0,
         "answers_placed": 100,
         "roles_kept": 100,
-        "must_have_keyword_coverage": 83,
+        "must_have_keyword_coverage": 100,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 57,
+        "summary_words": 43,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 0,
+        "summary_repeats": 4.878048780487805,
         "limits_stated": 0,
-        "words_per_bullet": 12.285714285714286,
+        "words_per_bullet": 11.285714285714286,
         "figures_kept": 100,
-        "terms_kept": 100,
-        "invented_details": 2
+        "terms_kept": 0,
+        "invented_details": 1
       },
       "preferred": "candidate"
     },
@@ -4111,16 +4237,16 @@
           "input": 1051,
           "cache_read": 5866,
           "cache_write": 0,
-          "output": 1000,
-          "first_token_ms": 483,
-          "first_part_ms": 1246,
-          "total_ms": 4062,
-          "billed_usd": 0.00066376,
-          "cold_usd": 0.001334375,
-          "warm_usd": 0.00073166,
+          "output": 1046,
+          "first_token_ms": 773,
+          "first_part_ms": 1847,
+          "total_ms": 4579,
+          "billed_usd": 0.00068676,
+          "cold_usd": 0.001357375,
+          "warm_usd": 0.00075466,
           "same_tokenizer": {
             "input": 5985,
-            "output": 1007
+            "output": 1053
           }
         }
       ],
@@ -4129,20 +4255,20 @@
         "misplaced_answers": 0,
         "answers_placed": 100,
         "roles_kept": 100,
-        "must_have_keyword_coverage": 83,
+        "must_have_keyword_coverage": 100,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 51,
+        "summary_words": 67,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 6.25,
+        "summary_repeats": 19.402985074626866,
         "limits_stated": 0,
-        "words_per_bullet": 14.166666666666666,
+        "words_per_bullet": 14.666666666666666,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 3
       }
     },
     {
@@ -4160,16 +4286,16 @@
           "input": 1051,
           "cache_read": 5866,
           "cache_write": 0,
-          "output": 966,
-          "first_token_ms": 516,
-          "first_part_ms": 1256,
-          "total_ms": 3817,
-          "billed_usd": 0.00064676,
-          "cold_usd": 0.001317375,
-          "warm_usd": 0.00071466,
+          "output": 1000,
+          "first_token_ms": 692,
+          "first_part_ms": 1539,
+          "total_ms": 4099,
+          "billed_usd": 0.00066376,
+          "cold_usd": 0.001334375,
+          "warm_usd": 0.00073166,
           "same_tokenizer": {
             "input": 5985,
-            "output": 973
+            "output": 1007
           }
         }
       ],
@@ -4178,20 +4304,20 @@
         "misplaced_answers": 0,
         "answers_placed": 100,
         "roles_kept": 100,
-        "must_have_keyword_coverage": 83,
+        "must_have_keyword_coverage": 100,
         "lead_bullet_relevance": 100,
         "jargon_phrases": 0,
         "first_person": 0,
-        "summary_words": 45,
+        "summary_words": 50,
         "summary_proof": 100,
         "headline_strengths": 100,
         "skills_repeated": 0,
-        "summary_repeats": 2.272727272727273,
+        "summary_repeats": 0,
         "limits_stated": 0,
-        "words_per_bullet": 13.333333333333334,
+        "words_per_bullet": 11.428571428571429,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 1
       }
     },
     {
@@ -6995,7 +7121,7 @@
           "output": 77,
           "first_token_ms": 540,
           "total_ms": 752,
-          "billed_usd": 9.500999999999999e-5,
+          "billed_usd": 0.00009500999999999999,
           "cold_usd": 0.000212925,
           "warm_usd": 0.00010563,
           "same_tokenizer": {
@@ -7150,7 +7276,7 @@
           "output": 77,
           "first_token_ms": 662,
           "total_ms": 873,
-          "billed_usd": 9.991e-5,
+          "billed_usd": 0.00009991,
           "cold_usd": 0.000217625,
           "warm_usd": 0.00011125,
           "same_tokenizer": {
@@ -7181,7 +7307,7 @@
           "output": 77,
           "first_token_ms": 518,
           "total_ms": 747,
-          "billed_usd": 9.991e-5,
+          "billed_usd": 0.00009991,
           "cold_usd": 0.000217625,
           "warm_usd": 0.00011125,
           "same_tokenizer": {
@@ -7212,7 +7338,7 @@
           "output": 77,
           "first_token_ms": 548,
           "total_ms": 782,
-          "billed_usd": 9.991e-5,
+          "billed_usd": 0.00009991,
           "cold_usd": 0.000217625,
           "warm_usd": 0.00011125,
           "same_tokenizer": {
@@ -7243,7 +7369,7 @@
           "output": 77,
           "first_token_ms": 836,
           "total_ms": 1053,
-          "billed_usd": 9.781e-5,
+          "billed_usd": 0.00009781,
           "cold_usd": 0.0002156,
           "warm_usd": 0.00010888,
           "same_tokenizer": {
@@ -7274,7 +7400,7 @@
           "output": 77,
           "first_token_ms": 713,
           "total_ms": 943,
-          "billed_usd": 9.781e-5,
+          "billed_usd": 0.00009781,
           "cold_usd": 0.0002156,
           "warm_usd": 0.00010888,
           "same_tokenizer": {
@@ -7305,7 +7431,7 @@
           "output": 77,
           "first_token_ms": 691,
           "total_ms": 923,
-          "billed_usd": 9.781e-5,
+          "billed_usd": 0.00009781,
           "cold_usd": 0.0002156,
           "warm_usd": 0.00010888,
           "same_tokenizer": {
@@ -7336,9 +7462,9 @@
           "output": 77,
           "first_token_ms": 656,
           "total_ms": 869,
-          "billed_usd": 7.790999999999999e-5,
+          "billed_usd": 0.00007790999999999999,
           "cold_usd": 0.00019665,
-          "warm_usd": 8.556e-5,
+          "warm_usd": 0.00008556,
           "same_tokenizer": {
             "input": 1018,
             "output": 84
@@ -7367,9 +7493,9 @@
           "output": 77,
           "first_token_ms": 468,
           "total_ms": 681,
-          "billed_usd": 7.790999999999999e-5,
+          "billed_usd": 0.00007790999999999999,
           "cold_usd": 0.00019665,
-          "warm_usd": 8.556e-5,
+          "warm_usd": 0.00008556,
           "same_tokenizer": {
             "input": 1018,
             "output": 84
@@ -7398,9 +7524,9 @@
           "output": 77,
           "first_token_ms": 574,
           "total_ms": 786,
-          "billed_usd": 7.790999999999999e-5,
+          "billed_usd": 0.00007790999999999999,
           "cold_usd": 0.00019665,
-          "warm_usd": 8.556e-5,
+          "warm_usd": 0.00008556,
           "same_tokenizer": {
             "input": 1018,
             "output": 84
@@ -7615,7 +7741,7 @@
           "output": 77,
           "first_token_ms": 739,
           "total_ms": 949,
-          "billed_usd": 9.740999999999999e-5,
+          "billed_usd": 0.00009740999999999999,
           "cold_usd": 0.000215225,
           "warm_usd": 0.00010839,
           "same_tokenizer": {
@@ -7646,7 +7772,7 @@
           "output": 77,
           "first_token_ms": 369,
           "total_ms": 601,
-          "billed_usd": 9.740999999999999e-5,
+          "billed_usd": 0.00009740999999999999,
           "cold_usd": 0.000215225,
           "warm_usd": 0.00010839,
           "same_tokenizer": {
@@ -7677,7 +7803,7 @@
           "output": 77,
           "first_token_ms": 566,
           "total_ms": 803,
-          "billed_usd": 9.740999999999999e-5,
+          "billed_usd": 0.00009740999999999999,
           "cold_usd": 0.000215225,
           "warm_usd": 0.00010839,
           "same_tokenizer": {
@@ -8508,9 +8634,9 @@
           "output": 127,
           "first_token_ms": 635,
           "total_ms": 1137,
-          "billed_usd": 7.933e-5,
+          "billed_usd": 0.00007933,
           "cold_usd": 0.0001435,
-          "warm_usd": 8.14e-5,
+          "warm_usd": 0.0000814,
           "same_tokenizer": {
             "input": 516,
             "output": 134
@@ -8542,9 +8668,9 @@
           "output": 126,
           "first_token_ms": 576,
           "total_ms": 1055,
-          "billed_usd": 7.883e-5,
+          "billed_usd": 0.00007883,
           "cold_usd": 0.000143,
-          "warm_usd": 8.09e-5,
+          "warm_usd": 0.0000809,
           "same_tokenizer": {
             "input": 516,
             "output": 133
@@ -8575,9 +8701,9 @@
           "output": 127,
           "first_token_ms": 642,
           "total_ms": 1102,
-          "billed_usd": 7.933e-5,
+          "billed_usd": 0.00007933,
           "cold_usd": 0.0001435,
-          "warm_usd": 8.14e-5,
+          "warm_usd": 0.0000814,
           "same_tokenizer": {
             "input": 516,
             "output": 134

@@ -10,6 +10,7 @@ import {
   placementViolations,
   qualitySignals,
   rolesLeftOut,
+  roomForMore,
   dropOversight,
   tidySkills,
   unplacedAnswers,
@@ -82,7 +83,18 @@ export function makeWriter(deps: PipelineDeps) {
       keywords: input.job_spec.requirements.flatMap((r) => r.keywords),
     };
 
+    const answered = new Set(input.answers.map((a) => a.requirement_id));
+    const proven = input.job_spec.requirements.filter(
+      (r) =>
+        r.priority === 'must_have' &&
+        (answered.has(r.id) ||
+          input.gap_report.matches.some(
+            (m) => m.requirement_id === r.id && m.evidence !== 'none',
+          )),
+    );
+
     return nodeSpan(deps, 'writer', step.model, async (span) => {
+      let drafts = 0;
       let rejected = 0;
       let rolesAskedFor = 0;
       /* Once each: an answer that only says "never" has no bullet to become. */
@@ -167,6 +179,16 @@ export function makeWriter(deps: PipelineDeps) {
               input.job_spec,
             );
             if (first_person > 0) requests.push(CORRECTIONS.firstPerson);
+            // The first draft only: a later one would go to the dearer model.
+            if (++drafts === 1) {
+              const { roles, unproven } = roomForMore(
+                tailored.resume_object,
+                input.resume_text,
+                proven,
+              );
+              if (roles.length + unproven.length > 0)
+                requests.push(CORRECTIONS.thin(roles, unproven));
+            }
             return requests.length > 0 ? requests.join('\n\n') : null;
           },
         },

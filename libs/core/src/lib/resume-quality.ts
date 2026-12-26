@@ -114,6 +114,56 @@ export function leadWithProof(
   };
 }
 
+/** "2018-09" and "09/2018": the month is no figure. */
+const MONTHS = /\b(?:19|20)\d{2}[-/.]\d{1,2}\b|\b\d{1,2}[-/.](?:19|20)\d{2}\b/g;
+
+/** A summary has room for the strongest proofs, not for every requirement. */
+const PROOFS_IN_SUMMARY = 2;
+
+/**
+ * What a draft leaves out although it has the room: roles below their bullet
+ * limit while a figure of the resume is missing, and proven must-haves when the
+ * summary names too few. Positions and ids only.
+ */
+export function roomForMore(
+  resume: Pick<ResumeObject, 'summary' | 'experience'>,
+  resumeText: string,
+  proven: readonly { id: string; keywords: readonly string[] }[],
+  now: Date = new Date(),
+): { roles: number[]; unproven: string[] } {
+  // From the first job on: a phone number above it is not a lost figure.
+  const starts = resume.experience
+    .map((role) => resumeText.indexOf(role.company))
+    .filter((at) => at >= 0);
+  const written = new Set(
+    figuresIn(
+      [resume.summary, ...resume.experience.flatMap((r) => r.bullets)].join(
+        '\n',
+      ),
+    ),
+  );
+  const lost =
+    starts.length > 0 &&
+    figuresIn(resumeText.slice(Math.min(...starts)).replace(MONTHS, ' ')).some(
+      (f) => !written.has(f),
+    );
+  const unnamed = proven.filter(
+    (r) => !mentionsAny(resume.summary, r.keywords),
+  );
+  const named = proven.length - unnamed.length;
+  return {
+    roles: lost
+      ? resume.experience.flatMap((role, e) =>
+          role.bullets.length < bulletBudget(e, role.end, now) ? [e] : [],
+        )
+      : [],
+    unproven:
+      named < Math.min(PROOFS_IN_SUMMARY, proven.length)
+        ? unnamed.map((r) => r.id)
+        : [],
+  };
+}
+
 /** A text's words with a space on each side, to look for whole phrases in. */
 const plain = (text: string) => ` ${words(text).join(' ')} `;
 
@@ -147,6 +197,16 @@ const sameEmployer = (a: Role, b: Role) =>
 const sameJob = (a: Role, b: Role) =>
   sameStart(a.start, b.start) && sameEmployer(a, b);
 
+/** A role whose employer is its own title again gets the employer back. */
+function withEmployer<R extends Role>(role: R, stated: readonly Role[]): R {
+  if (plain(role.company) !== plain(role.title)) return role;
+  const same = stated.filter(
+    (s) =>
+      plain(s.title) === plain(role.title) && sameStart(s.start, role.start),
+  );
+  return same.length === 1 ? { ...role, company: same[0].company } : role;
+}
+
 /**
  * Give every role the title the resume states, however the writer spelled it.
  * A longer title the resume states too is kept: the record may only know the
@@ -161,7 +221,8 @@ export function keepTitles<R extends Pick<ResumeObject, 'experience'>>(
   const text = plain(resumeText);
   return {
     ...resume,
-    experience: resume.experience.map((role) => {
+    experience: resume.experience.map((draft) => {
+      const role = withEmployer(draft, stated);
       const same = stated.filter((s) => sameJob(s, role));
       if (same.length !== 1) return role;
       const written = plain(role.title);
@@ -807,6 +868,8 @@ const FIRST_PERSON = new RegExp(
     String.raw`\bof mine(?=\s*(?:[^\w\s]|$))`,
     // The resume speaking about its owner, from outside.
     String.raw`\bby the candidate\b`,
+    // "Word is not yet demonstrated in the resume", "Terraform to be added".
+    String.raw`\b(?:not yet|(?:in|on) the resume|to be added)\b`,
     String.raw`(?<=^|[.!?]\s+)(?:Has|Have) not\b`,
   ].join('|'),
   'gmu',

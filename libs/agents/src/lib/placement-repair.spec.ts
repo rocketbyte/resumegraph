@@ -57,7 +57,10 @@ function output(
 ) {
   return {
     ...sampleTailored,
-    resume_object: { ...grounding, name: 'Ada Lovelace' },
+    resume_object: {
+      ...grounding,
+      summary: 'SRE who runs Kubernetes with Terraform',
+    },
     answer_placements: placements,
   };
 }
