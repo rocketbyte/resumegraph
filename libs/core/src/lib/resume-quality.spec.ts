@@ -6,6 +6,7 @@ import {
   groundSkills,
   leadWithProof,
   ownHeadline,
+  tidySkills,
   rolesLeftOut,
   unsupportedClaims,
   enforceBulletBudget,
@@ -117,6 +118,19 @@ describe('proof first', () => {
   });
 });
 
+describe('the skills list', () => {
+  it('names each skill once and leaves certifications to their own section', () => {
+    const { skills } = tidySkills({
+      certifications: ['Certified Public Accountant (CPA)', 'Python Associate'],
+      skills: [
+        { category: 'Tools', items: ['Excel', 'Python', 'excel'] },
+        { category: 'Certifications', items: ['CPA'] },
+      ],
+    });
+    expect(skills).toEqual([{ category: 'Tools', items: ['Excel', 'Python'] }]);
+  });
+});
+
 describe('the headline', () => {
   const headline = (text: string, title = 'Data Engineer') =>
     ownHeadline(
@@ -156,6 +170,15 @@ describe('roles of the resume', () => {
     const text = 'Engineer, Acme\nEngineer, Birch';
     expect(rolesLeftOut({ experience: [a] }, text, record)).toBe(1);
     expect(rolesLeftOut({ experience: [a, b] }, text, record)).toBe(0);
+  });
+
+  it('knows a role by its year when one side states no month', () => {
+    const stated = { ...entry('Acme', '2020', ['x']), start: '2010' };
+    const record = tailored([stated]).resume_object as never;
+    const written = entry('Acme', '2020-01', ['x']);
+    expect(
+      rolesLeftOut({ experience: [written] }, 'Engineer, Acme', record),
+    ).toBe(0);
   });
 });
 
@@ -259,6 +282,41 @@ describe('quality signals', () => {
       summary_words: 8,
       lead_bullet_relevance: 100,
     });
+  });
+});
+
+describe('first person', () => {
+  const count = (bullet: string) =>
+    qualitySignals(
+      {
+        summary: '',
+        skills: [],
+        experience: [entry('A', 'Present', [bullet])],
+        certifications: [],
+      },
+      { requirements: [] },
+    ).first_person;
+
+  // Each one counted wrongly sends an honest resume back, twice.
+  it.each([
+    'Coordinated Phase I and Phase II oncology trials',
+    'Educated patients with Type I diabetes',
+    'Taught Algebra I to ninth graders',
+    'Tuned disk I/O on the I-95 toll servers',
+    'Opened the store in Portland, ME',
+    'Inspected a coal mine every week',
+  ])('is not a numeral, a place or a mine: %s', (bullet) => {
+    expect(count(bullet)).toBe(0);
+  });
+
+  it.each([
+    'About half of the operators are ones I wrote',
+    'At Fernhill I led the move',
+    'Cared for patients with an ICU nurse beside me',
+    'My team shipped it',
+    'Trained a colleague of mine.',
+  ])('is found wherever it stands: %s', (bullet) => {
+    expect(count(bullet)).toBe(1);
   });
 });
 

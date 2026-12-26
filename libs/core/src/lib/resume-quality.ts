@@ -123,10 +123,18 @@ function rolesStated(resumeText: string, grounding: ResumeObject) {
   );
 }
 
+/** One side may state only the year: "2019" and "2019-01" are the same start. */
+const sameStart = (a: string, b: string) => {
+  const stated = Math.min(a.length, b.length);
+  return a.slice(0, stated) === b.slice(0, stated);
+};
+
 const sameJob = (
   a: ResumeObject['experience'][number],
   b: ResumeObject['experience'][number],
-) => a.start === b.start && words(a.company).join() === words(b.company).join();
+) =>
+  sameStart(a.start, b.start) &&
+  words(a.company).join() === words(b.company).join();
 
 /** Give every role the title the resume states, however the writer spelled it. */
 export function keepTitles<R extends Pick<ResumeObject, 'experience'>>(
@@ -614,6 +622,38 @@ export function groundSkills<
     : { resume: { ...resume, skills, experience }, dropped };
 }
 
+/** A skill as it is compared: case and spacing do not make another one. */
+const skillKey = (text: string) =>
+  text.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * List each skill once, and a certification only under certifications.
+ *
+ * Only the whole name or its short form in brackets counts as the
+ * certification: "CPA" repeats "Certified Public Accountant (CPA)", and
+ * "Python" does not repeat a certificate in Python.
+ */
+export function tidySkills<
+  R extends Pick<ResumeObject, 'skills' | 'certifications'>,
+>(resume: R): R {
+  const listed = new Set(
+    resume.certifications.flatMap((name) => [
+      skillKey(name),
+      ...[...name.matchAll(/\(([^)]+)\)/g)].map((m) => skillKey(m[1])),
+    ]),
+  );
+  const skills = resume.skills
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        const key = skillKey(item);
+        return !listed.has(key) && listed.add(key);
+      }),
+    }))
+    .filter((group) => group.items.length > 0);
+  return { ...resume, skills };
+}
+
 /**
  * Drop the location of a role when it is only the candidate's own.
  *
@@ -679,7 +719,24 @@ export const JARGON_PHRASES = [
   'delve',
 ] as const;
 
-const FIRST_PERSON = /\b(i|me|my|mine|we|our)\b/gi;
+/*
+ * The writer is sent back for one of these, so what only looks like one is left
+ * out: a numeral ("Phase I", "Algebra I to…"), "I/O" and "I-95", the state of
+ * Maine, a coal mine. As a pronoun, "I" is followed by what the person did.
+ */
+const NUMBERED =
+  'phase type level class grade stage tier part title category group division volume war'
+    .split(' ')
+    .map((noun) => `[${noun[0].toUpperCase()}${noun[0]}]${noun.slice(1)}`)
+    .join('|');
+const FIRST_PERSON = new RegExp(
+  [
+    String.raw`(?<!\b(?:${NUMBERED})\s)\bI(?:['’]|\s+(?!(?:and|or|to|for|in|at|on|with|of|through)\b)[a-z])`,
+    String.raw`\b(?:me|[Mm]y|[Ww]e|[Oo]ur)\b`,
+    String.raw`\bof mine(?=\s*(?:[^\w\s]|$))`,
+  ].join('|'),
+  'gm',
+);
 
 export interface QualitySignals {
   /** Share of must-have keywords present anywhere in the resume, 0–100. */

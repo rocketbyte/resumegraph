@@ -2377,7 +2377,10 @@
         "words_per_bullet": 13.923076923076923,
         "figures_kept": 70,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 14.285714285714285,
+        "limits_stated": 0
       },
       "preferred": "candidate"
     },
@@ -2424,7 +2427,10 @@
         "words_per_bullet": 14.083333333333334,
         "figures_kept": 70,
         "terms_kept": 100,
-        "invented_details": 2
+        "invented_details": 2,
+        "skills_repeated": 0,
+        "summary_repeats": 5.357142857142857,
+        "limits_stated": 0
       }
     },
     {
@@ -2470,7 +2476,10 @@
         "words_per_bullet": 14,
         "figures_kept": 80,
         "terms_kept": 100,
-        "invented_details": 2
+        "invented_details": 2,
+        "skills_repeated": 0,
+        "summary_repeats": 14.754098360655737,
+        "limits_stated": 0
       }
     },
     {
@@ -2558,7 +2567,10 @@
         "words_per_bullet": 19.285714285714285,
         "figures_kept": 50,
         "terms_kept": 100,
-        "invented_details": 3
+        "invented_details": 3,
+        "skills_repeated": 1,
+        "summary_repeats": 34.090909090909086,
+        "limits_stated": 4
       },
       "preferred": "candidate"
     },
@@ -2647,7 +2659,10 @@
         "words_per_bullet": 21.23076923076923,
         "figures_kept": 45,
         "terms_kept": 100,
-        "invented_details": 3
+        "invented_details": 3,
+        "skills_repeated": 1,
+        "summary_repeats": 27.77777777777778,
+        "limits_stated": 5
       }
     },
     {
@@ -2693,7 +2708,10 @@
         "words_per_bullet": 20.071428571428573,
         "figures_kept": 50,
         "terms_kept": 85.71428571428571,
-        "invented_details": 2
+        "invented_details": 2,
+        "skills_repeated": 0,
+        "summary_repeats": 13.333333333333334,
+        "limits_stated": 3
       }
     },
     {
@@ -2739,7 +2757,10 @@
         "words_per_bullet": 11.9,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 2
+        "invented_details": 2,
+        "skills_repeated": 0,
+        "summary_repeats": 30.263157894736842,
+        "limits_stated": 0
       },
       "preferred": "candidate"
     },
@@ -2786,7 +2807,10 @@
         "words_per_bullet": 11.8,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 38.15789473684211,
+        "limits_stated": 0
       }
     },
     {
@@ -2832,7 +2856,10 @@
         "words_per_bullet": 12.5,
         "figures_kept": 91.66666666666666,
         "terms_kept": 100,
-        "invented_details": 2
+        "invented_details": 2,
+        "skills_repeated": 0,
+        "summary_repeats": 16.176470588235293,
+        "limits_stated": 0
       }
     },
     {
@@ -2899,7 +2926,10 @@
         "words_per_bullet": 15.5,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 0,
+        "skills_repeated": 2,
+        "summary_repeats": 5.714285714285714,
+        "limits_stated": 0
       },
       "preferred": "candidate"
     },
@@ -2946,7 +2976,10 @@
         "words_per_bullet": 15.11111111111111,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 2,
+        "summary_repeats": 3.79746835443038,
+        "limits_stated": 0
       }
     },
     {
@@ -3013,7 +3046,10 @@
         "words_per_bullet": 13.454545454545455,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 0,
+        "skills_repeated": 2,
+        "summary_repeats": 14.492753623188406,
+        "limits_stated": 0
       }
     },
     {
@@ -3059,7 +3095,10 @@
         "words_per_bullet": 12.428571428571429,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 1,
+        "summary_repeats": 19.230769230769234,
+        "limits_stated": 1
       },
       "preferred": "current"
     },
@@ -3106,7 +3145,10 @@
         "words_per_bullet": 12.714285714285714,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 4
+        "invented_details": 4,
+        "skills_repeated": 0,
+        "summary_repeats": 17.647058823529413,
+        "limits_stated": 1
       }
     },
     {
@@ -3152,7 +3194,10 @@
         "words_per_bullet": 14.333333333333334,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 4
+        "invented_details": 4,
+        "skills_repeated": 0,
+        "summary_repeats": 6,
+        "limits_stated": 0
       }
     },
     {
@@ -3198,7 +3243,10 @@
         "words_per_bullet": 15,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 0,
+        "summary_repeats": 18.181818181818183,
+        "limits_stated": 0
       },
       "preferred": "candidate"
     },
@@ -3266,7 +3314,10 @@
         "words_per_bullet": 13.375,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 4
+        "invented_details": 4,
+        "skills_repeated": 0,
+        "summary_repeats": 14.492753623188406,
+        "limits_stated": 0
       }
     },
     {
@@ -3312,7 +3363,10 @@
         "words_per_bullet": 13.625,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 0,
+        "summary_repeats": 19.480519480519483,
+        "limits_stated": 0
       }
     },
     {
@@ -3358,7 +3412,10 @@
         "words_per_bullet": 15.125,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 2
+        "invented_details": 2,
+        "skills_repeated": 0,
+        "summary_repeats": 15.492957746478872,
+        "limits_stated": 0
       },
       "preferred": "candidate"
     },
@@ -3405,7 +3462,10 @@
         "words_per_bullet": 14.125,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 3
+        "invented_details": 3,
+        "skills_repeated": 0,
+        "summary_repeats": 14.666666666666666,
+        "limits_stated": 0
       }
     },
     {
@@ -3451,7 +3511,10 @@
         "words_per_bullet": 13.875,
         "figures_kept": 100,
         "terms_kept": 83.33333333333334,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 0,
+        "summary_repeats": 25,
+        "limits_stated": 0
       }
     },
     {
@@ -3497,7 +3560,10 @@
         "words_per_bullet": 13,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 0,
+        "summary_repeats": 1.6666666666666667,
+        "limits_stated": 0
       },
       "preferred": "candidate"
     },
@@ -3544,7 +3610,10 @@
         "words_per_bullet": 13,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 1
       }
     },
     {
@@ -3590,7 +3659,10 @@
         "words_per_bullet": 12.857142857142858,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 0,
+        "summary_repeats": 3.389830508474576,
+        "limits_stated": 0
       }
     },
     {
@@ -3636,7 +3708,10 @@
         "words_per_bullet": 7.75,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 2
+        "invented_details": 2,
+        "skills_repeated": 0,
+        "summary_repeats": 2,
+        "limits_stated": 0
       },
       "preferred": "candidate"
     },
@@ -3683,7 +3758,10 @@
         "words_per_bullet": 7.75,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 0,
+        "summary_repeats": 1.4492753623188406,
+        "limits_stated": 1
       }
     },
     {
@@ -3729,7 +3807,10 @@
         "words_per_bullet": 6.5,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 2.083333333333333,
+        "limits_stated": 0
       }
     },
     {
@@ -3775,7 +3856,10 @@
         "words_per_bullet": 11,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 31.03448275862069,
+        "limits_stated": 0
       },
       "preferred": "candidate"
     },
@@ -3822,7 +3906,10 @@
         "words_per_bullet": 11.285714285714286,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 0,
+        "summary_repeats": 19.642857142857142,
+        "limits_stated": 0
       }
     },
     {
@@ -3868,7 +3955,10 @@
         "words_per_bullet": 11.142857142857142,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 0
+        "invented_details": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 18.96551724137931,
+        "limits_stated": 0
       }
     },
     {
@@ -3914,7 +4004,10 @@
         "words_per_bullet": 13.083333333333334,
         "figures_kept": 87.5,
         "terms_kept": 100,
-        "invented_details": 4
+        "invented_details": 4,
+        "skills_repeated": 0,
+        "summary_repeats": 19.402985074626866,
+        "limits_stated": 0
       },
       "preferred": "candidate"
     },
@@ -3961,7 +4054,10 @@
         "words_per_bullet": 13.083333333333334,
         "figures_kept": 87.5,
         "terms_kept": 100,
-        "invented_details": 4
+        "invented_details": 4,
+        "skills_repeated": 0,
+        "summary_repeats": 17.56756756756757,
+        "limits_stated": 0
       }
     },
     {
@@ -4007,7 +4103,10 @@
         "words_per_bullet": 13,
         "figures_kept": 87.5,
         "terms_kept": 100,
-        "invented_details": 5
+        "invented_details": 5,
+        "skills_repeated": 0,
+        "summary_repeats": 9.803921568627452,
+        "limits_stated": 0
       }
     },
     {
@@ -4053,7 +4152,10 @@
         "words_per_bullet": 12.285714285714286,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 2,
+        "summary_repeats": 19.047619047619047,
+        "limits_stated": 0
       },
       "preferred": "candidate"
     },
@@ -4100,7 +4202,10 @@
         "words_per_bullet": 12.142857142857142,
         "figures_kept": 100,
         "terms_kept": 100,
-        "invented_details": 1
+        "invented_details": 1,
+        "skills_repeated": 2,
+        "summary_repeats": 9.523809523809524,
+        "limits_stated": 1
       }
     },
     {
@@ -4145,7 +4250,10 @@
         "headline_strengths": 100,
         "words_per_bullet": 12.428571428571429,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "skills_repeated": 2,
+        "summary_repeats": 15.873015873015872,
+        "limits_stated": 0
       },
       "unjudged": true
     },

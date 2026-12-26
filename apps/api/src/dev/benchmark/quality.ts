@@ -2,6 +2,7 @@ import {
   figuresIn,
   isPresentDate,
   placementViolations,
+  tidySkills,
   qualitySignals,
   resumeObjectToText,
   rolesAsGrounding,
@@ -131,6 +132,40 @@ function topOfResume(c: BenchmarkCase, resume: ResumeObject) {
   };
 }
 
+/**
+ * Wording that states what the candidate lacks. A word list misses some, so a
+ * result of zero is a good sign and not a proof.
+ */
+const LIMITS =
+  /\b(?:(?:with(?:out| no)|no) direct reports|areas? to (?:build|develop|improve)|outside (?:this|the) role|seeking|looking to|(?:kept|written) by the candidate|(?:reviewed|checked|approved) by|(?:reviews|approves|handles) (?:them|their)|sin personas a cargo|áreas? de mejora|busco|revisad[oa]s? por)\b/giu;
+
+const PHRASE = 5;
+const phrases = (text: string): string[] => {
+  const w = text.toLowerCase().match(/[\p{L}\p{N}%$.,]+/gu) ?? [];
+  return w.slice(PHRASE - 1).map((_, i) => w.slice(i, i + PHRASE).join(' '));
+};
+
+/** What a recruiter would hold against the resume (docs/resume-practice.md). */
+function heldAgainst(resume: ResumeObject) {
+  const bullets = resume.experience.flatMap((role) => role.bullets);
+  const below = new Set(bullets.flatMap(phrases));
+  const summary = [...new Set(phrases(resume.summary))];
+  const entries = (r: Pick<ResumeObject, 'skills'>) =>
+    r.skills.flatMap((group) => group.items).length;
+  return {
+    skills_repeated: entries(resume) - entries(tidySkills(resume)),
+    summary_repeats:
+      summary.length === 0
+        ? 0
+        : share(
+            count(summary, (p) => below.has(p)),
+            summary.length,
+          ),
+    limits_stated: ([resume.summary, ...bullets].join('\n').match(LIMITS) ?? [])
+      .length,
+  };
+}
+
 function writer(c: BenchmarkCase, out: StepOutputs['writer']) {
   const resume = asResumeObject(out.resume_object);
   const grounding = rolesAsGrounding(c.gap.roles);
@@ -177,6 +212,7 @@ function writer(c: BenchmarkCase, out: StepOutputs['writer']) {
     first_person: signals.first_person,
     summary_words: signals.summary_words,
     ...topOfResume(c, resume),
+    ...heldAgainst(resume),
     ...detailKept(c, resume),
   };
 }

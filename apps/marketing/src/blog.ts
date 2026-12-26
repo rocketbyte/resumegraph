@@ -233,9 +233,15 @@ export const RULE_ES: Record<string, { statement: string; rationale: string }> =
     },
     'summary-tailored': {
       statement:
-        'Escribe el resumen en 3-4 líneas (40-70 palabras) y en tres pasos: (1) quién eres profesionalmente, en los términos del puesto objetivo, con años de experiencia solo si las fechas los respaldan; (2) las dos o tres pruebas más fuertes para los requisitos imprescindibles, con un resultado si lo diste; (3) qué aportas a este equipo. Sin primera persona, sin objetivo profesional y sin listas de habilidades blandas sin evidencia.',
+        'Escribe el resumen en dos a cuatro frases (35-60 palabras): (1) quién eres profesionalmente y en qué entorno, con años de experiencia solo si tu currículum los indica; (2) las dos o tres pruebas más fuertes para los requisitos imprescindibles, y la licencia que exija el puesto; (3) si cambias de sector, qué te llevas contigo. Dilo con otras palabras: las viñetas están justo debajo, así que no copies ninguna. Sin primera persona, sin “busco” y sin listas de habilidades blandas sin evidencia.',
       rationale:
         'El resumen es lo primero que se lee; uno estructurado y concreto le dice a quien revisa en segundos por qué encajas en este puesto.',
+    },
+    'strengths-only': {
+      statement:
+        'Cuenta lo que hiciste, nunca lo que te falta: ni habilidades que no tienes, ni áreas de mejora, ni “sin personas a cargo”, ni quién revisaba tu trabajo. Omite el límite y deja la afirmación en su tamaño real: quien forma a dos compañeros “forma a dos compañeros”, no los “dirige”.',
+      rationale:
+        'Un currículum tiene segundos para mostrar que encajas; un límite por el que nadie preguntó los gasta en un motivo para decir que no.',
     },
     'single-column-ats': {
       statement:
@@ -311,7 +317,7 @@ export const RULE_ES: Record<string, { statement: string; rationale: string }> =
     },
     'no-keyword-stuffing': {
       statement:
-        'No satures de palabras clave. Mantén las habilidades como una lista plana agrupada por tipo, sin barras de nivel ni años por habilidad.',
+        'No satures de palabras clave. Mantén las habilidades como una lista plana agrupada por tipo, sin barras de nivel ni años por habilidad. Pon cada habilidad una sola vez, como habilidad y no como frase de la oferta, y las certificaciones solo en su sección.',
       rationale:
         'Saturar y puntuar habilidades se lee como relleno, y quien revisa lo ignora o lo penaliza.',
     },
@@ -353,7 +359,7 @@ export const RULE_ES: Record<string, { statement: string; rationale: string }> =
     },
     'six-second-scan': {
       statement:
-        'Haz que el primer tercio de la página demuestre que encajas en el puesto objetivo. El titular es el puesto que tienes o tuviste por último, tal como figura en tu currículum, seguido de las dos o tres fortalezas demostradas que pide la oferta; nunca el título de la oferta si no lo has tenido.',
+        'Haz que el primer tercio de la página demuestre que encajas en el puesto objetivo. El titular es el puesto que tienes o tuviste por último, tal como figura en tu currículum, seguido de las dos o tres fortalezas demostradas que pide la oferta; nunca el título de la oferta si no lo has tenido. Si cambias de sector, nombra el cambio después del puesto: “Profesora de ciencias en transición a formación de clientes”.',
       rationale:
         'Quien revisa criba en unos seis segundos; lo alto de la página decide el primer corte.',
     },

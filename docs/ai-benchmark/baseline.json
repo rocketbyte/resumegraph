@@ -2302,7 +2302,10 @@
         "figures_kept": 80,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 7.6923076923076925,
+        "limits_stated": 0
       }
     },
     {
@@ -2346,7 +2349,10 @@
         "figures_kept": 90,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 8.064516129032258,
+        "limits_stated": 0
       }
     },
     {
@@ -2409,7 +2415,10 @@
         "figures_kept": 70,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 1,
+        "summary_repeats": 5.454545454545454,
+        "limits_stated": 0
       }
     },
     {
@@ -2472,7 +2481,10 @@
         "figures_kept": 50,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 100
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 1
       }
     },
     {
@@ -2516,7 +2528,10 @@
         "figures_kept": 50,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 100
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 4,
+        "limits_stated": 1
       }
     },
     {
@@ -2579,7 +2594,10 @@
         "figures_kept": 65,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 1.4492753623188406,
+        "limits_stated": 1
       }
     },
     {
@@ -2642,7 +2660,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 6.122448979591836,
+        "limits_stated": 0
       }
     },
     {
@@ -2686,7 +2707,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 8.333333333333332,
+        "limits_stated": 0
       }
     },
     {
@@ -2749,7 +2773,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 10.204081632653061,
+        "limits_stated": 0
       }
     },
     {
@@ -2793,7 +2820,10 @@
         "figures_kept": 100,
         "terms_kept": 33.33333333333333,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 8,
+        "limits_stated": 0
       }
     },
     {
@@ -2837,7 +2867,10 @@
         "figures_kept": 100,
         "terms_kept": 33.33333333333333,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 8.51063829787234,
+        "limits_stated": 0
       }
     },
     {
@@ -2881,7 +2914,10 @@
         "figures_kept": 100,
         "terms_kept": 33.33333333333333,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 7.2727272727272725,
+        "limits_stated": 0
       }
     },
     {
@@ -2944,7 +2980,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 1.3888888888888888,
+        "limits_stated": 0
       }
     },
     {
@@ -2988,7 +3027,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 1.4492753623188406,
+        "limits_stated": 0
       }
     },
     {
@@ -3032,7 +3074,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 1.5384615384615385,
+        "limits_stated": 0
       }
     },
     {
@@ -3095,7 +3140,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 13.23529411764706,
+        "limits_stated": 0
       }
     },
     {
@@ -3158,7 +3206,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 15.384615384615385,
+        "limits_stated": 0
       }
     },
     {
@@ -3221,7 +3272,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 7.4074074074074066,
+        "limits_stated": 0
       }
     },
     {
@@ -3284,7 +3338,10 @@
         "figures_kept": 100,
         "terms_kept": 83.33333333333334,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 0
       }
     },
     {
@@ -3347,7 +3404,10 @@
         "figures_kept": 100,
         "terms_kept": 83.33333333333334,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 0
       }
     },
     {
@@ -3410,7 +3470,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 1,
+        "summary_repeats": 0,
+        "limits_stated": 0
       }
     },
     {
@@ -3454,7 +3517,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 100
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 6,
+        "limits_stated": 0
       }
     },
     {
@@ -3498,7 +3564,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 100
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 7.017543859649122,
+        "limits_stated": 0
       }
     },
     {
@@ -3542,7 +3611,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 100
+        "headline_strengths": 100,
+        "skills_repeated": 0,
+        "summary_repeats": 3.571428571428571,
+        "limits_stated": 0
       }
     },
     {
@@ -3586,7 +3658,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 0
       }
     },
     {
@@ -3630,7 +3705,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 0,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 0
       }
     },
     {
@@ -3674,7 +3752,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 0,
+        "limits_stated": 0
       }
     },
     {
@@ -3718,7 +3799,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 16.94915254237288,
+        "limits_stated": 0
       }
     },
     {
@@ -3762,7 +3846,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 11.320754716981133,
+        "limits_stated": 0
       }
     },
     {
@@ -3806,7 +3893,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 18.333333333333332,
+        "limits_stated": 0
       }
     },
     {
@@ -3850,7 +3940,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 1.2987012987012987,
+        "limits_stated": 0
       }
     },
     {
@@ -3913,7 +4006,10 @@
         "figures_kept": 87.5,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 4.838709677419355,
+        "limits_stated": 0
       }
     },
     {
@@ -3976,7 +4072,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 4.477611940298507,
+        "limits_stated": 0
       }
     },
     {
@@ -4039,7 +4138,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 1,
+        "summary_repeats": 11.666666666666666,
+        "limits_stated": 0
       }
     },
     {
@@ -4102,7 +4204,10 @@
         "figures_kept": 100,
         "terms_kept": 100,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 12.962962962962962,
+        "limits_stated": 0
       }
     },
     {
@@ -4165,7 +4270,10 @@
         "figures_kept": 100,
         "terms_kept": 0,
         "summary_proof": 100,
-        "headline_strengths": 0
+        "headline_strengths": 0,
+        "skills_repeated": 0,
+        "summary_repeats": 3.7735849056603774,
+        "limits_stated": 0
       }
     },
     {

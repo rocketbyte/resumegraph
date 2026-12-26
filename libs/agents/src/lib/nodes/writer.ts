@@ -10,6 +10,7 @@ import {
   placementViolations,
   qualitySignals,
   rolesLeftOut,
+  tidySkills,
   unplacedAnswers,
   unsupportedClaims,
   type AnswerAttribution,
@@ -185,7 +186,7 @@ export function makeWriter(deps: PipelineDeps) {
       );
       const result = {
         ...budgeted,
-        resume_object: ownHeadline(grounded, input.job_spec.title),
+        resume_object: tidySkills(ownHeadline(grounded, input.job_spec.title)),
       };
       const signals = qualitySignals(result.resume_object, input.job_spec);
 
