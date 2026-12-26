@@ -11,10 +11,8 @@ import {
 } from '@resumegraph/core';
 import { callWithRepair } from './structured.js';
 import { nodeSpan, usageAttributes } from './node-span.js';
-import type { NodeUsage, PipelineDeps } from './state.js';
-
-/** Usage for a profile call (same shape as a node, without the node tag). */
-export type ProfileUsage = Omit<NodeUsage, 'node'>;
+import type { PipelineDeps } from './state.js';
+import { withStepUsage, type StepUsage } from './step-usage.js';
 
 /* ------------------------------------------------------------------ *
  * profile_structurer — resume text → a structured resume
@@ -55,7 +53,7 @@ export function profileStructurerMessages(resumeText: string): LlmMessage[] {
 
 export interface StructureOutput {
   resume: ResumeObject;
-  usage: ProfileUsage;
+  usage: StepUsage;
 }
 
 /**
@@ -70,7 +68,7 @@ export function makeProfileStructurer(deps: PipelineDeps) {
   return async (resumeText: string): Promise<StructureOutput> => {
     const model = deps.routing.extractorModel;
     return nodeSpan(deps, 'profile_structurer', model, async (span) => {
-      const { value, usage, attempts } = await callWithRepair(
+      const { value, usage } = await callWithRepair(
         deps.llm,
         ResumeObjectSchema,
         profileStructurerMessages(resumeText),
@@ -78,7 +76,7 @@ export function makeProfileStructurer(deps: PipelineDeps) {
         deps.repairAttempts,
       );
       span.setAttributes({
-        ...usageAttributes(usage, attempts),
+        ...usageAttributes(usage),
         // Counts only. Never a title, an employer, or a bullet.
         'cvgs.entries': value.experience.length,
       });
@@ -165,7 +163,7 @@ export interface MergeDecisionInput {
 export interface MergeDecisionOutput {
   plan: MergePlan;
   /** Absent when the deterministic rules settled everything — no call was made. */
-  usage?: ProfileUsage;
+  usage?: StepUsage;
 }
 
 /**
@@ -190,7 +188,7 @@ export function makeProfileMerger(deps: PipelineDeps) {
 
     const model = deps.routing.analystModel;
     return nodeSpan(deps, 'profile_merger', model, async (span) => {
-      const { value, usage, attempts } = await callWithRepair(
+      const { value, usage } = await callWithRepair(
         deps.llm,
         MergePlanSchema,
         profileMergerMessages(existing, incoming, residue),
@@ -221,10 +219,12 @@ export function makeProfileMerger(deps: PipelineDeps) {
       };
 
       const check = validatePlan(merged, existing, incoming);
-      if (!check.ok) throw new InvalidMergePlanError(check.reason);
+      if (!check.ok) {
+        throw withStepUsage(new InvalidMergePlanError(check.reason), usage);
+      }
 
       span.setAttributes({
-        ...usageAttributes(usage, attempts),
+        ...usageAttributes(usage),
         'cvgs.residue': residue.length,
         'cvgs.matched': merged.entries.filter((e) => e.same_as).length,
       });

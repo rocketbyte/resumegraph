@@ -15,7 +15,7 @@ import { linkDocumentTo } from '../application-links.js';
 import { modelBusyResponse } from '../model-busy.js';
 import { invalidRequest, readBody, notFound } from '../http.js';
 import { releaseReservation } from '../../metering/release.js';
-import { logUsage } from '../../usage-log.js';
+import { logFailedUsage, logUsage } from '../../usage-log.js';
 import { devDetail } from '../../runtime.js';
 import type { RunContext } from './context.js';
 import { runWriter } from './write.js';
@@ -88,6 +88,7 @@ export function registerTailorRoutes(
     reservation: Reservation,
     err: unknown,
   ): Promise<Response> {
+    logFailedUsage({ run_id: run.run_id }, err);
     const reference = await deps.reportFailure(err, {
       process: 'run.analyze',
       subjectId: run.run_id,

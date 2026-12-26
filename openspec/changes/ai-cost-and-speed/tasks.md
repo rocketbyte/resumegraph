@@ -4,17 +4,17 @@ Tests stay few: only behavior a user or the bill would notice. Checks and benchm
 
 ## 1. Count correctly (nothing a model sees changes)
 
-- [ ] 1.1 `libs/agents`, `libs/core`: sum usage over every attempt; errors carry the usage spent; return attempts, models and duration. One test: a rejected attempt and a failed step are both counted.
-- [ ] 1.2 `apps/api`: `logUsage` records model, attempts, duration and outcome; log failed steps and `/runs/import`.
-- [ ] 1.3 `apps/api`: record time to first token in the adapter's result for the benchmark.
+- [x] 1.1 `libs/agents`, `libs/core`: sum usage over every attempt; errors carry the usage spent; return attempts, models and duration. One test: a rejected attempt and a failed step are both counted.
+- [x] 1.2 `apps/api`: `logUsage` records model, attempts, duration and outcome; log failed steps and `/runs/import`.
+- [x] 1.3 `apps/api`: record time to first token in the adapter's result for the benchmark.
 
 ## 2. Benchmark
 
-- [ ] 2.1 `apps/api`: 12 made-up tailoring cases with their expected results (design D2), plus translation, import, merge and letter inputs from the same people.
-- [ ] 2.2 `apps/api`: `api:ai-benchmark` runner — recording wrapper, dated price table, spending limit, `--dry-run`, step and candidate selection, numbers-only results.
-- [ ] 2.3 `apps/api`: quality gates per step, reusing the product's own checks and `qualitySignals`.
-- [ ] 2.4 `apps/api`: judge for invented details (writer, letter), and blind comparison in random order (writer, letter, translator).
-- [ ] 2.5 `apps/api`: report generator — per step before, after and percentage; cold and warm cost; tokens counted by one tokenizer.
+- [x] 2.1 `apps/api`: 12 made-up tailoring cases with their expected results (design D2), plus translation, import, merge and letter inputs from the same people.
+- [x] 2.2 `apps/api`: `api:ai-benchmark` runner — recording wrapper, dated price table, spending limit, `--dry-run`, step and candidate selection, numbers-only results.
+- [x] 2.3 `apps/api`: quality gates per step, reusing the product's own checks and `qualitySignals`.
+- [x] 2.4 `apps/api`: judge for invented details (writer, letter), and blind comparison in random order (writer, letter, translator).
+- [x] 2.5 `apps/api`: report generator — per step before, after and percentage; cold and warm cost; tokens counted by one tokenizer.
 - [ ] 2.6 **Owner:** approve the dry-run estimate and the $10 limit.
 - [ ] 2.7 `apps/api`: run the baseline on the unchanged prompts and models, and commit `docs/ai-benchmark/baseline.json`. **Nothing below is merged before this.**
 

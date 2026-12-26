@@ -8,7 +8,7 @@ import {
 import { callWithRepair } from './structured.js';
 import { nodeSpan, usageAttributes } from './node-span.js';
 import type { PipelineDeps } from './state.js';
-import type { ProfileUsage } from './profile.js';
+import { noUsage, type StepUsage } from './step-usage.js';
 
 /**
  * `resume_translator` (`resume-translation`, #100): a list of strings in, the
@@ -88,7 +88,7 @@ export interface TranslateOutput {
   translations: string[];
   /** What the model says the input is in, when it is a supported language. */
   sourceLanguage?: LanguageCode;
-  usage: ProfileUsage;
+  usage: StepUsage;
 }
 
 /**
@@ -105,11 +105,11 @@ export function makeResumeTranslator(deps: PipelineDeps) {
   return async (input: TranslateInput): Promise<TranslateOutput> => {
     const { texts, target, source } = input;
     if (texts.length === 0) {
-      return { translations: [], usage: { inputTokens: 0, outputTokens: 0 } };
+      return { translations: [], usage: noUsage() };
     }
     const model = deps.routing.translatorModel ?? deps.routing.extractorModel;
     return nodeSpan(deps, 'resume_translator', model, async (span) => {
-      const { value, usage, attempts } = await callWithRepair(
+      const { value, usage } = await callWithRepair(
         deps.llm,
         outputSchema(texts.length),
         resumeTranslatorMessages(texts, target, source),
@@ -122,7 +122,7 @@ export function makeResumeTranslator(deps: PipelineDeps) {
               `Return exactly ${texts.length}, one per input, in order.`,
       );
       span.setAttributes({
-        ...usageAttributes(usage, attempts),
+        ...usageAttributes(usage),
         // Counts only — never a string of the resume.
         'cvgs.strings': texts.length,
       });

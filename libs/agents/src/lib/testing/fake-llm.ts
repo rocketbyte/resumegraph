@@ -64,6 +64,7 @@ export class FakeLlm implements LlmPort {
         'fake output failed validation',
         parsed.error.issues,
         next.value,
+        next.usage ?? { inputTokens: 5, outputTokens: 7 },
       );
     }
     return {

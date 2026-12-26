@@ -186,6 +186,11 @@ describe('without a tracer', () => {
       JOB,
     );
 
-    expect(without).toEqual(withTracer);
+    // How long each took is the one thing that may differ.
+    const untimed = (result: typeof without) => ({
+      ...result,
+      usage: result.usage.map((u) => ({ ...u, durationMs: 0 })),
+    });
+    expect(untimed(without)).toEqual(untimed(withTracer));
   });
 });

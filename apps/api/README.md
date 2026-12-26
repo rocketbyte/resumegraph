@@ -304,6 +304,15 @@ All model calls go through one adapter, `adapters/anthropic-llm.ts` (`LlmPort`).
 Measured with `count_tokens`, the shared system + schema head is most of each request (5.0k of
 ~5.7k tokens on the writer), so a warm cache takes roughly 40% off a run.
 
+**What a step cost is logged as `[usage]`** (`usage-log.ts`), one line per step: the run (or the
+account when there is no run), `node`, `outcome` (`ok` or `failed`), `model`, `attempts`,
+`duration_ms`, and the input, output, cache-read and cache-write tokens. The tokens are the sum of
+every attempt. A step that fails is logged too, because the provider billed it.
+
+**Before changing a prompt, a model or a setting, measure it** with `pnpm nx run api:ai-benchmark`.
+It calls paid models, so start with `--dry-run`: see
+[`docs/ai-benchmark/README.md`](../../docs/ai-benchmark/README.md).
+
 ## Payment notifications
 
 PayPal notifies `POST /payments/webhook`; every event is applied once, in one Firestore

@@ -17,7 +17,8 @@ import {
 import { callWithRepair } from '../structured.js';
 import { writerMessages, type WriterAnswer } from '../prompts.js';
 import { nodeSpan, usageAttributes } from '../node-span.js';
-import type { NodeUsage, PipelineDeps } from '../state.js';
+import type { PipelineDeps } from '../state.js';
+import type { NodeUsage } from '../step-usage.js';
 
 export interface WriterInput {
   resume_text: string;
@@ -78,7 +79,7 @@ export function makeWriter(deps: PipelineDeps) {
       let rejected = 0;
       /* Per kind, summed across attempts — what the model tried to invent. */
       const unsupported: Record<string, number> = {};
-      const { value, usage, attempts } = await callWithRepair(
+      const { value, usage } = await callWithRepair(
         deps.llm,
         TailoredResumeSchema,
         writerMessages(
@@ -134,7 +135,7 @@ export function makeWriter(deps: PipelineDeps) {
       const signals = qualitySignals(result.resume_object, input.job_spec);
 
       span.setAttributes({
-        ...usageAttributes(usage, attempts),
+        ...usageAttributes(usage),
         'cvgs.answers': input.answers.length,
         'cvgs.still_missing': result.still_missing.length,
         // Counts only — never an employer, a requirement, or a bullet.

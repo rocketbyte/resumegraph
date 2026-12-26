@@ -1,12 +1,18 @@
 import {
+  LlmIncompleteOutputError,
   LlmValidationExhaustedError,
   ValidationError,
   type LlmCallOptions,
   type LlmMessage,
   type LlmPort,
-  type LlmResult,
 } from '@resumegraph/core';
 import type { z } from 'zod';
+import {
+  addAttempt,
+  noUsage,
+  withStepUsage,
+  type StepUsage,
+} from './step-usage.js';
 
 /**
  * A check the schema cannot express, run on a structurally valid value.
@@ -40,11 +46,11 @@ export class SemanticRepairExhaustedError extends Error {
  * rather than looping (which would burn tokens). Non-validation errors propagate
  * unchanged.
  *
- * Returns `attempts` — how many model calls the value actually cost. Each repair
- * is a full-price call, and #11 is the record of what happens when that number
- * is only recoverable by reading logs by hand: a run cost ~7x its estimate for
- * weeks. The caller reports it on its span, so repair activity aggregates per
- * node instead of being reconstructed after the invoice.
+ * `usage` is the sum of EVERY attempt, with how many there were. Each repair is a
+ * full-price call, and #11 is the record of what happens when that is only
+ * recoverable by reading logs by hand: a run cost ~7x its estimate for weeks. A
+ * call that fails for any reason leaves the same sum beside its error
+ * (`withStepUsage`), so what was spent before failing is counted too.
  */
 export async function callWithRepair<S extends z.ZodTypeAny>(
   llm: LlmPort,
@@ -53,16 +59,59 @@ export async function callWithRepair<S extends z.ZodTypeAny>(
   opts: LlmCallOptions,
   maxRepairs = 2,
   verify?: Verify<z.infer<S>>,
-): Promise<LlmResult<z.infer<S>> & { attempts: number }> {
+): Promise<{ value: z.infer<S>; usage: StepUsage }> {
+  const usage = noUsage();
+  const startedAt = performance.now();
+  try {
+    const value = await repairLoop(
+      llm,
+      schema,
+      messages,
+      opts,
+      maxRepairs,
+      verify,
+      usage,
+    );
+    usage.durationMs = Math.round(performance.now() - startedAt);
+    return { value, usage };
+  } catch (error) {
+    usage.durationMs = Math.round(performance.now() - startedAt);
+    throw withStepUsage(error, usage);
+  }
+}
+
+/** The usage a failed call reported, when it got as far as an answer. */
+function usageOfAttempt(error: unknown) {
+  return error instanceof ValidationError ||
+    error instanceof LlmIncompleteOutputError
+    ? error.usage
+    : undefined;
+}
+
+async function repairLoop<S extends z.ZodTypeAny>(
+  llm: LlmPort,
+  schema: S,
+  messages: LlmMessage[],
+  opts: LlmCallOptions,
+  maxRepairs: number,
+  verify: Verify<z.infer<S>> | undefined,
+  usage: StepUsage,
+): Promise<z.infer<S>> {
   const conversation: LlmMessage[] = [...messages];
 
   for (let attempt = 0; attempt <= maxRepairs; attempt++) {
     try {
-      const result = await llm.structured<z.infer<S>>(
-        schema as z.ZodType<z.infer<S>>,
-        conversation,
-        opts,
-      );
+      const result = await llm
+        .structured<z.infer<S>>(
+          schema as z.ZodType<z.infer<S>>,
+          conversation,
+          opts,
+        )
+        .catch((error: unknown) => {
+          addAttempt(usage, opts.model, usageOfAttempt(error));
+          throw error;
+        });
+      addAttempt(usage, opts.model, result.usage);
       const complaint = verify?.(result.value);
       if (complaint) {
         if (attempt === maxRepairs) throw new SemanticRepairExhaustedError();
@@ -76,9 +125,7 @@ export async function callWithRepair<S extends z.ZodTypeAny>(
         conversation.push({ role: 'user', content: complaint });
         continue;
       }
-      // `attempt` is 0-based; `attempts` counts calls made, so a first-try
-      // success is 1 rather than 0.
-      return { ...result, attempts: attempt + 1 };
+      return result.value;
     } catch (err) {
       if (err instanceof SemanticRepairExhaustedError) throw err;
       if (!(err instanceof ValidationError) || attempt === maxRepairs) {

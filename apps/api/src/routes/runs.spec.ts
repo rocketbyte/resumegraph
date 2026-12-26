@@ -2181,6 +2181,37 @@ describe('POST /runs/import — a document from a resume they already have', () 
     expect(view.result?.resume_object.experience).not.toHaveLength(0);
   });
 
+  it('records what the model call cost, also when it fails', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    const recorded = () =>
+      info.mock.calls.filter(([tag]) => tag === '[usage]').map(([, u]) => u);
+
+    const { app } = appWith([sampleTailored.resume_object]);
+    await importWith(app, { resume_text: RESUME_TEXT });
+    expect(recorded()).toEqual([
+      expect.objectContaining({
+        node: 'profile_structurer',
+        outcome: 'ok',
+        attempts: 1,
+        output_tokens: 7,
+      }),
+    ]);
+
+    info.mockClear();
+    const failing = appWith([{}, {}, {}]);
+    const res = await importWith(failing.app, { resume_text: RESUME_TEXT });
+    expect(res.status).toBe(502);
+    expect(recorded()).toEqual([
+      expect.objectContaining({
+        node: 'profile_structurer',
+        outcome: 'failed',
+        attempts: 3,
+        output_tokens: 21,
+      }),
+    ]);
+    info.mockRestore();
+  });
+
   it('is a scratch document, not a tailored one', async () => {
     /*
      * No posting was involved, so there is nothing to score against. One

@@ -177,26 +177,8 @@ import {
   type ResolveFailure,
 } from './failures.js';
 import { makeRateLimit, type RateLimit } from './metering/rate-limit.js';
+import { routingFromEnv } from './model-routing.js';
 import { Sentry, sentryTracer, setOwner, traceStore } from './telemetry.js';
-
-/**
- * Per-node model routing from env (concrete ids resolved here, not in the graph).
- *
- * Defaults chosen from measurement, not habit — see `llm-cost-optimization`.
- * Output tokens are ~71% of a run's cost, so the tier per node dominates the
- * bill: `job_analyst` does mechanical extraction and runs on the cheapest tier,
- * `gap_analyst` makes the strong/partial/none judgement, and `writer` produces
- * the largest output. Every tier stays overridable per environment.
- */
-export function routingFromEnv(): ModelRouting {
-  return {
-    writerModel: process.env['CVGS_WRITER_MODEL'] ?? 'claude-sonnet-5',
-    analystModel: process.env['CVGS_ANALYST_MODEL'] ?? 'claude-sonnet-5',
-    extractorModel: process.env['CVGS_EXTRACTOR_MODEL'] ?? 'claude-haiku-4-5',
-    // Translation is transcription into another language: the cheapest tier.
-    translatorModel: process.env['CVGS_TRANSLATOR_MODEL'] ?? 'claude-haiku-4-5',
-  };
-}
 
 /**
  * The payment stack, or absent.

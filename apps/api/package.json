@@ -173,6 +173,16 @@
           ]
         }
       },
+      "ai-benchmark": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "options": {
+          "cwd": "{workspaceRoot}",
+          "command": "npx jiti apps/api/src/dev/ai-benchmark.ts"
+        }
+      },
       "test-firestore": {
         "executor": "nx:run-commands",
         "options": {

@@ -11,7 +11,7 @@ export function makeJobAnalyst(deps: PipelineDeps) {
   ): Promise<Partial<AnalyzeStateType>> => {
     const model = deps.routing.extractorModel;
     return nodeSpan(deps, 'job_analyst', model, async (span) => {
-      const { value, usage, attempts } = await callWithRepair(
+      const { value, usage } = await callWithRepair(
         deps.llm,
         JobSpecSchema,
         jobAnalystMessages(state.job_text),
@@ -19,7 +19,7 @@ export function makeJobAnalyst(deps: PipelineDeps) {
         deps.repairAttempts,
       );
       span.setAttributes({
-        ...usageAttributes(usage, attempts),
+        ...usageAttributes(usage),
         'cvgs.requirements': value.requirements.length,
       });
       return {

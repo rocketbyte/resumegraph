@@ -4,15 +4,20 @@ export * from './lib/state.js';
 export * from './lib/routing.js';
 export * from './lib/interview.js';
 export { SemanticRepairExhaustedError } from './lib/structured.js';
-export { type NodeName } from './lib/node-span.js';
+export {
+  usageOfFailure,
+  type NodeName,
+  type NodeUsage,
+  type StepUsage,
+} from './lib/step-usage.js';
 export { type WriterAnswer } from './lib/prompts.js';
+export { makeGapAnalyst } from './lib/nodes/gap-analyst.js';
 export { type WriterInput } from './lib/nodes/writer.js';
 export {
   makeCoverLetterWriter,
   coverLetterMessages,
   type CoverLetterInput,
   type CoverLetterOutput,
-  type CoverLetterUsage,
 } from './lib/cover-letter.js';
 export {
   makeProfileStructurer,
@@ -25,7 +30,6 @@ export {
   type StructureOutput,
   type MergeDecisionInput,
   type MergeDecisionOutput,
-  type ProfileUsage,
 } from './lib/profile.js';
 export {
   makeResumeTranslator,

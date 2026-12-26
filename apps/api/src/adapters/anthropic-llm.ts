@@ -7,6 +7,7 @@ import {
   type LlmMessage,
   type LlmPort,
   type LlmResult,
+  type LlmUsage,
 } from '@resumegraph/core';
 import type { z } from 'zod';
 import { isDevRuntime } from '../runtime.js';
@@ -109,7 +110,11 @@ interface UsageMetadata {
 /** The provider's message, as `includeRaw` hands it back. */
 interface RawMessage {
   content?: string | { type?: string; text?: string }[];
-  response_metadata?: { stop_reason?: string | null };
+  /** LangChain reports a streamed response's stop reason as `finish_reason` only. */
+  response_metadata?: {
+    stop_reason?: string | null;
+    finish_reason?: string;
+  };
   usage_metadata?: UsageMetadata;
 }
 
@@ -136,6 +141,49 @@ function parseOutput(raw: RawMessage): unknown {
   }
 }
 
+/** What one response cost, whether or not its answer is usable. */
+function usageOf(raw: RawMessage, firstTokenMs?: number): LlmUsage {
+  const meta = raw.usage_metadata;
+  const cacheRead = meta?.input_token_details?.cache_read ?? 0;
+  const cacheWrite = meta?.input_token_details?.cache_creation ?? 0;
+  return {
+    // LangChain folds cached tokens into `input_tokens`; subtract them so
+    // `inputTokens` means "billed at full price" and a cache hit is visible
+    // rather than looking like an ordinary large prompt.
+    inputTokens: Math.max(
+      0,
+      (meta?.input_tokens ?? 0) - cacheRead - cacheWrite,
+    ),
+    outputTokens: meta?.output_tokens ?? 0,
+    cacheReadTokens: cacheRead,
+    cacheWriteTokens: cacheWrite,
+    ...(firstTokenMs !== undefined && { firstTokenMs }),
+  };
+}
+
+/** The settings every product call runs with, for the benchmark to record. */
+export const ADAPTER_SETTINGS = {
+  maxTokens: 8000,
+  thinking: 'off',
+  /** Whether the candidate sees text before the answer is complete. */
+  streams: false,
+} as const;
+
+/** What only the benchmark asks for (`ai-cost-and-speed`, #180). */
+export interface AnthropicLlmOptions {
+  /**
+   * Time the first generated text (`usage.firstTokenMs`). The provider has to
+   * stream for it to be observable; the request is otherwise the same, and the
+   * answer is still returned whole.
+   */
+  timeFirstToken?: boolean;
+  /**
+   * Let the model reason, at this effort. For the benchmark's judge, which runs
+   * on a model that cannot answer without reasoning.
+   */
+  reasoningEffort?: 'low' | 'medium' | 'high';
+}
+
 /**
  * The `LlmPort` implemented with Anthropic (via `@langchain/anthropic`). This is
  * the ONLY place the LLM SDK is imported — `libs/agents`/`libs/core` stay
@@ -144,7 +192,10 @@ function parseOutput(raw: RawMessage): unknown {
  * repair loop can re-prompt with it), reports token usage split by cache
  * disposition, and forwards streamed text deltas to `onDelta` when streaming.
  */
-export function createAnthropicLlm(apiKey?: string): LlmPort {
+export function createAnthropicLlm(
+  apiKey?: string,
+  options: AnthropicLlmOptions = {},
+): LlmPort {
   return {
     async structured<T>(
       schema: z.ZodType<T>,
@@ -162,7 +213,7 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
       const model = new ChatAnthropic({
         model: opts.model,
         apiKey: apiKey ?? process.env['ANTHROPIC_API_KEY'],
-        maxTokens: opts.maxTokens ?? 8000,
+        maxTokens: opts.maxTokens ?? ADAPTER_SETTINGS.maxTokens,
         maxRetries: PROVIDER_MAX_RETRIES,
         /*
          * Set, never left to the model's default: Sonnet 5 thinks unless told
@@ -171,7 +222,13 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
          * these calls ran with while structured output was a forced tool call,
          * which cannot be combined with thinking.
          */
-        thinking: { type: 'disabled' },
+        ...(options.reasoningEffort
+          ? {
+              thinking: { type: 'adaptive' as const },
+              outputConfig: { effort: options.reasoningEffort },
+            }
+          : { thinking: { type: 'disabled' as const } }),
+        ...(options.timeFirstToken && { streaming: true }),
         // Only send temperature when explicitly requested — newer Claude models
         // reject it ("`temperature` is deprecated for this model.").
         ...(opts.temperature !== undefined
@@ -205,9 +262,23 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
       const input = toBlockMessages(messages) as unknown as Parameters<
         typeof structured.invoke
       >[0];
+      let firstTokenMs: number | undefined;
+      const startedAt = performance.now();
+      const timing = options.timeFirstToken && {
+        callbacks: [
+          {
+            handleLLMNewToken(text: string) {
+              if (text)
+                firstTokenMs ??= Math.round(performance.now() - startedAt);
+            },
+          },
+        ],
+      };
       let raw: RawMessage;
       try {
-        ({ raw } = (await structured.invoke(input)) as { raw: RawMessage });
+        ({ raw } = (await (timing
+          ? structured.invoke(input, timing)
+          : structured.invoke(input))) as { raw: RawMessage });
       } catch (error) {
         /* Still at capacity after the SDK's retries: say busy, so the caller
            answers "try again shortly" instead of "failed". */
@@ -215,14 +286,14 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
         if (status !== null) throw new ModelBusyError(status);
         throw error;
       }
-      const stopReason = raw.response_metadata?.stop_reason;
+      const usage = usageOf(raw, firstTokenMs);
+      const stopReason =
+        raw.response_metadata?.stop_reason ??
+        raw.response_metadata?.finish_reason;
       if (stopReason === 'max_tokens' || stopReason === 'refusal') {
-        throw new LlmIncompleteOutputError(stopReason);
+        throw new LlmIncompleteOutputError(stopReason, usage);
       }
       const output = parseOutput(raw);
-      const meta = raw.usage_metadata;
-      const cacheRead = meta?.input_token_details?.cache_read ?? 0;
-      const cacheWrite = meta?.input_token_details?.cache_creation ?? 0;
 
       // Only a genuine schema mismatch is a ValidationError (repair candidate).
       const result = schema.safeParse(output);
@@ -239,24 +310,32 @@ export function createAnthropicLlm(apiKey?: string): LlmPort {
           'LLM output failed schema validation',
           result.error.issues,
           output,
+          usage,
         );
       }
 
-      return {
-        value: result.data,
-        usage: {
-          // LangChain folds cached tokens into `input_tokens`; subtract them so
-          // `inputTokens` means "billed at full price" and a cache hit is visible
-          // rather than looking like an ordinary large prompt.
-          inputTokens: Math.max(
-            0,
-            (meta?.input_tokens ?? 0) - cacheRead - cacheWrite,
-          ),
-          outputTokens: meta?.output_tokens ?? 0,
-          cacheReadTokens: cacheRead,
-          cacheWriteTokens: cacheWrite,
-        },
-      };
+      return { value: result.data, usage };
     },
   };
+}
+
+/**
+ * Count text with one model's tokenizer. Free, and only for the benchmark: two
+ * models count the same words differently, so comparing them needs one ruler.
+ */
+export function createTokenCounter(
+  model: string,
+  apiKey?: string,
+): (text: string) => Promise<number> {
+  const key = apiKey ?? process.env['ANTHROPIC_API_KEY'];
+  const client = new ChatAnthropic({ model, apiKey: key }).createClient({
+    apiKey: key,
+  });
+  return async (text) =>
+    (
+      await client.messages.countTokens({
+        model,
+        messages: [{ role: 'user', content: text }],
+      })
+    ).input_tokens;
 }

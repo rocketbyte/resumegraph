@@ -9,16 +9,15 @@ import type {
 import {
   AnalyzeState,
   type AnalyzeStateType,
-  type NodeUsage,
   type PipelineDeps,
 } from './state.js';
+import type { NodeUsage, StepUsage } from './step-usage.js';
 import { makeJobAnalyst } from './nodes/job-analyst.js';
 import { makeGapAnalyst } from './nodes/gap-analyst.js';
 import { makeWriter, type WriterInput } from './nodes/writer.js';
 import {
   makeCoverLetterWriter,
   type CoverLetterInput,
-  type CoverLetterUsage,
 } from './cover-letter.js';
 import { createAsyncQueue } from './async-queue.js';
 import type { WriterAnswer } from './prompts.js';
@@ -46,7 +45,7 @@ export type WriteEvent =
 /** Streamed events from the `coverLetter` segment. */
 export type CoverLetterEvent =
   | { type: 'delta'; text: string }
-  | { type: 'result'; letter: CoverLetter; usage: CoverLetterUsage };
+  | { type: 'result'; letter: CoverLetter; usage: StepUsage };
 
 /**
  * The tailoring pipeline: a fixed LangGraph.js graph, `job_analyst → gap_analyst

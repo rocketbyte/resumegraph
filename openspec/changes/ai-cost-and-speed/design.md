@@ -106,11 +106,23 @@ writer: {
 - **Spending limit:** the runner prices each call as it returns and refuses to start one that could pass the limit. `--dry-run` prints the estimate.
 - **Output:** numbers only in `docs/ai-benchmark/{baseline,final}.json`. Generated text stays in a git-ignored folder.
 
+Settled while building it:
+
+- **Every step gets the labelled input, not the previous step's output.** The writer receives the expected job spec and gap report, so a change to one step cannot move the figures of the next.
+- **Two judges.** Sonnet 5.6 looks for invented details in every run. Opus 5.6 makes the blind comparison, once per case, on the first repeat. With Opus 5.6 doing both on every repeat, the judging cost more than some of the steps. Neither is a candidate for a step. Both run at `low` effort, because neither can turn reasoning off.
+- **The limit counts every run so far**, in a git-ignored ledger, so $10 covers the baseline, the candidates and the final run together. Each call first sets aside the most it could cost, which also holds for calls running at the same time.
+- **Results are saved after every run**, marked incomplete until everything is measured and judged. The same command goes on from there, so nothing is paid twice.
+- **A gate that was not checked is not passed.** Missing, unjudged or uncompared runs fail it. Calls the provider did not answer count as failed runs, but are left out of cost and time instead of counting as free.
+- **The report is generated** into `docs/ai-benchmark/report.md`. `docs/ai-efficiency.md` (task 7.2) adds what numbers cannot say: which candidates were rejected and why.
+- **Dry-run estimate, 2026-12-25:** baseline $4.15, one pass of every step on Haiku 5.5 $1.94, final run $2.93 on Haiku 5.5 or $5.59 on today's models. The estimates are high on purpose, but further candidate passes may not fit in $10.
+
 **Order matters.** The accounting fix (D3) and the benchmark land first, because neither changes what a model sees. The baseline then runs on today's prompts and models, and only after that does anything else change.
 
 ### D3. Count every attempt
 
 `callWithRepair` sums usage over all attempts and returns it with the attempt count and the model of each. `ValidationError`, `LlmIncompleteOutputError` and the exhausted errors carry the usage spent so far, so a failed step is logged too. `logUsage` gains model, attempts, duration and outcome, and `/runs/import` calls it. All values are scalars; no text is logged.
+
+Not every failure is one of those errors: the connection can drop on the second attempt. The usage of a failed step is therefore kept beside the error, whatever its type, and read with `usageOfFailure(error)`.
 
 ### D4. Choosing models
 
@@ -169,6 +181,8 @@ Considered and dropped: removing the `[rule-id]` tags from the rules (about 150 
 
 The adapter uses the streaming API when `stream` is set, forwards text as it arrives, and validates the complete message exactly as now. The app already parses partial JSON and shows only finished strings (`streamedResume.ts`), so no new screen is needed. Bullets may arrive a role at a time, because the API can send a list of strings in one piece.
 
+- The adapter can already read the answer as a stream. For now it does so only when asked to time the first token (`timeFirstToken`), which only the benchmark does. The request is otherwise the same.
+- **LangChain reports a streamed answer's stop reason as `finish_reason`, not `stop_reason`.** Reading only the second hid refusals and answers cut off at the limit. The adapter reads both.
 - Text is grouped into about ten events a second to avoid one network write per token.
 - **A rejected draft must not stay on screen.** When a second attempt starts, the stream sends `restart` and the app clears the draft. Without it, two JSON documents would run together.
 - A draft can briefly show text the checks then reject. It is on the "writing" screen, cannot be edited or downloaded there, and only the checked result is stored.

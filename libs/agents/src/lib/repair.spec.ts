@@ -7,6 +7,7 @@ import {
 import { createPipeline } from './graph.js';
 import { callWithRepair } from './structured.js';
 import type { ModelRouting } from './routing.js';
+import { usageOfFailure } from './step-usage.js';
 import { FakeLlm, sampleGapReport, sampleJobSpec } from './testing/fake-llm.js';
 
 const routing: ModelRouting = {
@@ -65,6 +66,41 @@ describe('bounded structured-output repair', () => {
     );
     // 2 attempts (initial + 1 repair) then typed failure — no further calls
     expect(llm.calls).toHaveLength(2);
+  });
+
+  it('counts every attempt, whether it was rejected or its step failed', async () => {
+    const cost = { inputTokens: 100, outputTokens: 10, cacheReadTokens: 50 };
+    const rejected = { value: { title: 'X' }, usage: cost };
+    const llm = new FakeLlm([
+      rejected,
+      { value: sampleJobSpec, usage: cost },
+      rejected,
+      rejected,
+      rejected,
+    ]);
+
+    const failure = await createPipeline({ llm, routing })
+      .analyze('RESUME', 'JOB')
+      .catch((error: unknown) => error);
+
+    // The step that finished is billed too, though its result is lost.
+    expect(usageOfFailure(failure)).toEqual([
+      expect.objectContaining({
+        node: 'job_analyst',
+        inputTokens: 200,
+        outputTokens: 20,
+        cacheReadTokens: 100,
+        attempts: 2,
+        models: ['extractor-haiku', 'extractor-haiku'],
+      }),
+      expect.objectContaining({
+        node: 'gap_analyst',
+        inputTokens: 300,
+        outputTokens: 30,
+        attempts: 3,
+        failed: true,
+      }),
+    ]);
   });
 
   it('does not repair a response the provider cut off', async () => {

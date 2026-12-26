@@ -28,7 +28,7 @@ import { stableJson } from '../export/cache.js';
 import { modelBusyResponse } from './model-busy.js';
 import { invalidRequest, readBody, notFound } from './http.js';
 import { releaseReservation } from '../metering/release.js';
-import { logUsage } from '../usage-log.js';
+import { logFailedUsage, logUsage } from '../usage-log.js';
 
 /** What a resume says, as a hash: equal content, equal hash, whatever built it. */
 function contentHash(resume: ResumeObject): string {
@@ -164,6 +164,7 @@ export function translationRoutes(deps: ApiDeps): Hono {
           );
           source = current ?? out.sourceLanguage;
         } catch (err) {
+          logFailedUsage({ run_id: run.run_id }, err);
           await releaseReservation(deps, reservation, {
             ownerId: owner,
             subjectId: run.run_id,

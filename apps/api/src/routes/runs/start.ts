@@ -12,6 +12,7 @@ import { guestMayStartBlank } from '../../metering/guest-limit.js';
 import { modelBusyResponse } from '../model-busy.js';
 import { invalidRequest, readBody } from '../http.js';
 import { releaseReservation } from '../../metering/release.js';
+import { logFailedUsage, logUsage } from '../../usage-log.js';
 import type { RunContext } from './context.js';
 
 /** Documents not tailored to a posting: started blank, or imported from a resume the candidate has. */
@@ -123,7 +124,9 @@ export function registerStartRoutes(
     let structured;
     try {
       structured = await deps.profileStructurer(parsed.data.resume_text);
+      logUsage({ owner }, 'profile_structurer', structured.usage);
     } catch (err) {
+      logFailedUsage({ owner }, err);
       /* Nothing was produced, so nothing is owed. The app still holds the
          text, so a retry is the app sending it again. */
       const reference = await deps.reportFailure(err, {

@@ -12,10 +12,8 @@ import {
 import { callWithRepair } from './structured.js';
 import { nodeSpan, usageAttributes } from './node-span.js';
 import { renderAttribution, type WriterAnswer } from './prompts.js';
-import type { NodeUsage, PipelineDeps } from './state.js';
-
-/** Usage for the cover-letter call (same shape as a node, without the node tag). */
-export type CoverLetterUsage = Omit<NodeUsage, 'node'>;
+import type { PipelineDeps } from './state.js';
+import type { StepUsage } from './step-usage.js';
 
 /*
  * The rules a letter can act on: keywords, impact and honest figures, and the
@@ -39,7 +37,7 @@ export interface CoverLetterInput {
 
 export interface CoverLetterOutput {
   letter: CoverLetter;
-  usage: CoverLetterUsage;
+  usage: StepUsage;
 }
 
 /**
@@ -105,7 +103,7 @@ export function makeCoverLetterWriter(deps: PipelineDeps) {
     ];
     return nodeSpan(deps, 'cover_letter_writer', model, async (span) => {
       let unsourced = 0;
-      const { value, usage, attempts } = await callWithRepair(
+      const { value, usage } = await callWithRepair(
         deps.llm,
         CoverLetterSchema,
         coverLetterMessages(
@@ -127,7 +125,7 @@ export function makeCoverLetterWriter(deps: PipelineDeps) {
         },
       );
       span.setAttributes({
-        ...usageAttributes(usage, attempts),
+        ...usageAttributes(usage),
         'cvgs.unsourced_figures': unsourced,
         'cvgs.paragraphs': value.paragraphs.length,
         'cvgs.still_missing': value.still_missing.length,

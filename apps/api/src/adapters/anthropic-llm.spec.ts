@@ -193,6 +193,7 @@ describe('validation failures feed the repair loop', () => {
     expect(error).toBeInstanceOf(ValidationError);
     expect((error as ValidationError).output).toEqual(rejected);
     expect((error as ValidationError).issues.length).toBeGreaterThan(0);
+    expect((error as ValidationError).usage?.outputTokens).toBe(700);
   });
 
   it('carries text that is not JSON as-is', async () => {
@@ -219,6 +220,8 @@ describe('an incomplete response is not a repair candidate', () => {
       expect(error).toBeInstanceOf(LlmIncompleteOutputError);
       expect(error).not.toBeInstanceOf(ValidationError);
       expect((error as LlmIncompleteOutputError).stopReason).toBe(stopReason);
+      // Billed all the same.
+      expect((error as LlmIncompleteOutputError).usage?.outputTokens).toBe(700);
     },
   );
 });

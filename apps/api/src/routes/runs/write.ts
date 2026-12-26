@@ -28,7 +28,7 @@ import {
 } from '@resumegraph/core';
 import { deriveQuestions, type WriterAnswer } from '@resumegraph/agents';
 import type { ApiDeps } from '../../composition.js';
-import { logUsage } from '../../usage-log.js';
+import { logFailedUsage, logUsage } from '../../usage-log.js';
 import { devDetail } from '../../runtime.js';
 import type { RunContext } from './context.js';
 
@@ -389,6 +389,7 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
    * finished — its new answers were never stored, so they are sent again.
    */
   async function failWrite(owner: string, run: RunRecord, err: unknown) {
+    logFailedUsage({ run_id: run.run_id }, err);
     await deps.reportFailure(err, {
       process: 'run.write',
       subjectId: run.run_id,

@@ -1,22 +1,7 @@
 import { Annotation } from '@langchain/langgraph';
 import type { GapReport, JobSpec, LlmPort, Tracer } from '@resumegraph/core';
 import type { ModelRouting } from './routing.js';
-
-/** Token usage reported per node, for per-run cost attribution. */
-export interface NodeUsage {
-  node:
-    | 'job_analyst'
-    | 'gap_analyst'
-    | 'writer'
-    | 'profile_structurer'
-    | 'profile_merger';
-  inputTokens: number;
-  outputTokens: number;
-  /** tokens served from a cached prefix, when the provider reports it */
-  cacheReadTokens?: number;
-  /** tokens written to the cache on this call */
-  cacheWriteTokens?: number;
-}
+import type { NodeUsage } from './step-usage.js';
 
 /** Everything the graph nodes need, injected by the caller (no globals). */
 export interface PipelineDeps {

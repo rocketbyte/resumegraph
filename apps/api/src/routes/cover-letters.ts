@@ -23,7 +23,7 @@ import {
 import { exportSubjectPrefix } from '../export/cache.js';
 import { invalidRequest, readBody, notFound } from './http.js';
 import { releaseReservation } from '../metering/release.js';
-import { logUsage } from '../usage-log.js';
+import { logFailedUsage, logUsage } from '../usage-log.js';
 import { devDetail } from '../runtime.js';
 
 /**
@@ -68,6 +68,7 @@ export function coverLetterRoutes(deps: ApiDeps): Hono {
        * is the app sending it again.
        */
       const fail = async (err: unknown, code: string) => {
+        logFailedUsage({ run_id: subjectId ?? 'posting' }, err);
         await deps.reportFailure(err, {
           process: 'cover_letter.generate',
           ownerId: owner,

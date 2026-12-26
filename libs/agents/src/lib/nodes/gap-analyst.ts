@@ -18,24 +18,30 @@ export function makeGapAnalyst(deps: PipelineDeps) {
       throw new Error('gap_analyst requires job_spec from job_analyst');
     }
     const model = deps.routing.analystModel;
-    return nodeSpan(deps, 'gap_analyst', model, async (span) => {
-      const { value, usage, attempts } = await callWithRepair(
-        deps.llm,
-        GapReportSchema,
-        gapAnalystMessages(jobSpec, state.resume_text),
-        { model },
-        deps.repairAttempts,
-      );
-      span.setAttributes({
-        ...usageAttributes(usage, attempts),
-        // The score, not the verdict: a number aggregates, and the verdict is
-        // prose written about a named candidate.
-        'cvgs.match_score': value.match_score,
-      });
-      return {
-        gap_report: value,
-        usage: [{ node: 'gap_analyst', ...usage }],
-      };
-    });
+    return nodeSpan(
+      deps,
+      'gap_analyst',
+      model,
+      async (span) => {
+        const { value, usage } = await callWithRepair(
+          deps.llm,
+          GapReportSchema,
+          gapAnalystMessages(jobSpec, state.resume_text),
+          { model },
+          deps.repairAttempts,
+        );
+        span.setAttributes({
+          ...usageAttributes(usage),
+          // The score, not the verdict: a number aggregates, and the verdict is
+          // prose written about a named candidate.
+          'cvgs.match_score': value.match_score,
+        });
+        return {
+          gap_report: value,
+          usage: [{ node: 'gap_analyst', ...usage }],
+        };
+      },
+      state.usage,
+    );
   };
 }
