@@ -1,12 +1,8 @@
 import { KNOWLEDGE_BASE } from '@resumegraph/core';
 import { describe, expect, it } from 'vitest';
 import { makeWriter } from './nodes/writer.js';
-import {
-  GAP_ANALYST_SYSTEM,
-  JOB_ANALYST_SYSTEM,
-  WRITER_SYSTEM,
-  gapAnalystMessages,
-} from './prompts.js';
+import { aiStep } from './ai-steps.js';
+import { gapAnalystMessages } from './prompts.js';
 import {
   FakeLlm,
   sampleGapReport,
@@ -14,13 +10,6 @@ import {
   sampleTailored,
 } from './testing/fake-llm.js';
 import { RecordingTracer } from './testing/recording-tracer.js';
-import type { ModelRouting } from './routing.js';
-
-const routing: ModelRouting = {
-  writerModel: 'writer-tier',
-  analystModel: 'analyst-tier',
-  extractorModel: 'extractor-tier',
-};
 
 const RESUME =
   'Ada Lovelace — SRE at Acme (2020-01 – Present). Cut p99 latency 38% for 4,000 req/s on Kubernetes.';
@@ -50,7 +39,7 @@ describe('each node reads only its slice of the guide', () => {
 
   it('the writer reads every rule but the layout ones the template owns', () => {
     for (const rule of KNOWLEDGE_BASE.rules) {
-      expect(WRITER_SYSTEM.includes(`[${rule.id}]`)).toBe(
+      expect(aiStep('writer').system.includes(`[${rule.id}]`)).toBe(
         rule.dimension !== 'format-ats',
       );
     }
@@ -58,12 +47,12 @@ describe('each node reads only its slice of the guide', () => {
 
   it('the analysts do not pay for rules they cannot apply', () => {
     for (const id of ids('format-ats')) {
-      expect(JOB_ANALYST_SYSTEM).not.toContain(`[${id}]`);
-      expect(GAP_ANALYST_SYSTEM).not.toContain(`[${id}]`);
+      expect(aiStep('job_analyst').system).not.toContain(`[${id}]`);
+      expect(aiStep('gap_analyst').system).not.toContain(`[${id}]`);
     }
     for (const id of ids('impact-quantification')) {
-      expect(JOB_ANALYST_SYSTEM).not.toContain(`[${id}]`);
-      expect(GAP_ANALYST_SYSTEM).toContain(`[${id}]`);
+      expect(aiStep('job_analyst').system).not.toContain(`[${id}]`);
+      expect(aiStep('gap_analyst').system).toContain(`[${id}]`);
     }
   });
 });
@@ -91,7 +80,7 @@ describe('the writer is held to the candidate’s figures', () => {
       { value: withBullets(['Cut p99 latency 45% for 4k req/s']) },
       { value: withBullets(['Cut p99 latency 38% for 4k req/s']) },
     ]);
-    const { result } = await makeWriter({ llm, routing })(input);
+    const { result } = await makeWriter({ llm })(input);
 
     expect(llm.calls).toHaveLength(2);
     const correction = llm.calls[1].messages.at(-1)?.content ?? '';
@@ -104,7 +93,7 @@ describe('the writer is held to the candidate’s figures', () => {
     const llm = new FakeLlm([
       { value: withBullets(['Cut p99 latency 38% at 4k requests per second']) },
     ]);
-    await makeWriter({ llm, routing })(input);
+    await makeWriter({ llm })(input);
     expect(llm.calls).toHaveLength(1);
   });
 });
@@ -117,7 +106,7 @@ describe('the bullet budget and the quality signals', () => {
       (_, i) => `Operated Kubernetes cluster ${String.fromCharCode(97 + i)}`,
     );
     const llm = new FakeLlm([{ value: withBullets(eight) }]);
-    const { result } = await makeWriter({ llm, routing, tracer })(input);
+    const { result } = await makeWriter({ llm, tracer })(input);
 
     expect(result.resume_object.experience[0].bullets).toHaveLength(6);
     const attrs = tracer.spans.find((s) =>
@@ -158,7 +147,7 @@ describe('facts and skills the candidate never stated', () => {
     };
     const tracer = new RecordingTracer();
     const llm = new FakeLlm([{ value: promoted }, { value: stuffed }]);
-    const { result } = await makeWriter({ llm, routing, tracer })(input);
+    const { result } = await makeWriter({ llm, tracer })(input);
 
     expect(llm.calls).toHaveLength(2);
     expect(llm.calls[1].messages.at(-1)?.content).toContain(

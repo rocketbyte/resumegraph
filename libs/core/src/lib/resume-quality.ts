@@ -140,20 +140,28 @@ const NUMBER_WORDS: Record<string, string> = {
   hundred: '100',
 };
 
-/** Spelled-out numbers and units, rewritten to the form figures are compared in. */
+/**
+ * Spelled-out numbers and units, rewritten to the form figures are compared in.
+ * "One" is a figure only when it measures something: "one of the duties" and
+ * "rank each one" count nothing, and no rewording would get them accepted.
+ */
 function normalizeText(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/(\d),(?=\d{3}\b)/g, '$1')
-    .replace(
-      /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|dozen|hundred)\b/g,
-      (w) => NUMBER_WORDS[w] ?? w,
-    )
-    .replace(/(\d)\s*(?:percent|per cent)\b/g, '$1%')
-    .replace(/(\d)\s*(?:times)\b/g, '$1x')
-    .replace(/(\d)\s*(?:thousand)\b/g, '$1k')
-    .replace(/(\d)\s*(?:million|mm)\b/g, '$1m')
-    .replace(/(\d)\s*(?:billion|bn)\b/g, '$1b');
+  return (
+    text
+      .toLowerCase()
+      .replace(/(\d),(?=\d{3}\b)/g, '$1')
+      // "One of the duties" counts nothing.
+      .replace(/\bone of\b/g, 'of')
+      .replace(
+        /\b(one(?=[\s-]+(?:hundred|thousand|million|billion|per ?cent|years?|months?|weeks?|days?|hours?)\b)|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|dozen|hundred)\b/g,
+        (w) => NUMBER_WORDS[w] ?? w,
+      )
+      .replace(/(\d)\s*(?:percent|per cent)\b/g, '$1%')
+      .replace(/(\d)\s*(?:times)\b/g, '$1x')
+      .replace(/(\d)\s*(?:thousand)\b/g, '$1k')
+      .replace(/(\d)\s*(?:million|mm)\b/g, '$1m')
+      .replace(/(\d)\s*(?:billion|bn)\b/g, '$1b')
+  );
 }
 
 /*
@@ -429,36 +437,6 @@ export function unsupportedClaims(
   };
 }
 
-const CLAIM_RULES: Record<keyof UnsupportedClaims, string> = {
-  figures:
-    "state a figure that is in neither the resume nor the candidate's answers. Use only figures stated there, exactly; do not round, derive or estimate one. Where no figure exists, describe the scope or the result in words.",
-  employers:
-    'name an employer that is not in the resume. Use each employer exactly as the resume names it, and never add one.',
-  titles:
-    'give a job title the resume does not. Use each title as the resume states it; never add seniority or a specialty.',
-  dates:
-    "use a year the resume does not. Keep every role's dates exactly as the resume gives them.",
-  certifications:
-    'list a certification the resume and the answers do not mention. List only certifications the candidate holds.',
-  schools:
-    'name a school the resume does not. Keep education exactly as the resume gives it.',
-};
-
-/** The honesty checks as one correction for the writer, or null when clean. */
-export function describeUnsupported(
-  claims: Partial<UnsupportedClaims>,
-  document = 'resume',
-): string | null {
-  const lines = (Object.keys(CLAIM_RULES) as (keyof UnsupportedClaims)[])
-    .filter((kind) => (claims[kind]?.length ?? 0) > 0)
-    .map(
-      (kind) => `These places ${CLAIM_RULES[kind]} ${claims[kind]?.join(', ')}`,
-    );
-  return lines.length > 0
-    ? `${lines.join('\n')}\nReturn the full ${document} with only these corrected.`
-    : null;
-}
-
 /**
  * Drop skills the candidate never mentioned.
  *
@@ -502,6 +480,40 @@ export function groundSkills<
   return dropped === 0
     ? { resume, dropped }
     : { resume: { ...resume, skills, experience }, dropped };
+}
+
+/**
+ * Drop the location of a role when it is only the candidate's own.
+ *
+ * Most resumes name one city, beside the contact details, and a writer fills in
+ * every job with it. Where somebody lives is not where an employer is, so a
+ * role keeps that city only if the resume names it somewhere else as well, or
+ * names it only after the first employer: then it is a job's place, and it is
+ * the contact that borrowed it.
+ */
+export function groundLocations<
+  R extends Pick<ResumeObject, 'contact' | 'experience'>,
+>(resume: R, resumeText: string): R {
+  const city = (location = '') => words(location.split(',')[0]).join(' ');
+  const home = city(resume.contact.location);
+  // Doubled spaces, so that neighbouring mentions do not share one.
+  const spaced = (text: string) => ` ${words(text).join('  ')} `;
+  const text = spaced(resumeText);
+  const mentions = text.split(spaced(home)).length - 1;
+  const jobs = resume.experience
+    .map((role) => text.indexOf(spaced(role.company)))
+    .filter((at) => at >= 0);
+  const besideAJob = text.indexOf(spaced(home)) > Math.min(...jobs);
+  if (!home || mentions > 1 || besideAJob) return resume;
+  return {
+    ...resume,
+    experience: resume.experience.map((role) => {
+      if (city(role.location) !== home) return role;
+      const placeless = { ...role };
+      delete placeless.location;
+      return placeless;
+    }),
+  };
 }
 
 // ---------------------------------------------------------------------------

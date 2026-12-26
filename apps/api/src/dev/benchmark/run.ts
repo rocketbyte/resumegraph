@@ -1,3 +1,4 @@
+import type { AiSteps } from '@resumegraph/agents';
 import { ADAPTER_SETTINGS } from '../../adapters/anthropic-llm.js';
 import type { LlmPort } from '@resumegraph/core';
 import type { BenchmarkCase } from './cases/index.js';
@@ -42,11 +43,12 @@ export interface BenchmarkOptions {
   against?: string;
   cases: readonly BenchmarkCase[];
   steps: readonly Step[];
-  /** The model each step runs on. */
-  models: Record<Step, string>;
+  /** What each step is told, and the model it runs on. */
+  configuration: AiSteps;
   repeats: number;
   llm: LlmPort;
-  judge: LlmPort;
+  /** Left out: nothing is judged, and no gate that needs a judge can pass. */
+  judge?: LlmPort;
   count: CountTokens;
   limit: SpendingLimit;
   outputs: OutputStore;
@@ -85,7 +87,7 @@ const JUDGE_ATTEMPTS = 2;
 export async function runBenchmark(
   options: BenchmarkOptions,
 ): Promise<{ results: Results; stopped?: unknown }> {
-  const { cases, steps, repeats, limit, outputs, count } = options;
+  const { cases, steps, repeats, limit, outputs, count, judge } = options;
   const earlier = options.resume?.runs ?? [];
   const runs: RunRecord[] = earlier.filter(
     (run) => !run.unjudged && !providerFailed(run),
@@ -134,9 +136,12 @@ export async function runBenchmark(
   });
 
   /** One question to the judge, paid for under the same limit. */
-  async function judged<T>(ask: (llm: LlmPort) => Promise<T>): Promise<T> {
+  async function judged<T>(
+    judge: LlmPort,
+    ask: (llm: LlmPort) => Promise<T>,
+  ): Promise<T> {
     for (let attempt = 1; ; attempt++) {
-      const recorder = recordStep(options.judge, limit, async () => 1);
+      const recorder = recordStep(judge, limit, async () => 1);
       try {
         return await ask(recorder.llm);
       } catch (error) {
@@ -156,7 +161,7 @@ export async function runBenchmark(
     const run = { step, case: c.id, repeat };
     let result: StepOutputs[Step];
     try {
-      result = await runStep(step, c, recorder.llm, options.models[step]);
+      result = await runStep(step, c, recorder.llm, options.configuration);
     } catch (error) {
       const attempts = recorder.finish(false);
       for (const a of attempts) steps_usd += a.billed_usd;
@@ -179,18 +184,17 @@ export async function runBenchmark(
 
     let judging: unknown;
     try {
-      if (checksInvention(step)) {
-        const invented = await judged((llm) =>
+      if (judge && checksInvention(step)) {
+        const invented = await judged(judge, (llm) =>
           inventedDetails(llm, c, readable(step, c, result)),
         );
         quality['invented_details'] = invented.length;
         output.invented = invented;
       }
-      const current = comparesBlind(step, repeat)
-        ? outputs.current(run)
-        : undefined;
-      if (current) {
-        const { preferred, reason } = await judged((llm) =>
+      const current =
+        judge && comparesBlind(step, repeat) ? outputs.current(run) : undefined;
+      if (judge && current) {
+        const { preferred, reason } = await judged(judge, (llm) =>
           compareBlind(
             llm,
             step,

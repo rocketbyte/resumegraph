@@ -27,6 +27,15 @@ interface StepFigures {
 const sum = (run: RunRecord, of: (a: AttemptRecord) => number): number =>
   run.attempts.reduce((total, attempt) => total + of(attempt), 0);
 
+/**
+ * Reasoning is output nobody sees, so only the provider can count it: an
+ * attempt that reasoned counts what was billed, in its own model's tokens.
+ */
+const sameTokens = (a: AttemptRecord, of: 'input' | 'output'): number =>
+  of === 'output' && a.thinking !== 'off'
+    ? a.output
+    : (a.same_tokenizer?.[of] ?? 0);
+
 export function stepFigures(all: readonly RunRecord[]): StepFigures {
   const runs = all.filter((run) => !providerFailed(run));
   const average = (of: (a: AttemptRecord) => number) =>
@@ -35,7 +44,7 @@ export function stepFigures(all: readonly RunRecord[]): StepFigures {
     run.attempts.every((a) => a.same_tokenizer),
   );
   const same = (of: 'input' | 'output') =>
-    mean(counted.map((run) => sum(run, (a) => a.same_tokenizer?.[of] ?? 0)));
+    mean(counted.map((run) => sum(run, (a) => sameTokens(a, of))));
   return {
     input: average((a) => a.input),
     cache_read: average((a) => a.cache_read),
@@ -60,13 +69,13 @@ function added(figures: readonly StepFigures[]): StepFigures {
 }
 
 /**
- * How long after asking the candidate first sees part of the resume: the first
- * generated text when the product streams, the finished answer when it does not.
+ * How long after asking the candidate first sees part of the resume: its first
+ * finished part when the product streams, the whole answer when it does not.
  */
 function firstVisibleMs(results: Results): number {
   const runs = results.runs.filter((run) => run.step === 'writer');
   if (!results.streams) return stepFigures(runs).time_ms;
-  return median(runs.flatMap((run) => run.attempts[0]?.first_token_ms ?? []));
+  return median(runs.flatMap((run) => run.attempts[0]?.first_part_ms ?? []));
 }
 
 const change = (before: number, after: number): number =>
@@ -211,7 +220,7 @@ function targets(
       measured: `${seconds(firstVisibleMs(before))} → ${seconds(visible)}`,
       met: visible < 5000,
       why: after.streams
-        ? 'the writer’s first text arrives later than that'
+        ? 'the summary, which is the first part shown, is finished later than that'
         : 'the resume is shown only when it is finished',
     },
     {
@@ -352,7 +361,7 @@ export function report(before: Results, after: Results): string {
       )
       .join('; ')}. A cache write costs 1.25 times the input price.`,
     '- **Cold** is a first request; **warm** is one whose system prompt and schema another request had just cached. Both are worked out from the token counts, so they do not depend on what was cached during the run.',
-    `- **One tokenizer**: models count the same words differently, so the same text was also counted with ${after.tokenizer}.`,
+    `- **One tokenizer**: models count the same words differently, so the same text was also counted with ${after.tokenizer}. A step that reasons counts its output as billed, because the reasoning is not shown.`,
     `- **Quality** shares are out of 100; the rest are counts per run. ${after.judges.invention} looked for invented details in every run; ${after.judges.comparison} compared the first repeat of each case with the earlier version, without knowing which was which. What must hold for a change to be adopted is in \`apps/api/src/dev/benchmark/gates.ts\` (${Object.values(GATES).reduce((n, g) => n + Object.keys(g).length, 0)} rules).`,
     `- **Spent** on these two runs: $${[before, after].reduce((t, r) => t + r.spent_usd.steps + r.spent_usd.judges, 0).toFixed(2)}.`,
   ].join('\n')}\n`;

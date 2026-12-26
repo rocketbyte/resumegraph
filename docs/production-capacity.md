@@ -45,8 +45,8 @@ reaches the other function still works; it only runs on the wrong instance class
 | 7   | **Anthropic credit balance** (prepaid)                                                     | Anthropic console → Credits           | NOT a rate limit: at zero the provider refuses every request with a billing error. That is not a busy status, so every model call **fails** (reported to Sentry) until credit is added. See §3.1.     |
 
 The numbers are the order a row is checked in, not the order it binds in. With today's limits
-(§3.1) the order it binds in is: **credit balance, then `apiWork` slots, then Anthropic rate
-limits.**
+(§3.1) the credit balance binds first. Whether `apiWork` slots or Anthropic's rate limits come next
+depends on the Haiku 5.5 limits, which are still to be read.
 
 ## 3. Sizing `WORK_MAX_INSTANCES`
 
@@ -56,7 +56,7 @@ clearer than accepting work the provider will refuse mid-stream.
 ```
 concurrent long requests allowed  = WORK_MAX_INSTANCES × 8
 tailoring runs per minute (demand) = R
-seconds a run holds a slot         = S   (analysis ≈ 20–40 s + rewrite ≈ 60–120 s)
+seconds a run holds a slot         = S   (≈ 16 s on a long resume since #180; 60–150 s before)
 concurrent runs needed             ≈ R × S / 60
 
 provider output-token limit (OTPM) = L   (Anthropic console → Limits)
@@ -79,33 +79,34 @@ refused.
 
 Per organisation, per minute, for the Default workspace:
 
-| Model            | Used for                | Input tokens (excl. cache reads) | Output tokens | Requests |
-| ---------------- | ----------------------- | -------------------------------- | ------------- | -------- |
-| Claude Sonnet 5  | analysis, rewrite       | 10M                              | 2M            | 10K      |
-| Claude Haiku 4.5 | extraction, translation | not recorded yet                 | —             | —        |
+| Model            | Used for                                    | Input tokens (excl. cache reads) | Output tokens | Requests |
+| ---------------- | ------------------------------------------- | -------------------------------- | ------------- | -------- |
+| Claude Haiku 5.5 | every step                                  | **not recorded yet**             | —             | —        |
+| Claude Sonnet 5  | the fallback: a third attempt, or a refusal | 10M                              | 2M            | 10K      |
 
-What the limits mean at ~4.8k Sonnet output tokens per tailoring (measured below, long resume):
+Since `ai-cost-and-speed` (#180) every step runs on Haiku 5.5, whose limits must be read in the
+console before launch. A tailoring of a long resume writes about 4k output tokens in three calls, over
+about 16 s of model time, so an `apiWork` slot is free about nine times sooner than before:
 
-| Constraint                      | Runs per minute it allows                       | Binds when                          |
-| ------------------------------- | ----------------------------------------------- | ----------------------------------- |
-| Credit balance                  | spends (runs/min × $0.11–0.15) a minute         | always, eventually (§3.2)           |
-| `apiWork` slots (40 × 8)        | ≈ 80–100 (§5: ~200–250 concurrent, 150 s a run) | **first**, at today's settings      |
-| Sonnet 5 output tokens (2M/min) | ≈ 400                                           | only if `WORK_MAX_INSTANCES` ≥ ~170 |
-| Sonnet 5 requests (10K/min)     | ≈ 5,000 (two Sonnet calls a run)                | not in practice                     |
-| Sonnet 5 input (10M/min)        | far above the others                            | not in practice                     |
+| Constraint                      | Runs per minute it allows                                            | Binds when                                   |
+| ------------------------------- | -------------------------------------------------------------------- | -------------------------------------------- |
+| Credit balance                  | spends (runs/min × $0.004) a minute                                  | always, eventually (§3.2)                    |
+| `apiWork` slots (40 × 8)        | ≈ 900 (§5: ~240 concurrent, 16 s a run; worked out, not load-tested) | unknown until the Haiku limits are read      |
+| Haiku 5.5 output tokens (L/min) | L ÷ 4k                                                               | at today's settings if L is under about 3.6M |
+| Haiku 5.5 requests (R/min)      | R ÷ 3                                                                | at today's settings if R is under about 2.7K |
 
-So Anthropic 429s are not the constraint: our own `apiWork` ceiling refuses first, fast and
-politely.
+Before #180 our own `apiWork` ceiling refused first, fast and politely, and Anthropic's limits were far
+above it. That is no longer known: shorter runs let far more of them through.
 
 ### 3.2 Cost per run
 
-A tailoring costs **$0.15 cold and $0.11 warm** to serve (model and infrastructure, long
-resume), measured 2026-09-26. The full breakdown, every plan's profit and the pricing
+A tailoring costs **$0.004 cold and $0.003 warm** to serve (model and infrastructure, long
+resume), measured 2026-12-25. The full breakdown, every plan's profit and the pricing
 recommendations are in `docs/unit-economics.md`.
 
 **The credit balance is the real risk.** It is prepaid: $750 bought, $728.58 left on
-2026-09-26, which is roughly 5,000–6,700 tailorings at $0.11–0.15 of model cost. At the `apiWork` ceiling the
-platform spends about $9–15 a minute, so under sustained peak the balance lasts about an hour.
+2026-09-26, which is roughly 190,000 tailorings at $0.004 of model cost. At the `apiWork` ceiling the
+platform would spend about $3–4 a minute, so under sustained peak the balance lasts about three hours.
 Before launch:
 
 - Turn on **auto-reload** in the console, so the balance cannot reach zero.
@@ -205,7 +206,7 @@ What this means:
 
 - **In practice the default ceiling carries about 200–250 concurrent long requests,** not the
   theoretical 40 × 8 = 320, because scale-out lags demand.
-- At real model speed a person holds a slot for 60–120 s, not 8 s. The same ceiling therefore
+- When this was tested, a person held a slot for 60–120 s at real model speed, not 8 s. The same ceiling therefore
   serves about 80–100 complete runs a minute. With the limits measured in §3.1, this ceiling binds
   before Anthropic's.
 - **The run-1 401s led to a fix.** The token verifier used to answer every verification error

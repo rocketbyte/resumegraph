@@ -28,7 +28,6 @@ import { FakeLlm } from '../testing/fake-llm.js';
  * discount, the member earns, and a refund takes it back.
  */
 
-const routing = { writerModel: 'w', analystModel: 'a', extractorModel: 'e' };
 const DAY = 24 * 60 * 60 * 1000;
 const START = new Date('2026-11-01T12:00:00Z');
 
@@ -71,7 +70,6 @@ function build() {
     buildDeps({
       llm: new FakeLlm([]),
       runStore: createInMemoryRunStore(),
-      routing,
       subscriptionStore,
       purchaseStore,
       referralStore,

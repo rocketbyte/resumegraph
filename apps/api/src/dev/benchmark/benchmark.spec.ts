@@ -1,3 +1,4 @@
+import { aiStep, aiStepsWith } from '@resumegraph/agents';
 import {
   matchDeterministically,
   validatePlan,
@@ -11,7 +12,12 @@ import { report, stepFigures } from './report.js';
 import type { Results } from './results.js';
 import { runBenchmark, type BenchmarkOptions, type Output } from './run.js';
 import { SpendingLimit } from './spending.js';
-import { PRODUCT_MODEL, STEPS } from './steps.js';
+import { STEPS } from './steps.js';
+
+/** A writer on a dearer model, for the runs that measure moving it. */
+const dearWriter = aiStepsWith({
+  writer: { model: 'claude-sonnet-5', thinking: 'off' },
+});
 
 /** Remembers what was generated, and compares with what `earlier` generated. */
 const outputs = (earlier?: Map<string, Output>) => {
@@ -31,7 +37,7 @@ const run = (options: Partial<BenchmarkOptions> = {}) =>
     label: 'baseline',
     cases: BENCHMARK_CASES.slice(0, 2),
     steps: STEPS,
-    models: PRODUCT_MODEL,
+    configuration: aiStepsWith({}),
     repeats: 1,
     llm: oracleLlm(),
     judge: oracleLlm(),
@@ -111,7 +117,7 @@ describe('measuring a step', () => {
       'accepted',
     ]);
     expect(quality?.['unsupported_claims']).toBe(0);
-    const one = billedCost(PRODUCT_MODEL.writer, {
+    const one = billedCost(aiStep('writer').model, {
       input: 1000,
       cache_read: 0,
       cache_write: 0,
@@ -133,11 +139,11 @@ describe('measuring a step', () => {
   });
 
   it('stops before a call that could pass the limit, and keeps the rest', async () => {
-    const limit = new SpendingLimit(0.2, 0);
+    const limit = new SpendingLimit(0.02, 0);
     const { results } = await run({ limit, cases: BENCHMARK_CASES });
     expect(results.complete).toBe(false);
     expect(results.runs.length).toBeGreaterThan(0);
-    expect(limit.spent).toBeLessThanOrEqual(0.2);
+    expect(limit.spent).toBeLessThanOrEqual(0.02);
     expect(results.spent_usd.steps + results.spent_usd.judges).toBeCloseTo(
       limit.spent,
     );
@@ -145,12 +151,18 @@ describe('measuring a step', () => {
     // The same run again: nothing left to spend loses nothing, and a higher
     // limit measures only what is missing.
     const again = { cases: BENCHMARK_CASES, resume: results };
-    const refused = await run({ ...again, limit: new SpendingLimit(0.2, 0.2) });
+    const refused = await run({
+      ...again,
+      limit: new SpendingLimit(0.02, 0.02),
+    });
     expect(refused.results.runs).toEqual(results.runs);
     const { results: finished } = await run(again);
     expect(finished.complete).toBe(true);
     expect(finished.runs).toHaveLength(STEPS.length * BENCHMARK_CASES.length);
-    expect(finished.runs).toEqual(expect.arrayContaining(results.runs));
+    // All but one the judge had not finished with, which is judged now.
+    expect(finished.runs).toEqual(
+      expect.arrayContaining(results.runs.filter((r) => !r.unjudged)),
+    );
   });
 
   it('keeps a paid answer that could not be counted', async () => {
@@ -200,7 +212,9 @@ describe('measuring a step', () => {
     const identifiers = [
       ...STEPS,
       ...BENCHMARK_CASES.map((c) => c.id),
-      ...Object.values(PRODUCT_MODEL),
+      ...STEPS.map((step) => aiStep(step).model),
+      ...STEPS.flatMap((step) => aiStep(step).effort ?? []),
+      'adaptive',
       'accepted',
       'off',
     ];
@@ -215,13 +229,13 @@ describe('adopting a candidate', () => {
     const first = outputs();
     const { results: baseline } = await run({
       steps: ['writer'],
+      configuration: dearWriter,
       outputs: first,
     });
     const { results: candidate } = await run({
       label: 'cheap-writer',
       steps: ['writer'],
       outputs: outputs(first.saved),
-      models: { ...PRODUCT_MODEL, writer: 'claude-haiku-5-5' },
       judge: oracleLlm((system, right) =>
         system.startsWith('You check')
           ? {
@@ -259,6 +273,43 @@ describe('adopting a candidate', () => {
     expect(
       gateFailures('gap_analyst', baseline, candidate).map((f) => f.measure),
     ).toContain('wrong_strong');
+  });
+
+  it('refuses a writer that often needs its fallback', async () => {
+    const steps = ['writer'] as const;
+    const cases = [BENCHMARK_CASES[0]];
+    const first = outputs();
+    const { results: baseline } = await run({
+      steps,
+      cases,
+      repeats: 1,
+      outputs: first,
+    });
+    let calls = 0;
+    const { results: candidate } = await run({
+      steps,
+      cases,
+      repeats: 1,
+      against: 'baseline',
+      outputs: outputs(first.saved),
+      // Every first and second draft claims a figure nobody stated.
+      llm: oracleLlm((_system, right) =>
+        calls++ % 3 < 2
+          ? {
+              ...(right as object),
+              resume_object: {
+                ...(right as { resume_object: object }).resume_object,
+                summary: 'Saved the company $77 million.',
+              },
+            }
+          : right,
+      ),
+    });
+    expect(gateFailures('writer', baseline, candidate)).toContainEqual({
+      measure: 'fallbacks',
+      before: 10,
+      after: 100,
+    });
   });
 
   it('refuses a writer nobody judged or compared', async () => {
@@ -315,17 +366,18 @@ describe('adopting a candidate', () => {
 
 describe('the report', () => {
   it('gives every step its before, after and percentage, and names a missed target', async () => {
-    const { results: before } = await run();
-    const { results: measured } = await run({
-      label: 'final',
-      models: { ...PRODUCT_MODEL, writer: 'claude-haiku-5-5' },
-    });
+    const { results: before } = await run({ configuration: dearWriter });
+    const { results: measured } = await run({ label: 'final' });
     // A cheaper writer, and the same text at six seconds a call.
     const after: Results = {
       ...measured,
       runs: measured.runs.map((r) => ({
         ...r,
-        attempts: r.attempts.map((a) => ({ ...a, total_ms: 6000 })),
+        attempts: r.attempts.map((a) => ({
+          ...a,
+          first_part_ms: 6000,
+          total_ms: 6000,
+        })),
       })),
     };
     const text = report(before, after);

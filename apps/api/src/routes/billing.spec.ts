@@ -24,7 +24,6 @@ import { createMeter, makeUsageView } from '../metering/policy.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
 import { FakeLlm } from '../testing/fake-llm.js';
 
-const routing = { writerModel: 'w', analystModel: 'a', extractorModel: 'e' };
 const jsonOf = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 
 const activation: PaymentEvent = {
@@ -111,7 +110,6 @@ function build(
     buildDeps({
       llm: new FakeLlm([]),
       runStore: createInMemoryRunStore(),
-      routing,
       subscriptionStore,
       purchaseStore,
       referralStore: createInMemoryReferralStore(),

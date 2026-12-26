@@ -17,6 +17,12 @@ import {
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
+  aiStep,
+  aiStepsWith,
+  type AiSteps,
+  type ModelSettings,
+} from '@resumegraph/agents';
+import {
   createAnthropicLlm,
   createTokenCounter,
 } from '../adapters/anthropic-llm.js';
@@ -28,7 +34,7 @@ import { report, stepFigures } from './benchmark/report.js';
 import type { Results, RunRecord } from './benchmark/results.js';
 import { runBenchmark, TOKENIZER, type Output } from './benchmark/run.js';
 import { SpendingLimit } from './benchmark/spending.js';
-import { PRODUCT_MODEL, STEPS, type Step } from './benchmark/steps.js';
+import { STEPS, type Step } from './benchmark/steps.js';
 
 /** The two results the report compares; the only ones committed. */
 const COMMITTED = ['baseline', 'final'];
@@ -46,7 +52,9 @@ const usage = `Usage: pnpm nx run api:ai-benchmark -- <options>
   --steps <a,b>         only these steps
   --cases <a,b>         only these cases
   --repeats <n>         runs of each case (3)
-  --candidate <step=model,…>  try another model for a step
+  --candidate <step=model,…>  try another model for a step, not reasoning; with
+                        :low, :medium or :high after it, reasoning at that effort
+  --no-judges           skip the paid judges: a first look, which passes no gate
   --against <label>     check the gates against these results, and compare blind
   --overwrite           measure again from the start instead of going on
   --report              write ${DOCS}/report.md from the baseline and the final run`;
@@ -96,20 +104,26 @@ function positive(value: string, what: string): number {
   return n;
 }
 
-function chosenModels(candidates: string | undefined): Record<Step, string> {
-  const models = { ...PRODUCT_MODEL };
+/** The product's steps, with the candidates in place of their models. */
+function configured(candidates: string | undefined): AiSteps {
+  const changes: Partial<Record<Step, Partial<ModelSettings>>> = {};
   for (const pair of candidates?.split(',') ?? []) {
-    const [step, model] = pair.split('=').map((part) => part.trim());
+    const [step, setting] = pair.split('=').map((part) => part.trim());
     pick(step, STEPS, 'step');
+    const [model, effort] = setting?.split(':') ?? [];
     if (!model) throw new UsageError(`--candidate ${pair}: name a model`);
-    try {
-      priceOf(model);
-    } catch (error) {
-      throw new UsageError((error as Error).message);
-    }
-    models[step as Step] = model;
+    changes[step as Step] = {
+      model,
+      thinking: effort ? 'adaptive' : 'off',
+      effort: effort as ModelSettings['effort'],
+    };
   }
-  return models;
+  try {
+    Object.values(changes).forEach(({ model }) => priceOf(model as string));
+    return aiStepsWith(changes);
+  } catch (error) {
+    throw new UsageError((error as Error).message);
+  }
 }
 
 const outputPath = (
@@ -144,7 +158,7 @@ function unfinished(
     cases: string[];
     repeats: number;
     against?: string;
-    models: Record<Step, string>;
+    configuration: AiSteps;
   },
 ): Results | undefined {
   if (!existsSync(path)) return undefined;
@@ -157,10 +171,15 @@ function unfinished(
     found.repeats === asked.repeats &&
     found.against === asked.against &&
     found.prices_read_on === PRICES_READ_ON &&
-    found.runs.every(
-      ({ step, attempts }) =>
-        !attempts[0] || attempts[0].model === asked.models[step],
-    );
+    found.runs.every(({ step, attempts: [first] }) => {
+      const { model, thinking, effort } = aiStep(step, asked.configuration);
+      return (
+        !first ||
+        (first.model === model &&
+          first.thinking === thinking &&
+          first.effort === effort)
+      );
+    });
   if (!same) {
     throw new UsageError(
       `${path} is unfinished and measured something else (cases, repeats, models, prices or --against); --overwrite starts again`,
@@ -202,8 +221,9 @@ async function main(): Promise<void> {
       steps: { type: 'string' },
       cases: { type: 'string' },
       repeats: { type: 'string' },
-      candidate: { type: 'string' },
+      candidate: { type: 'string', multiple: true },
       against: { type: 'string' },
+      'no-judges': { type: 'boolean' },
     },
   });
   if (args.help) return console.info(usage);
@@ -222,14 +242,16 @@ async function main(): Promise<void> {
   );
   const cases = BENCHMARK_CASES.filter((c) => ids.includes(c.id));
   const repeats = Math.ceil(positive(args.repeats ?? '3', '--repeats'));
-  const models = chosenModels(args.candidate);
+  const configuration = configured(args.candidate?.join(','));
+  const judging = !args['no-judges'];
 
   const expected = await estimate({
     cases,
     steps,
-    models,
+    configuration,
     repeats,
     comparing: Boolean(args.against),
+    judging,
   });
   for (const s of expected.steps) {
     console.info(
@@ -253,7 +275,7 @@ async function main(): Promise<void> {
     throw new UsageError('--limit is needed: this run calls paid models');
   }
   const limit = positive(args.limit, '--limit');
-  if (COMMITTED.includes(label) && args.candidate) {
+  if (COMMITTED.includes(label) && (args.candidate || !judging)) {
     throw new UsageError(`${label} measures the product as it is`);
   }
   if (!process.env['ANTHROPIC_API_KEY']) {
@@ -267,7 +289,7 @@ async function main(): Promise<void> {
         cases: ids,
         repeats,
         ...(against && { against: against.label }),
-        models,
+        configuration,
       });
   lock();
 
@@ -286,10 +308,10 @@ async function main(): Promise<void> {
     ...(against && { against: against.label }),
     cases,
     steps,
-    models,
+    configuration,
     repeats,
     llm: createAnthropicLlm(undefined, { timeFirstToken: true }),
-    judge: createAnthropicLlm(undefined, { reasoningEffort: 'low' }),
+    ...(judging && { judge: createAnthropicLlm() }),
     count: remembered(createTokenCounter(TOKENIZER)),
     limit: new SpendingLimit(limit, spent, (usd) => writeJson(LEDGER, { usd })),
     outputs: {

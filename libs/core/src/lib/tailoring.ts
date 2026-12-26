@@ -10,8 +10,8 @@ import { CANDIDATE_ONLY_FIELDS, ResumeObjectSchema } from '@resumekit/schema';
  * something none of them render. The entry index addresses the writer's OWN
  * output, so it needs no shared vocabulary and no bookkeeping across documents.
  *
- * `requirement_ids` is a closed set — the ids the writer was given in the gap
- * audit — so this field cannot carry prose, and a value that was not in the
+ * `requirement_ids` is a closed set — the ids the writer was given with the
+ * answers — so this field cannot carry prose, and a value that was not in the
  * input is rejected rather than believed. See `placement.ts` for what is checked
  * and, more importantly, for what this can and cannot guarantee.
  */
@@ -44,9 +44,8 @@ export const AnswerPlacementSchema = z.object({
     .array(z.string().min(1))
     .default([])
     .describe(
-      'The requirement ids whose answers you drew on for THIS entry. Use only ' +
-        'ids from the gap audit. Every answer you use in an experience bullet ' +
-        'MUST appear here.',
+      'The requirement ids of the answers this bullet came from. Every answer ' +
+        'you use in an experience bullet MUST appear here.',
     ),
 });
 export type AnswerPlacement = z.infer<typeof AnswerPlacementSchema>;

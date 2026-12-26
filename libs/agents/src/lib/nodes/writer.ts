@@ -1,9 +1,8 @@
 import {
   TailoredResumeSchema,
-  describeUnsupported,
-  describeViolations,
   asResumeObject,
   enforceBulletBudget,
+  groundLocations,
   groundSkills,
   placementViolations,
   qualitySignals,
@@ -14,7 +13,8 @@ import {
   type ResumeObject,
   type TailoredResume,
 } from '@resumegraph/core';
-import { callWithRepair } from '../structured.js';
+import { callWithRepair, type DraftEvent } from '../structured.js';
+import { aiStep, CORRECTIONS } from '../ai-steps.js';
 import { writerMessages, type WriterAnswer } from '../prompts.js';
 import { nodeSpan, usageAttributes } from '../node-span.js';
 import type { PipelineDeps } from '../state.js';
@@ -42,8 +42,8 @@ export interface WriterOutput {
 
 /**
  * `writer`: rewrite grounded only in the resume + answers, emitting the structured
- * `TailoredResume`. When `onDelta` is supplied it streams incremental text during
- * the 60-120s rewrite (the final validated value is still returned).
+ * `TailoredResume`. When `onDraft` is supplied it streams incremental text during
+ * the rewrite (the final validated value is still returned).
  *
  * The reported unit of work encloses the WHOLE call, not just its start. This is
  * the longest and most expensive step in the product, and a span that ended when
@@ -59,9 +59,9 @@ export interface WriterOutput {
 export function makeWriter(deps: PipelineDeps) {
   return async (
     input: WriterInput,
-    onDelta?: (text: string) => void,
+    onDraft?: (event: DraftEvent) => void,
   ): Promise<WriterOutput> => {
-    const model = deps.routing.writerModel;
+    const step = aiStep('writer', deps.steps);
     const grounding = input.grounding;
     const attributions = new Map<string, AnswerAttribution | undefined>(
       input.answers.map((a) => [a.requirement_id, a.attribution]),
@@ -75,7 +75,7 @@ export function makeWriter(deps: PipelineDeps) {
       keywords: input.job_spec.requirements.flatMap((r) => r.keywords),
     };
 
-    return nodeSpan(deps, 'writer', model, async (span) => {
+    return nodeSpan(deps, 'writer', step.model, async (span) => {
       let rejected = 0;
       /* Per kind, summed across attempts — what the model tried to invent. */
       const unsupported: Record<string, number> = {};
@@ -87,48 +87,53 @@ export function makeWriter(deps: PipelineDeps) {
           input.gap_report,
           input.answers,
           input.resume_text,
+          deps.steps,
         ),
-        { model, stream: Boolean(onDelta), onDelta },
-        deps.repairAttempts,
-        /*
-         * ONE correction for every honesty rule, so a response with a
-         * misplaced answer AND an invented figure costs one repair, not two.
-         * Style is never repaired here — it is measured below.
-         */
-        (tailored) => {
-          const complaints: string[] = [];
-          if (grounding) {
-            const violations = placementViolations(
-              /*
-               * Widened: the writer's schema omits `custom_sections` so the
-               * model cannot emit a section it did not ground, while every
-               * consumer takes the full resume. A written resume has none.
-               */
-              asResumeObject(tailored.resume_object),
-              tailored.answer_placements,
-              attributions,
-              grounding,
-            );
-            rejected += violations.length;
-            if (violations.length > 0)
-              complaints.push(describeViolations(violations));
-          }
-          const claims = unsupportedClaims(
-            tailored.resume_object,
-            claimSources,
-          );
-          for (const [kind, where] of Object.entries(claims)) {
-            unsupported[kind] = (unsupported[kind] ?? 0) + where.length;
-          }
-          const correction = describeUnsupported(claims);
-          if (correction) complaints.push(correction);
-          return complaints.length > 0 ? complaints.join('\n\n') : null;
+        step,
+        {
+          maxRepairs: deps.repairAttempts,
+          onDraft,
+          verify:
+            /*
+             * ONE correction for every honesty rule, so a response with a
+             * misplaced answer AND an invented figure costs one repair, not two.
+             * Style is never repaired here — it is measured below.
+             */
+            (tailored) => {
+              const complaints: string[] = [];
+              if (grounding) {
+                const violations = placementViolations(
+                  /*
+                   * Widened: the writer's schema omits `custom_sections` so the
+                   * model cannot emit a section it did not ground, while every
+                   * consumer takes the full resume. A written resume has none.
+                   */
+                  asResumeObject(tailored.resume_object),
+                  tailored.answer_placements,
+                  attributions,
+                  grounding,
+                );
+                rejected += violations.length;
+                if (violations.length > 0)
+                  complaints.push(CORRECTIONS.misplaced(violations));
+              }
+              const claims = unsupportedClaims(
+                tailored.resume_object,
+                claimSources,
+              );
+              for (const [kind, where] of Object.entries(claims)) {
+                unsupported[kind] = (unsupported[kind] ?? 0) + where.length;
+              }
+              const correction = CORRECTIONS.unsupported(claims);
+              if (correction) complaints.push(correction);
+              return complaints.length > 0 ? complaints.join('\n\n') : null;
+            },
         },
       );
 
       const { tailored: budgeted, trimmed } = enforceBulletBudget(value);
       const { resume: grounded, dropped } = groundSkills(
-        budgeted.resume_object,
+        groundLocations(budgeted.resume_object, input.resume_text),
         claimSources,
       );
       const result = { ...budgeted, resume_object: grounded };

@@ -19,6 +19,7 @@ import {
   makeCoverLetterWriter,
   type CoverLetterInput,
 } from './cover-letter.js';
+import type { DraftEvent } from './structured.js';
 import { createAsyncQueue } from './async-queue.js';
 import type { WriterAnswer } from './prompts.js';
 
@@ -39,13 +40,19 @@ export interface WriteInput {
 
 /** Streamed events from the `write` segment. */
 export type WriteEvent =
-  | { type: 'delta'; text: string }
-  | { type: 'result'; tailored: TailoredResume; usage: NodeUsage };
+  DraftEvent | { type: 'result'; tailored: TailoredResume; usage: NodeUsage };
 
 /** Streamed events from the `coverLetter` segment. */
 export type CoverLetterEvent =
-  | { type: 'delta'; text: string }
-  | { type: 'result'; letter: CoverLetter; usage: StepUsage };
+  DraftEvent | { type: 'result'; letter: CoverLetter; usage: StepUsage };
+
+/**
+ * A step can fail while its reader is still catching up with the text. The
+ * reader meets the error when it awaits the step; until then nobody has, and an
+ * unhandled rejection ends the process.
+ */
+const handledLater = (step: Promise<unknown>): void =>
+  void step.catch(() => undefined);
 
 /**
  * The tailoring pipeline: a fixed LangGraph.js graph, `job_analyst → gap_analyst
@@ -77,14 +84,21 @@ export function createPipeline(deps: PipelineDeps) {
     return { job_spec: out.job_spec, usage: out.usage ?? [] };
   }
 
-  /** Segment 1: `job_analyst` then `gap_analyst`. No writing, no streaming. */
+  /**
+   * Segment 1: `job_analyst` then `gap_analyst`. No writing, no streaming.
+   *
+   * `rolesKnown` when a career record already says where the candidate worked:
+   * the report then lists no roles, which nothing would read.
+   */
   async function analyze(
     resumeText: string,
     jobText: string,
+    { rolesKnown = false }: { rolesKnown?: boolean } = {},
   ): Promise<AnalyzeResult> {
     const out = await analyzeGraph.invoke({
       resume_text: resumeText,
       job_text: jobText,
+      roles_known: rolesKnown,
     });
     if (!out.job_spec || !out.gap_report) {
       throw new Error('analyze did not produce a job_spec and gap_report');
@@ -98,15 +112,14 @@ export function createPipeline(deps: PipelineDeps) {
 
   /** Segment 2: the `writer` node, streamed. Yields deltas, then the result. */
   async function* write(input: WriteInput): AsyncGenerator<WriteEvent, void> {
-    const queue = createAsyncQueue<string>();
+    const queue = createAsyncQueue<DraftEvent>();
     const writerInput: WriterInput = { ...input };
-    const done = writer(writerInput, (text) => queue.push(text)).finally(() =>
+    const done = writer(writerInput, (event) => queue.push(event)).finally(() =>
       queue.close(),
     );
+    handledLater(done);
 
-    for await (const text of queue) {
-      yield { type: 'delta', text };
-    }
+    yield* queue;
     const { result, usage } = await done;
     yield { type: 'result', tailored: result, usage };
   }
@@ -118,13 +131,12 @@ export function createPipeline(deps: PipelineDeps) {
   async function* coverLetter(
     input: CoverLetterInput,
   ): AsyncGenerator<CoverLetterEvent, void> {
-    const queue = createAsyncQueue<string>();
-    const done = coverLetterWriter(input, (text) => queue.push(text)).finally(
+    const queue = createAsyncQueue<DraftEvent>();
+    const done = coverLetterWriter(input, (event) => queue.push(event)).finally(
       () => queue.close(),
     );
-    for await (const text of queue) {
-      yield { type: 'delta', text };
-    }
+    handledLater(done);
+    yield* queue;
     const { letter, usage } = await done;
     yield { type: 'result', letter, usage };
   }

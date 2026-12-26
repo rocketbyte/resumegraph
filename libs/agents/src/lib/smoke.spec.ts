@@ -4,7 +4,6 @@ import {
   unsupportedClaims,
   type LlmPort,
 } from '@resumegraph/core';
-import type { ModelRouting } from './routing.js';
 
 /**
  * Behavioral-parity smoke test. GATED behind a real key + an adapter module, so
@@ -38,13 +37,7 @@ observability (Prometheus/Grafana). Kubernetes and Terraform are hard requiremen
       const mod: { createLlmPort: () => LlmPort } = await import(
         process.env['CVGS_SMOKE_LLM_MODULE'] as string
       );
-      const routing: ModelRouting = {
-        writerModel: process.env['CVGS_WRITER_MODEL'] ?? 'claude-sonnet-5',
-        analystModel: process.env['CVGS_ANALYST_MODEL'] ?? 'claude-sonnet-5',
-        extractorModel:
-          process.env['CVGS_EXTRACTOR_MODEL'] ?? 'claude-haiku-4-5',
-      };
-      const pipeline = createPipeline({ llm: mod.createLlmPort(), routing });
+      const pipeline = createPipeline({ llm: mod.createLlmPort() });
 
       const { analysis, tailored } = await pipeline.run(
         SAMPLE_RESUME,

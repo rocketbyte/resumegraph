@@ -36,6 +36,8 @@ export interface TailorClient {
      * that ignores it behaves exactly as before.
      */
     onScore?: (score: number) => void,
+    /** The draft streamed so far was rejected: the next text starts over. */
+    onRestart?: () => void,
   ): Promise<TailoredResume>;
   getRun(runId: string): Promise<RunView>;
   /**
@@ -51,6 +53,7 @@ export interface TailorClient {
     runId: string,
     onDelta: (text: string) => void,
     onScore?: (score: number) => void,
+    onRestart?: () => void,
   ): Promise<TailoredResume>;
 }
 
@@ -80,6 +83,7 @@ async function readRewrite(
   res: Response,
   onDelta: (text: string) => void,
   onScore?: (score: number) => void,
+  onRestart?: () => void,
 ): Promise<TailoredResume> {
   if (res.status === 401) throw new UnauthorizedError();
   if (await isBusy(res)) throw new ServiceBusyError();
@@ -88,6 +92,7 @@ async function readRewrite(
   let result: TailoredResume | undefined;
   for await (const frame of parseSse(res.body)) {
     if (frame.event === 'delta') onDelta(frame.data);
+    else if (frame.event === 'restart') onRestart?.();
     else if (frame.event === 'error' && frame.data === 'model_busy') {
       throw new ServiceBusyError();
     } else if (frame.event === 'result') {
@@ -150,7 +155,7 @@ export function createTailorClient(): TailorClient {
       if (!res.ok) throw new Error(`request failed: ${res.status}`);
       return (await res.json()) as RunView;
     },
-    submitAnswers: async (runId, req, onDelta, onScore) =>
+    submitAnswers: async (runId, req, onDelta, onScore, onRestart) =>
       readRewrite(
         await fetch(`${WORK}/runs/${runId}/answers`, {
           method: 'POST',
@@ -162,9 +167,10 @@ export function createTailorClient(): TailorClient {
         }),
         onDelta,
         onScore,
+        onRestart,
       ),
     retryAnalysis: (runId) => jsonRequest(`/runs/${runId}/retry`, {}, WORK),
-    retryWrite: async (runId, onDelta, onScore) =>
+    retryWrite: async (runId, onDelta, onScore, onRestart) =>
       readRewrite(
         await fetch(`${WORK}/runs/${runId}/retry`, {
           method: 'POST',
@@ -176,6 +182,7 @@ export function createTailorClient(): TailorClient {
         }),
         onDelta,
         onScore,
+        onRestart,
       ),
   };
 }

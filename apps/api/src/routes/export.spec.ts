@@ -30,12 +30,6 @@ import {
  * which can assert properties of the HTML without a browser.
  */
 
-const routing = {
-  writerModel: 'writer-x',
-  analystModel: 'analyst-x',
-  extractorModel: 'extractor-x',
-};
-
 const PDF = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]); // "%PDF-"
 
 function fakeRenderer(pdf = PDF) {
@@ -64,7 +58,6 @@ function appWith(
       runStore: opts.runStore ?? createInMemoryRunStore(),
       fileStore: opts.fileStore ?? createInMemoryFileStore(),
       coverLetterStore: opts.coverLetterStore,
-      routing,
       meter: metering.meter,
       usageView,
       owner: () => opts.owner ?? 'user-1',
@@ -331,7 +324,6 @@ describe('POST /runs/:id/export', () => {
         llm,
         runStore: store,
         fileStore: createInMemoryFileStore(),
-        routing,
         meter: metering.meter,
         usageView: async (uid) => ({
           ...(await metering.usageView(uid)),

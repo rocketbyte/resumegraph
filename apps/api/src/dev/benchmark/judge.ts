@@ -23,6 +23,9 @@ export const JUDGES = {
   comparison: 'claude-opus-5-6',
 } as const;
 
+/** Neither can answer without reasoning, so both do the least of it. */
+const REASONING = { thinking: 'adaptive', effort: 'low' } as const;
+
 /** The steps whose output is prose, where code cannot see an invented detail. */
 export const CHECKED_FOR_INVENTION = ['writer', 'cover_letter_writer'] as const;
 /** The steps compared blind with the version in use. */
@@ -117,6 +120,7 @@ export async function inventedDetails(
   ];
   const { value } = await llm.structured(InventedSchema, messages, {
     model: JUDGES.invention,
+    ...REASONING,
   });
   return value.unsupported;
 }
@@ -176,7 +180,7 @@ export async function compareBlind(
         content: `${facts}FIRST VERSION:\n${first}\n\nSECOND VERSION:\n${second}`,
       },
     ],
-    { model: JUDGES.comparison },
+    { model: JUDGES.comparison, ...REASONING },
   );
   const preferred: Preference =
     value.better === 'tie'

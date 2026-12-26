@@ -18,12 +18,6 @@ import {
  * broken screen and product configuration must not be able to cause one.
  */
 
-const routing = {
-  writerModel: 'writer-x',
-  analystModel: 'analyst-x',
-  extractorModel: 'extractor-x',
-};
-
 /**
  * `templateConfigStore` defaults to an EXPLICIT empty store.
  *
@@ -42,7 +36,6 @@ function appWith(
     buildDeps({
       llm: new FakeLlm([]),
       runStore: createInMemoryRunStore(),
-      routing,
       meter: metering.meter,
       usageView: (uid) => metering.usageView(uid),
       owner: () => 'user-1',

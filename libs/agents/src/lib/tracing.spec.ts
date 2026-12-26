@@ -1,5 +1,4 @@
 import { createPipeline } from './graph.js';
-import type { ModelRouting } from './routing.js';
 import { RecordingTracer } from './testing/recording-tracer.js';
 import {
   FakeLlm,
@@ -7,12 +6,6 @@ import {
   sampleJobSpec,
   sampleTailored,
 } from './testing/fake-llm.js';
-
-const routing: ModelRouting = {
-  writerModel: 'writer-opus',
-  analystModel: 'analyst-sonnet',
-  extractorModel: 'extractor-haiku',
-};
 
 /** Text that must never reach a span attribute. */
 const RESUME =
@@ -28,7 +21,7 @@ describe('node reporting', () => {
       { value: sampleGapReport },
     ]);
 
-    await createPipeline({ llm, routing, tracer }).analyze(RESUME, JOB);
+    await createPipeline({ llm, tracer }).analyze(RESUME, JOB);
 
     expect(tracer.spans.map((s) => s.name)).toEqual([
       'job_analyst',
@@ -36,7 +29,7 @@ describe('node reporting', () => {
     ]);
     expect(
       tracer.spans.map((s) => s.attributes['gen_ai.request.model']),
-    ).toEqual(['extractor-haiku', 'analyst-sonnet']);
+    ).toEqual(['claude-haiku-5-5', 'claude-haiku-5-5']);
     expect(tracer.spans.every((s) => s.ended)).toBe(true);
   });
 
@@ -55,7 +48,7 @@ describe('node reporting', () => {
       { value: sampleGapReport },
     ]);
 
-    await createPipeline({ llm, routing, tracer }).analyze(RESUME, JOB);
+    await createPipeline({ llm, tracer }).analyze(RESUME, JOB);
 
     expect(tracer.spans[0].attributes).toMatchObject({
       'gen_ai.usage.input_tokens': 100,
@@ -76,7 +69,7 @@ describe('node reporting', () => {
       { value: sampleGapReport },
     ]);
 
-    await createPipeline({ llm, routing, tracer }).analyze(RESUME, JOB);
+    await createPipeline({ llm, tracer }).analyze(RESUME, JOB);
 
     expect(tracer.spans[0].attributes['cvgs.llm.attempts']).toBe(2);
   });
@@ -85,7 +78,7 @@ describe('node reporting', () => {
     const tracer = new RecordingTracer();
     const llm = new FakeLlm([{ value: sampleTailored }]);
 
-    for await (const _ of createPipeline({ llm, routing, tracer }).write({
+    for await (const _ of createPipeline({ llm, tracer }).write({
       resume_text: RESUME,
       job_spec: sampleJobSpec,
       gap_report: sampleGapReport,
@@ -107,7 +100,7 @@ describe('node reporting', () => {
     const llm = new FakeLlm([]); // no responses queued → the port throws
 
     await expect(
-      createPipeline({ llm, routing, tracer }).analyze(RESUME, JOB),
+      createPipeline({ llm, tracer }).analyze(RESUME, JOB),
     ).rejects.toThrow('no more responses queued');
     expect(tracer.spans[0].ended).toBe(true);
     expect(tracer.spans[0].error).toBeInstanceOf(Error);
@@ -122,7 +115,7 @@ describe('the PII boundary', () => {
       { value: sampleGapReport },
       { value: sampleTailored },
     ]);
-    const pipeline = createPipeline({ llm, routing, tracer });
+    const pipeline = createPipeline({ llm, tracer });
 
     await pipeline.analyze(RESUME, JOB);
     for await (const _ of pipeline.write({
@@ -155,7 +148,7 @@ describe('the PII boundary', () => {
       { value: sampleGapReport },
     ]);
 
-    await createPipeline({ llm, routing, tracer }).analyze(RESUME, JOB);
+    await createPipeline({ llm, tracer }).analyze(RESUME, JOB);
 
     for (const span of tracer.spans) {
       for (const value of Object.values(span.attributes)) {
@@ -178,10 +171,9 @@ describe('without a tracer', () => {
 
     const withTracer = await createPipeline({
       llm: traced,
-      routing,
       tracer: new RecordingTracer(),
     }).analyze(RESUME, JOB);
-    const without = await createPipeline({ llm: untraced, routing }).analyze(
+    const without = await createPipeline({ llm: untraced }).analyze(
       RESUME,
       JOB,
     );

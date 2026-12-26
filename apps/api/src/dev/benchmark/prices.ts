@@ -83,22 +83,24 @@ export function billedCost(model: string, tokens: BilledTokens): number {
  * What the same response costs from a given state of the cache, so a comparison
  * does not depend on what happened to be cached that minute.
  *
- * `cached` is the length of the prefix an earlier request already wrote: nothing
- * when cold; the system prompt and schema when warm; the whole previous request
- * for a correction. The adapter marks the last block of every request, so
- * everything after that prefix is a cache write.
+ * `marked` is the length of the prefix the request asks to have cached. `cached`
+ * is how much of it an earlier request already wrote: nothing when cold, the
+ * system prompt and schema when warm. What is marked and not cached is a cache
+ * write; what follows the mark is ordinary input.
  */
 export function modelledCost(
   model: string,
-  tokens: { prompt: number; cached: number; output: number },
+  tokens: { prompt: number; marked: number; cached: number; output: number },
 ): number {
   const price = priceOf(model);
-  const read = tokens.cached >= price.smallestCached ? tokens.cached : 0;
-  const rest = tokens.prompt - read;
-  const written = tokens.prompt >= price.smallestCached;
+  const cacheable = (length: number) =>
+    length >= price.smallestCached ? length : 0;
+  const read = cacheable(tokens.cached);
+  const written = Math.max(0, cacheable(tokens.marked) - read);
   return (
     (read * price.cacheRead +
-      rest * price.input * (written ? CACHE_WRITE : 1) +
+      written * price.input * CACHE_WRITE +
+      (tokens.prompt - read - written) * price.input +
       tokens.output * price.output) /
     MILLION
   );

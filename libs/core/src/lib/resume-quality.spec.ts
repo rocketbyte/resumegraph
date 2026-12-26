@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   bulletBudget,
   careerYears,
+  groundLocations,
   groundSkills,
   unsupportedClaims,
-  describeUnsupported,
   enforceBulletBudget,
   qualitySignals,
   unknownEmployers,
@@ -107,6 +107,17 @@ describe('figures must come from the candidate', () => {
     const out = resume(['Ran K8s on EC2 and S3 with 2FA; SOC 2 audit passed']);
     expect(unsourcedFigures(out, ['Kubernetes on AWS', 'SOC 2'])).toEqual([]);
   });
+
+  it('takes "one" for a figure only when it measures something', () => {
+    // A letter that ranked "each one by risk" was refused on every attempt.
+    const out = resume(
+      ['Rank each one by risk, one of the main duties'],
+      'Saved one million euros.',
+    );
+    expect(unsourcedFigures(out, ['Ranks findings by risk.'])).toEqual([
+      'summary',
+    ]);
+  });
 });
 
 describe('employers must be the candidate’s', () => {
@@ -130,14 +141,6 @@ describe('employers must be the candidate’s', () => {
         experience: [entry('Globex', '2020-01', [])],
       }),
     ).toEqual([]);
-  });
-
-  it('says what to fix without quoting the resume', () => {
-    const message = describeUnsupported({
-      figures: ['experience[0].bullets[1]'],
-    });
-    expect(message).toContain('experience[0].bullets[1]');
-    expect(describeUnsupported({ figures: [], titles: [] })).toBeNull();
   });
 });
 
@@ -257,6 +260,30 @@ AWS Certified Solutions Architect – Associate`;
       NOW,
     );
     expect(inflated.figures).toEqual(['summary']);
+  });
+});
+
+describe('a job is not placed where the candidate lives', () => {
+  const written = {
+    contact: { location: 'Portland, OR' },
+    experience: [
+      { ...entry('Acme', 'Present', []), location: 'Portland, OR' },
+      { ...entry('Globex', '2019-02', []), location: 'Seattle, WA' },
+    ],
+  };
+  const locations = (resumeText: string) =>
+    groundLocations(written, resumeText).experience.map((e) => e.location);
+
+  it('drops the city beside the contact details, and keeps one the resume gives a job', () => {
+    expect(
+      locations('ada@example.com | Portland, OR\nAcme\nGlobex, Seattle, WA'),
+    ).toEqual([undefined, 'Seattle, WA']);
+    expect(
+      locations('ada@example.com | Portland, OR\nAcme, Portland\nGlobex'),
+    ).toEqual(['Portland, OR', 'Seattle, WA']);
+    expect(
+      locations('ada@example.com\nAcme, Portland, OR\nGlobex, Seattle, WA'),
+    ).toEqual(['Portland, OR', 'Seattle, WA']);
   });
 });
 

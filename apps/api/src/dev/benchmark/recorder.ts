@@ -34,9 +34,13 @@ export type AttemptOutcome =
 export interface AttemptRecord extends BilledTokens {
   model: string;
   thinking: string;
+  /** Absent when the model was left at its own setting. */
+  effort?: string;
   max_tokens: number;
   outcome: AttemptOutcome;
   first_token_ms: number | null;
+  /** When the candidate could first read a part of a streamed resume. */
+  first_part_ms?: number;
   total_ms: number;
   /** What was charged, and what it costs with an empty and with a warm cache. */
   billed_usd: number;
@@ -49,19 +53,32 @@ export interface AttemptRecord extends BilledTokens {
 /** Counts text with one tokenizer. Free. */
 export type CountTokens = (text: string) => Promise<number>;
 
-/** Everything a request sends, as text: the system prompt, the schema, the messages. */
+/**
+ * Everything a request sends, as text: `head` is the system prompt and the
+ * schema, `marked` everything up to the last cache breakpoint.
+ */
 export function requestText(
   schema: z.ZodType,
   messages: readonly LlmMessage[],
-): { head: string; whole: string } {
-  const text = (role: LlmMessage['role'] | 'other') =>
-    messages
-      .filter((m) => (role === 'system') === (m.role === 'system'))
-      .map((m) => m.content)
-      .join('\n');
-  const head = `${text('system')}\n${JSON.stringify(z.toJSONSchema(schema, { io: 'input' }))}`;
-  return { head, whole: `${head}\n${text('other')}` };
+): { head: string; marked: string; whole: string } {
+  const text = (some: readonly LlmMessage[]) =>
+    some.map((m) => m.content).join('\n');
+  const rest = messages.filter((m) => m.role !== 'system');
+  const head = `${text(messages.filter((m) => m.role === 'system'))}\n${JSON.stringify(z.toJSONSchema(schema, { io: 'input' }))}`;
+  const declared =
+    rest.map((m) => Boolean(m.cacheBreakpoint)).lastIndexOf(true) + 1;
+  return {
+    head,
+    marked: declared ? `${head}\n${text(rest.slice(0, declared))}` : head,
+    whole: `${head}\n${text(rest)}`,
+  };
 }
+
+/**
+ * The summary, complete: the first part of the resume the writing screen shows
+ * (`streamedResume.ts` in the app shows a string once it is closed).
+ */
+const FIRST_PART = /"summary"\s*:\s*"(?:[^"\\]|\\.)+"/;
 
 function outcomeOf(error: unknown): AttemptOutcome {
   if (error instanceof ValidationError) return 'rejected_schema';
@@ -102,14 +119,15 @@ export function recordStep(
   count: CountTokens,
 ): { llm: LlmPort; finish: (succeeded: boolean) => AttemptRecord[] } {
   const attempts: AttemptRecord[] = [];
-  /** The previous attempt's prompt, which a correction reads from the cache. */
-  let previousPrompt = 0;
+  /** What the previous attempt had cached, which a correction on its model reads. */
+  let previous = { model: '', marked: 0 };
 
   async function record(call: {
     opts: LlmCallOptions;
-    request: { head: string; whole: string };
+    request: ReturnType<typeof requestText>;
     tokens: BilledTokens;
     first_token_ms: number | null;
+    first_part_ms: number | undefined;
     answer: unknown;
     outcome: AttemptOutcome;
     billed_usd: number;
@@ -127,36 +145,46 @@ export function recordStep(
     const counted = await Promise.all([
       count(request.head),
       count(request.whole),
+      count(request.marked),
       // An answer cut off or refused is not returned, only counted.
       text ? count(text) : tokens.output,
     ]).catch(() => null);
-    const headShare = counted
-      ? counted[0] / counted[1]
-      : request.head.length / request.whole.length;
-    const cached = (state: 'cold' | 'warm') =>
-      previousPrompt || (state === 'warm' ? Math.round(prompt * headShare) : 0);
+    /** How many of the billed prompt tokens a leading part of it takes. */
+    const leading = (part: string, partTokens: number | undefined) =>
+      Math.round(
+        prompt *
+          (counted && partTokens !== undefined
+            ? partTokens / counted[1]
+            : part.length / request.whole.length),
+      );
+    const head = leading(request.head, counted?.[0]);
+    const marked = leading(request.marked, counted?.[2]);
+    const corrected = previous.model === opts.model ? previous.marked : 0;
+    const cost = (cached: number) =>
+      modelledCost(opts.model, {
+        prompt,
+        marked,
+        cached,
+        output: tokens.output,
+      });
     attempts.push({
       model: opts.model,
-      thinking: ADAPTER_SETTINGS.thinking,
+      thinking: opts.thinking,
+      ...(opts.effort && { effort: opts.effort }),
       max_tokens: opts.maxTokens ?? ADAPTER_SETTINGS.maxTokens,
       outcome: call.outcome,
       ...tokens,
       first_token_ms: call.first_token_ms,
+      ...(call.first_part_ms !== undefined && {
+        first_part_ms: call.first_part_ms,
+      }),
       total_ms: call.total_ms,
       billed_usd: call.billed_usd,
-      cold_usd: modelledCost(opts.model, {
-        prompt,
-        cached: cached('cold'),
-        output: tokens.output,
-      }),
-      warm_usd: modelledCost(opts.model, {
-        prompt,
-        cached: cached('warm'),
-        output: tokens.output,
-      }),
-      same_tokenizer: counted && { input: counted[1], output: counted[2] },
+      cold_usd: cost(corrected),
+      warm_usd: cost(corrected || head),
+      same_tokenizer: counted && { input: counted[1], output: counted[3] },
     });
-    previousPrompt = prompt;
+    previous = { model: opts.model, marked };
   }
 
   return {
@@ -172,8 +200,22 @@ export function recordStep(
         const startedAt = performance.now();
         let result: LlmResult<unknown> | undefined;
         let failure: unknown;
+        let streamed = '';
+        let first_part_ms: number | undefined;
+        const onDelta = (text: string) => {
+          if (first_part_ms === undefined) {
+            streamed += text;
+            if (FIRST_PART.test(streamed)) {
+              first_part_ms = Math.round(performance.now() - startedAt);
+            }
+          }
+          opts.onDelta?.(text);
+        };
         try {
-          result = await llm.structured(schema, messages, opts);
+          result = await llm.structured(schema, messages, {
+            ...opts,
+            ...(opts.onDelta && { onDelta }),
+          });
         } catch (error) {
           failure = error;
         }
@@ -191,6 +233,7 @@ export function recordStep(
           request,
           tokens: billedTokens(usage),
           first_token_ms: usage?.firstTokenMs ?? null,
+          first_part_ms,
           answer: result
             ? result.value
             : failure instanceof ValidationError && failure.output,

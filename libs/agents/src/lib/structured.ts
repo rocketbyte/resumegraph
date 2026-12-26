@@ -2,11 +2,11 @@ import {
   LlmIncompleteOutputError,
   LlmValidationExhaustedError,
   ValidationError,
-  type LlmCallOptions,
   type LlmMessage,
   type LlmPort,
 } from '@resumegraph/core';
 import type { z } from 'zod';
+import { CORRECTIONS, type AiStep, type ModelSettings } from './ai-steps.js';
 import {
   addAttempt,
   noUsage,
@@ -38,13 +38,33 @@ export class SemanticRepairExhaustedError extends Error {
   }
 }
 
+/** What a caller watching the answer being written hears before the result. */
+export type DraftEvent =
+  | { type: 'delta'; text: string }
+  /** The draft so far was rejected: what follows replaces all of it. */
+  | { type: 'restart' };
+
+export interface CallOptions<T> {
+  /** Corrections allowed after the first attempt. */
+  maxRepairs?: number;
+  /** Stream the answer as it is generated. */
+  onDraft?: (event: DraftEvent) => void;
+  verify?: Verify<T>;
+}
+
+type Settings = Pick<AiStep<never>, 'maxTokens' | 'fallback'> & ModelSettings;
+
 /**
  * Call `LlmPort.structured` with BOUNDED repair. The port validates its output
  * against `schema` and throws `ValidationError` when the model's response does
  * not conform; this wrapper re-prompts with the validation error up to
  * `maxRepairs` times, then fails with a typed `LlmValidationExhaustedError`
- * rather than looping (which would burn tokens). Non-validation errors propagate
+ * rather than looping (which would burn tokens). Other errors propagate
  * unchanged.
+ *
+ * A step's `fallback` model takes over for the last attempt, and at once when
+ * the step's own model refuses: asked again, it usually refuses again. Neither
+ * adds an attempt.
  *
  * `usage` is the sum of EVERY attempt, with how many there were. Each repair is a
  * full-price call, and #11 is the record of what happens when that is only
@@ -56,22 +76,13 @@ export async function callWithRepair<S extends z.ZodTypeAny>(
   llm: LlmPort,
   schema: S,
   messages: LlmMessage[],
-  opts: LlmCallOptions,
-  maxRepairs = 2,
-  verify?: Verify<z.infer<S>>,
+  step: Settings,
+  options: CallOptions<z.infer<S>> = {},
 ): Promise<{ value: z.infer<S>; usage: StepUsage }> {
   const usage = noUsage();
   const startedAt = performance.now();
   try {
-    const value = await repairLoop(
-      llm,
-      schema,
-      messages,
-      opts,
-      maxRepairs,
-      verify,
-      usage,
-    );
+    const value = await repairLoop(llm, schema, messages, step, options, usage);
     usage.durationMs = Math.round(performance.now() - startedAt);
     return { value, usage };
   } catch (error) {
@@ -92,49 +103,50 @@ async function repairLoop<S extends z.ZodTypeAny>(
   llm: LlmPort,
   schema: S,
   messages: LlmMessage[],
-  opts: LlmCallOptions,
-  maxRepairs: number,
-  verify: Verify<z.infer<S>> | undefined,
+  step: Settings,
+  { maxRepairs = 2, onDraft, verify }: CallOptions<z.infer<S>>,
   usage: StepUsage,
 ): Promise<z.infer<S>> {
   const conversation: LlmMessage[] = [...messages];
+  let running: ModelSettings = step;
 
   for (let attempt = 0; attempt <= maxRepairs; attempt++) {
+    const last = attempt === maxRepairs;
+    if (attempt > 0) {
+      if (last && step.fallback) running = step.fallback;
+      onDraft?.({ type: 'restart' });
+    }
+    let value: z.infer<S>;
     try {
-      const result = await llm
-        .structured<z.infer<S>>(
-          schema as z.ZodType<z.infer<S>>,
-          conversation,
-          opts,
-        )
-        .catch((error: unknown) => {
-          addAttempt(usage, opts.model, usageOfAttempt(error));
-          throw error;
-        });
-      addAttempt(usage, opts.model, result.usage);
-      const complaint = verify?.(result.value);
-      if (complaint) {
-        if (attempt === maxRepairs) throw new SemanticRepairExhaustedError();
-        // Same two-message shape the schema path uses, and for the same reason:
-        // a model asked to fix a response it cannot see regenerates from
-        // scratch and tends to reproduce the fault at full price.
-        conversation.push({
-          role: 'assistant',
-          content: JSON.stringify(result.value),
-        });
-        conversation.push({ role: 'user', content: complaint });
+      const result = await llm.structured<z.infer<S>>(
+        schema as z.ZodType<z.infer<S>>,
+        conversation,
+        {
+          model: running.model,
+          thinking: running.thinking,
+          ...(running.effort && { effort: running.effort }),
+          maxTokens: step.maxTokens,
+          ...(onDraft && {
+            stream: true,
+            onDelta: (text) => onDraft({ type: 'delta', text }),
+          }),
+        },
+      );
+      addAttempt(usage, running.model, result.usage);
+      value = result.value;
+    } catch (err) {
+      addAttempt(usage, running.model, usageOfAttempt(err));
+      const refused =
+        err instanceof LlmIncompleteOutputError && err.stopReason === 'refusal';
+      if (refused && step.fallback && running !== step.fallback && !last) {
+        running = step.fallback;
         continue;
       }
-      return result.value;
-    } catch (err) {
-      if (err instanceof SemanticRepairExhaustedError) throw err;
-      if (!(err instanceof ValidationError) || attempt === maxRepairs) {
-        if (err instanceof ValidationError) {
-          throw new LlmValidationExhaustedError(
-            `structured output failed validation after ${maxRepairs} repair attempt(s)`,
-          );
-        }
-        throw err;
+      if (!(err instanceof ValidationError)) throw err;
+      if (last) {
+        throw new LlmValidationExhaustedError(
+          `structured output failed validation after ${maxRepairs} repair attempt(s)`,
+        );
       }
       const detail = err.issues
         .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
@@ -148,14 +160,18 @@ async function repairLoop<S extends z.ZodTypeAny>(
           content: JSON.stringify(err.output),
         });
       }
-      conversation.push({
-        role: 'user',
-        content:
-          `That response failed schema validation: ${detail}. ` +
-          'Return the same content corrected to match the required schema exactly. ' +
-          'Change only what the validation errors call out.',
-      });
+      conversation.push({ role: 'user', content: CORRECTIONS.invalid(detail) });
+      continue;
     }
+
+    const complaint = verify?.(value);
+    if (!complaint) return value;
+    if (last) throw new SemanticRepairExhaustedError();
+    // Shown its own answer for the same reason as above.
+    conversation.push(
+      { role: 'assistant', content: JSON.stringify(value) },
+      { role: 'user', content: complaint },
+    );
   }
   // Unreachable: the loop either returns or throws above.
   throw new LlmValidationExhaustedError();

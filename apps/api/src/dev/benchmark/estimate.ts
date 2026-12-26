@@ -1,3 +1,4 @@
+import { aiStep, type AiSteps } from '@resumegraph/agents';
 import type { LlmPort } from '@resumegraph/core';
 import type { BenchmarkCase } from './cases/index.js';
 import { JUDGES, checksInvention, comparesBlind } from './judge.js';
@@ -24,8 +25,8 @@ function expectedOutput(step: Step, c: BenchmarkCase): string {
     case 'job_analyst':
       return JSON.stringify(c.job);
     case 'gap_analyst':
-      // The quoted proof and the verdict, which the labels leave empty.
-      return JSON.stringify(c.gap) + 'x'.repeat(120 * c.gap.matches.length);
+      // The reasoning, which is billed as output and the labels do not show.
+      return JSON.stringify(c.gap) + 'x'.repeat(300 * c.gap.matches.length);
     case 'writer':
       return resume + 'x'.repeat(1500);
     case 'cover_letter_writer':
@@ -43,7 +44,7 @@ function expectedOutput(step: Step, c: BenchmarkCase): string {
 async function firstRequest(
   step: Step,
   c: BenchmarkCase,
-  model: string,
+  configuration: AiSteps,
 ): Promise<string> {
   let request = '';
   const stop = new Error('estimate only');
@@ -53,7 +54,7 @@ async function firstRequest(
       throw stop;
     },
   };
-  await runStep(step, c, llm, model).catch((error: unknown) => {
+  await runStep(step, c, llm, configuration).catch((error: unknown) => {
     if (error !== stop) throw error;
   });
   return request;
@@ -69,21 +70,22 @@ export interface Estimate {
 export async function estimate(options: {
   cases: readonly BenchmarkCase[];
   steps: readonly Step[];
-  models: Record<Step, string>;
+  configuration: AiSteps;
   repeats: number;
   comparing: boolean;
+  judging: boolean;
 }): Promise<Estimate> {
-  const { cases, repeats, comparing } = options;
+  const { cases, repeats, comparing, judging } = options;
   const judges = { calls: 0, usd: 0 };
   const steps: Estimate['steps'] = [];
   for (const step of options.steps) {
-    const model = options.models[step];
+    const { model } = aiStep(step, options.configuration);
     let usd = 0;
     for (const c of cases) {
       const output = tokens(expectedOutput(step, c));
-      const prompt = tokens(await firstRequest(step, c, model));
+      const prompt = tokens(await firstRequest(step, c, options.configuration));
       usd +=
-        modelledCost(model, { prompt, cached: 0, output }) *
+        modelledCost(model, { prompt, marked: prompt, cached: 0, output }) *
         CORRECTIONS *
         repeats;
 
@@ -94,12 +96,14 @@ export async function estimate(options: {
           modelledCost(judge, {
             prompt:
               tokens(c.resume_text + c.posting) + output * documents + 800,
+            marked: 0,
             cached: 0,
             output: JUDGE_OUTPUT_TOKENS,
           });
       };
-      if (checksInvention(step)) ask(JUDGES.invention, 1, repeats);
-      if (comparing && comparesBlind(step, 0)) ask(JUDGES.comparison, 2, 1);
+      if (judging && checksInvention(step)) ask(JUDGES.invention, 1, repeats);
+      if (judging && comparing && comparesBlind(step, 0))
+        ask(JUDGES.comparison, 2, 1);
     }
     steps.push({ step, model, calls: cases.length * repeats, usd });
   }

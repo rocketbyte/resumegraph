@@ -1,3 +1,4 @@
+import { aiStep } from '@resumegraph/agents';
 import { createApp } from '../app.js';
 import { buildDeps } from '../composition.js';
 import { createInMemoryRunStore } from '../testing/in-memory-run-store.js';
@@ -43,12 +44,6 @@ const groundedTailored = {
   still_missing: [],
 };
 
-const routing = {
-  writerModel: 'writer-x',
-  analystModel: 'analyst-x',
-  extractorModel: 'extractor-x',
-};
-
 const jsonOf = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 
 function appWith(
@@ -73,7 +68,6 @@ function appWith(
       ...(opts.coverLetterStore
         ? { coverLetterStore: opts.coverLetterStore }
         : {}),
-      routing,
       meter: opts.meter ?? createTestMetering().meter,
       usageView: async () => ({
         plan: 'free',
@@ -557,10 +551,9 @@ describe('POST /runs', () => {
       body: JSON.stringify(createBody),
       headers: { 'content-type': 'application/json' },
     });
-    // job_analyst on the extractor tier, gap_analyst on the analyst tier.
     expect(llm.calls).toEqual([
-      { model: 'extractor-x', stream: false },
-      { model: 'analyst-x', stream: false },
+      { model: aiStep('job_analyst').model, stream: false },
+      { model: aiStep('gap_analyst').model, stream: false },
     ]);
   });
 
@@ -659,12 +652,12 @@ describe('answer attribution', () => {
     certifications: [],
   };
 
-  async function withRecord() {
+  async function withRecord(resume = record) {
     const careerProfileStore = createInMemoryCareerProfileStore();
     await careerProfileStore.put(
       {
         owner_id: 'user-1',
-        resume: record,
+        resume,
         sources: [],
         provenance: [],
         evidence: [],
@@ -755,23 +748,31 @@ describe('answer attribution', () => {
     ]);
   });
 
-  it('offers the uploaded resume’s roles to a candidate with no record', async () => {
-    /* A first tailoring, or a guest's: the roles the analyst read are the
+  it.each([
+    ['no record', createInMemoryCareerProfileStore],
+    ['a record without jobs', () => withRecord({ ...record, experience: [] })],
+  ])(
+    'offers the uploaded resume’s roles to a candidate with %s',
+    async (_, stored) => {
+      /* A first tailoring, or a guest's: the roles the analyst read are the
        places an answer can have happened (#140). */
-    const { app } = appWith([sampleJobSpec, sampleGapReport]);
+      const { app } = appWith([sampleJobSpec, sampleGapReport], {
+        careerProfileStore: await stored(),
+      });
 
-    const created = await jsonOf<CreateRunResponse>(
-      await app.request('/runs', {
-        method: 'POST',
-        body: JSON.stringify(createBody),
-        headers: { 'content-type': 'application/json' },
-      }),
-    );
+      const created = await jsonOf<CreateRunResponse>(
+        await app.request('/runs', {
+          method: 'POST',
+          body: JSON.stringify(createBody),
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
 
-    expect(
-      created.questions[0].role_options.map((r) => [r.company, r.title]),
-    ).toEqual([['Acme', 'SRE']]);
-  });
+      expect(
+        created.questions[0].role_options.map((r) => [r.company, r.title]),
+      ).toEqual([['Acme', 'SRE']]);
+    },
+  );
 
   it('offers no roles when neither a record nor the resume names one', async () => {
     const { app } = appWith([sampleJobSpec, { ...sampleGapReport, roles: [] }]);
@@ -1318,7 +1319,6 @@ describe('rewriting a finished resume', () => {
       buildDeps({
         llm,
         runStore,
-        routing,
         failureLog,
         meter: createTestMetering().meter,
         owner: () => 'user-1',
@@ -1362,7 +1362,6 @@ describe('rewriting a finished resume', () => {
       buildDeps({
         llm,
         runStore,
-        routing,
         meter: createTestMetering().meter,
         owner: () => 'user-1',
       }),
@@ -1434,6 +1433,50 @@ describe('POST /runs/:id/answers', () => {
     // resume earned nothing — which is the honest answer, not a bug.
     expect(view.match_score).toBe(55);
     expect(view.match_score_after).toBe(55);
+  });
+
+  it('says a rejected draft was thrown away before it sends the next', async () => {
+    const promoted = {
+      ...sampleTailored,
+      resume_object: {
+        ...sampleTailored.resume_object,
+        experience: sampleTailored.resume_object.experience.map((role) => ({
+          ...role,
+          title: 'Principal SRE',
+        })),
+      },
+    };
+    const { app } = appWith([
+      sampleJobSpec,
+      sampleGapReport,
+      promoted,
+      sampleTailored,
+    ]);
+    const { run_id } = await jsonOf<CreateRunResponse>(
+      await app.request('/runs', {
+        method: 'POST',
+        body: JSON.stringify(createBody),
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+
+    const res = await app.request(`/runs/${run_id}/answers`, {
+      method: 'POST',
+      body: JSON.stringify({ answers: [] }),
+      headers: { 'content-type': 'application/json' },
+    });
+
+    const events = [...(await res.text()).matchAll(/^event: (\w+)/gm)].map(
+      (m) => m[1],
+    );
+    expect(events.slice(0, 6)).toEqual([
+      'delta',
+      'delta',
+      'restart',
+      'delta',
+      'delta',
+      'result',
+    ]);
   });
 
   it('emits the tailored resume’s score after the result', async () => {
@@ -1719,7 +1762,6 @@ describe('GET /runs', () => {
       buildDeps({
         llm: new FakeLlm([]),
         runStore: createInMemoryRunStore(),
-        routing,
         meter: createTestMetering().meter,
         usageView: async () => ({
           plan: 'free',
@@ -2244,7 +2286,7 @@ describe('POST /runs/import — a document from a resume they already have', () 
     const { app, llm } = appWith([sampleTailored.resume_object]);
     await importWith(app, { resume_text: RESUME_TEXT });
     expect(llm.calls).toHaveLength(1);
-    expect(llm.calls[0].model).toBe(routing.extractorModel);
+    expect(llm.calls[0].model).toBe(aiStep('job_analyst').model);
   });
 
   it('refuses empty text without calling a model', async () => {

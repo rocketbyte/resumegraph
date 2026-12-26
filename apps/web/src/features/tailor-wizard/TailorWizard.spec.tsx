@@ -113,7 +113,7 @@ function mockClient({
     }),
     submitAnswers: async (_id, req, onDelta) => {
       onSubmit?.(req);
-      onDelta('Generating…');
+      onDelta('{"resume_object":');
       return tailored;
     },
     getRun: async () => ({ run_id: 'run-1', status: 'done' }),
@@ -231,6 +231,39 @@ describe('the tailor wizard', () => {
       expect(await screen.findByText('Saved resume run-1')).toBeTruthy();
     },
   );
+
+  it('shows the resume as it is written, and starts over with a second draft', async () => {
+    const written = (summary: string, title: string) =>
+      `{"resume_object":{"name":"Ada Lovelace","summary":"${summary}","experience":[{"title":"${title}","company":"Acme","bullets":["Kept it up"`;
+    let write: (text: string) => void = () => undefined;
+    let restart: () => void = () => undefined;
+    renderWizard({
+      ...mockClient(),
+      submitAnswers: (_id, _req, onDelta, _onScore, onRestart) => {
+        write = onDelta;
+        restart = () => onRestart?.();
+        return new Promise(() => undefined);
+      },
+    });
+    await reachCoaching();
+    answerWith('yes, 3 years');
+    await screen.findByText(/we.re writing|writing your resume/i);
+
+    act(() => write(written('First draft', 'First title')));
+    expect(await screen.findByText('First draft')).toBeTruthy();
+    expect(screen.getByText(/First title/)).toBeTruthy();
+
+    // Seconds may pass before the second draft's first words.
+    act(() => restart());
+    await waitFor(() => expect(screen.queryByText('First draft')).toBeNull());
+    expect(screen.queryByText(/First title/)).toBeNull();
+
+    act(() => write('{"resume_object":{"name":"Ada Lovelace","summary":"Sec'));
+
+    act(() => write('ond draft","experience":['));
+    expect(await screen.findByText('Second draft')).toBeTruthy();
+    expect(screen.queryByText(/First title/)).toBeNull();
+  });
 
   it('will not start without a posting', async () => {
     renderWizard();

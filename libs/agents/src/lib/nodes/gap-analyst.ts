@@ -1,5 +1,9 @@
-import { GapReportSchema } from '@resumegraph/core';
+import {
+  GapAnalysisSchema,
+  GapAnalysisWithRolesSchema,
+} from '@resumegraph/core';
 import { callWithRepair } from '../structured.js';
+import { aiStep } from '../ai-steps.js';
 import { gapAnalystMessages } from '../prompts.js';
 import { nodeSpan, usageAttributes } from '../node-span.js';
 import type { AnalyzeStateType, PipelineDeps } from '../state.js';
@@ -17,27 +21,39 @@ export function makeGapAnalyst(deps: PipelineDeps) {
     if (!jobSpec) {
       throw new Error('gap_analyst requires job_spec from job_analyst');
     }
-    const model = deps.routing.analystModel;
+    const step = aiStep('gap_analyst', deps.steps);
     return nodeSpan(
       deps,
       'gap_analyst',
-      model,
+      step.model,
       async (span) => {
-        const { value, usage } = await callWithRepair(
-          deps.llm,
-          GapReportSchema,
-          gapAnalystMessages(jobSpec, state.resume_text),
-          { model },
-          deps.repairAttempts,
+        const messages = gapAnalystMessages(
+          jobSpec,
+          state.resume_text,
+          deps.steps,
         );
+        const options = { maxRepairs: deps.repairAttempts };
+        const { value, usage } = state.roles_known
+          ? await callWithRepair(
+              deps.llm,
+              GapAnalysisSchema,
+              messages,
+              step,
+              options,
+            )
+          : await callWithRepair(
+              deps.llm,
+              GapAnalysisWithRolesSchema,
+              messages,
+              step,
+              options,
+            );
         span.setAttributes({
           ...usageAttributes(usage),
-          // The score, not the verdict: a number aggregates, and the verdict is
-          // prose written about a named candidate.
           'cvgs.match_score': value.match_score,
         });
         return {
-          gap_report: value,
+          gap_report: { roles: [], ...value },
           usage: [{ node: 'gap_analyst', ...usage }],
         };
       },

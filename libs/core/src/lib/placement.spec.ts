@@ -1,5 +1,5 @@
 import { roleKey, type AnswerAttribution } from './attribution.js';
-import { describeViolations, placementViolations } from './placement.js';
+import { placementViolations } from './placement.js';
 import type { Experience, ResumeObject } from '@resumekit/schema';
 
 const role = (over: Partial<Experience> = {}): Experience => ({
@@ -184,19 +184,5 @@ describe('placementViolations', () => {
         grounding,
       ),
     ).toEqual([]);
-  });
-});
-
-describe('describeViolations', () => {
-  it('names identifiers and the rule, never the content', () => {
-    const message = describeViolations([
-      { entry_index: 1, requirement_id: 'terraform', problem: 'wrong_role' },
-    ]);
-    expect(message).toContain('experience[1]');
-    expect(message).toContain('terraform');
-    // A repair message goes back to the model and onto a span. No PII.
-    for (const leak of ['Acme', 'Globex', 'Ada', 'Ran the platform']) {
-      expect(message).not.toContain(leak);
-    }
   });
 });

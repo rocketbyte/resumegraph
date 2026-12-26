@@ -21,12 +21,6 @@ import {
  * writer's `resume_object` is never what gets written.
  */
 
-const routing = {
-  writerModel: 'writer-x',
-  analystModel: 'analyst-x',
-  extractorModel: 'extractor-x',
-};
-
 const jsonOf = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 
 function appWith(
@@ -42,7 +36,6 @@ function appWith(
     buildDeps({
       llm,
       runStore,
-      routing,
       meter,
       usageView,
       owner: () => opts.owner ?? 'user-1',

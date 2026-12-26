@@ -27,30 +27,25 @@ interface BlockMessage {
 }
 
 /**
- * Render the conversation with up to three prompt-cache breakpoints.
+ * Render the conversation with its prompt-cache breakpoints.
  *
  * - **The system block.** Render order is `tools → system → messages`, and the
  *   structured-output schema is part of that stable head, so this entry is the
- *   system prompt plus the schema — identical for every user of a node. It is
- *   most of the request (5.0k of ~5.7k tokens on the writer, 1.7k of ~2.3k on
- *   the gap analyst), and marking it lets one candidate's call read what
- *   another's wrote. Sonnet 5 caches from 1,024 tokens, which every Sonnet
- *   node's head clears; the Haiku 4.5 nodes stay under its 4,096 minimum and
- *   simply do not cache — an uncached prefix is not charged a write premium, so
- *   the marker is set unconditionally rather than special-cased per node.
- * - **A caller-declared stable boundary** (`cacheBreakpoint`, after the resume).
- * - **The last block,** so a repair re-sending the same request reads it all.
+ *   system prompt plus the schema: identical for every user of a step, so one
+ *   candidate's call reads what another's wrote. A head too short for the model
+ *   to cache is not charged a write either, so it is marked unconditionally.
+ * - **What a step declares** (`cacheBreakpoint`, after the resume), and nothing
+ *   else. Writing a prefix costs a quarter more than sending it, so a mark on
+ *   the end of every request is paid for by all of them and used only by the
+ *   few that need a correction (`ai-cost-and-speed`, design D6).
  *
- * A write at a breakpoint charges only the tokens after the previous cached
- * one, so an earlier breakpoint never makes a request dearer.
- *
- * TTL is left at the ephemeral default (5 minutes), not `1h`: the later entries
- * contain resume text (PII) that should not sit provider-side longer than the
+ * TTL is left at the ephemeral default (5 minutes), not `1h`: the later entry
+ * contains resume text (PII) that should not sit provider-side longer than the
  * mechanism needs, and the shared head only repays a 1h write (2×) with several
- * calls per node per hour.
+ * calls per step per hour.
  */
 function toBlockMessages(messages: LlmMessage[]): BlockMessage[] {
-  const out: BlockMessage[] = messages.map((m) => {
+  return messages.map((m) => {
     const block: BlockMessage['content'][number] = {
       type: 'text',
       text: m.content,
@@ -68,9 +63,6 @@ function toBlockMessages(messages: LlmMessage[]): BlockMessage[] {
       content: [block],
     };
   });
-  const last = out.at(-1)?.content.at(-1);
-  if (last) last.cache_control = { type: 'ephemeral' };
-  return out;
 }
 
 /**
@@ -161,13 +153,15 @@ function usageOf(raw: RawMessage, firstTokenMs?: number): LlmUsage {
   };
 }
 
-/** The settings every product call runs with, for the benchmark to record. */
+/** What a call that does not say otherwise gets, for the benchmark to record. */
 export const ADAPTER_SETTINGS = {
   maxTokens: 8000,
-  thinking: 'off',
   /** Whether the candidate sees text before the answer is complete. */
-  streams: false,
+  streams: true,
 } as const;
+
+/** At most this often is streamed text handed on: one event a token is noise. */
+const DELTA_INTERVAL_MS = 100;
 
 /** What only the benchmark asks for (`ai-cost-and-speed`, #180). */
 export interface AnthropicLlmOptions {
@@ -177,11 +171,6 @@ export interface AnthropicLlmOptions {
    * answer is still returned whole.
    */
   timeFirstToken?: boolean;
-  /**
-   * Let the model reason, at this effort. For the benchmark's judge, which runs
-   * on a model that cannot answer without reasoning.
-   */
-  reasoningEffort?: 'low' | 'medium' | 'high';
 }
 
 /**
@@ -202,41 +191,31 @@ export function createAnthropicLlm(
       messages: LlmMessage[],
       opts: LlmCallOptions,
     ): Promise<LlmResult<T>> {
-      // NOTE: structured output is NOT streamed. A partial JSON document cannot
-      // be validated, so we run the structured call normally and emit a coarse
-      // progress ping (below) to keep the writer UX moving.
       // Resolved HERE, not in a default parameter. `buildDeps()` runs at module
       // load, and Cloud Functions v2 loads the module during deploy-time
       // function discovery — when no secret is bound yet. A key captured at
       // construction is captured as `undefined`, the deploy reports success, and
       // every request fails. See `deploy-readiness`.
+      const streaming = opts.stream || options.timeFirstToken;
       const model = new ChatAnthropic({
         model: opts.model,
         apiKey: apiKey ?? process.env['ANTHROPIC_API_KEY'],
         maxTokens: opts.maxTokens ?? ADAPTER_SETTINGS.maxTokens,
         maxRetries: PROVIDER_MAX_RETRIES,
         /*
-         * Set, never left to the model's default: Sonnet 5 thinks unless told
-         * otherwise and Haiku 4.5 does not, so a tier swapped through env would
-         * decide on its own whether a node pays for reasoning tokens. Off is what
-         * these calls ran with while structured output was a forced tool call,
-         * which cannot be combined with thinking.
+         * Set, never left to the model's default: Sonnet 5 and Haiku 5.5
+         * reason unless told otherwise and Haiku 4.5 does not, so a changed
+         * model would decide on its own whether a step pays for reasoning.
          */
-        ...(options.reasoningEffort
-          ? {
-              thinking: { type: 'adaptive' as const },
-              outputConfig: { effort: options.reasoningEffort },
-            }
-          : { thinking: { type: 'disabled' as const } }),
-        ...(options.timeFirstToken && { streaming: true }),
+        thinking: { type: opts.thinking === 'off' ? 'disabled' : 'adaptive' },
+        ...(opts.effort && { outputConfig: { effort: opts.effort } }),
+        ...(streaming && { streaming: true }),
         // Only send temperature when explicitly requested — newer Claude models
         // reject it ("`temperature` is deprecated for this model.").
         ...(opts.temperature !== undefined
           ? { temperature: opts.temperature }
           : {}),
       });
-
-      if (opts.stream) opts.onDelta?.('Generating…');
 
       /*
        * Native structured outputs (`output_config.format`): the response is
@@ -264,20 +243,34 @@ export function createAnthropicLlm(
       >[0];
       let firstTokenMs: number | undefined;
       const startedAt = performance.now();
-      const timing = options.timeFirstToken && {
+      /* Generated and not yet handed on. What is streamed is the answer's raw
+         JSON, unchecked: only the value returned below is the document. */
+      let pending = '';
+      let handedOnAt = -Infinity;
+      const handOn = () => {
+        if (pending) opts.onDelta?.(pending);
+        pending = '';
+        handedOnAt = performance.now();
+      };
+      const watching = streaming && {
         callbacks: [
           {
+            // Waited for, so no text arrives after the answer it is part of.
+            awaitHandlers: true,
             handleLLMNewToken(text: string) {
-              if (text)
-                firstTokenMs ??= Math.round(performance.now() - startedAt);
+              if (!text) return;
+              firstTokenMs ??= Math.round(performance.now() - startedAt);
+              if (!opts.stream) return;
+              pending += text;
+              if (performance.now() - handedOnAt >= DELTA_INTERVAL_MS) handOn();
             },
           },
         ],
       };
       let raw: RawMessage;
       try {
-        ({ raw } = (await (timing
-          ? structured.invoke(input, timing)
+        ({ raw } = (await (watching
+          ? structured.invoke(input, watching)
           : structured.invoke(input))) as { raw: RawMessage });
       } catch (error) {
         /* Still at capacity after the SDK's retries: say busy, so the caller
@@ -293,6 +286,24 @@ export function createAnthropicLlm(
       if (stopReason === 'max_tokens' || stopReason === 'refusal') {
         throw new LlmIncompleteOutputError(stopReason, usage);
       }
+      if (stopReason === 'schema_enforcement_failed') {
+        // The provider's own word that the text is not the answer: discarded,
+        // and asked for again without showing it.
+        throw new ValidationError(
+          'the provider could not hold the output to the schema',
+          [
+            {
+              code: 'custom',
+              path: [],
+              message: 'the output did not match the schema',
+              input: undefined,
+            },
+          ],
+          undefined,
+          usage,
+        );
+      }
+      handOn();
       const output = parseOutput(raw);
 
       // Only a genuine schema mismatch is a ValidationError (repair candidate).

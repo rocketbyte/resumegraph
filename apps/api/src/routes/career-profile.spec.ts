@@ -21,12 +21,6 @@ import type {
  * and none of this costs a token or a quota unit.
  */
 
-const routing = {
-  writerModel: 'writer-x',
-  analystModel: 'analyst-x',
-  extractorModel: 'extractor-x',
-};
-
 const RESUME: ResumeObject = {
   name: 'Ada Lovelace',
   contact: { email: 'ada@example.com' },
@@ -53,7 +47,6 @@ function appWith(opts: { store?: CareerProfileStore; owner?: string } = {}) {
   const app = createApp(
     buildDeps({
       llm,
-      routing,
       careerProfileStore,
       meter: metering.meter,
       usageView: async (uid: string): Promise<UsageView> =>

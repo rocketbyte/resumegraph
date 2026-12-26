@@ -18,12 +18,11 @@ export interface LlmMessage {
 }
 
 /**
- * Per-call options. `model` is a concrete provider model id resolved by the
- * caller (agent-pipeline exposes named tiers; runs-api maps them to ids), so the
- * port never hardcodes a model.
+ * Per-call options. The caller names the model and how it is to work (in the
+ * product, the step's entry in `ai-steps.ts`), so the port hardcodes neither.
  */
 export interface LlmCallOptions {
-  /** concrete provider model id (writer tier vs analyst tier resolved upstream) */
+  /** concrete provider model id */
   model: string;
   /** stream tokens internally (writer); the resolved value is still returned */
   stream?: boolean;
@@ -33,7 +32,15 @@ export interface LlmCallOptions {
    * is still returned by `structured`.
    */
   onDelta?: (textDelta: string) => void;
+  /**
+   * Whether the model reasons before it answers. Always stated: reasoning is
+   * paid output, and a model's own default must not decide it.
+   */
+  thinking: 'off' | 'adaptive';
+  /** How much work the model puts in, for a model that lets the caller choose. */
+  effort?: 'low' | 'medium' | 'high';
   temperature?: number;
+  /** The longest answer allowed, reasoning included. */
   maxTokens?: number;
 }
 

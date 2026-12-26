@@ -151,39 +151,3 @@ export function placementViolations(
   }
   return violations;
 }
-
-/**
- * The violations, as a repair instruction.
- *
- * Names the entry and the requirement and states the rule — never the answer
- * text, the employer, or the bullet. A repair message is re-sent to the model
- * and recorded in a span; PII does not belong in either.
- */
-export function describeViolations(
-  violations: readonly PlacementViolation[],
-): string {
-  const lines = violations.map(
-    (v) =>
-      `- experience[${v.entry_index}] cites answer "${v.requirement_id}": ${
-        {
-          unknown_entry: 'that experience entry does not exist in your output',
-          unknown_bullet:
-            'that entry has no bullet at the index you gave — number the bullet ' +
-            'as it appears in your own output',
-          unknown_requirement: 'no such answer was given',
-          not_placeable:
-            'the candidate did not place that answer at any role, so it may ' +
-            'not appear as a bullet under an employer',
-          wrong_role:
-            'the candidate placed that answer at a different role than this one',
-        }[v.problem]
-      }`,
-  );
-  return (
-    'Answered experience is placed under roles the candidate did not name:\n' +
-    `${lines.join('\n')}\n\n` +
-    'Move each one to a role the candidate named, or leave it out of the ' +
-    'experience section entirely. Never move an employer, a title, or a date ' +
-    'to make a placement fit.'
-  );
-}

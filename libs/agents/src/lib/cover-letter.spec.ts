@@ -78,9 +78,7 @@ describe('coverLetterMessages', () => {
     const joined = messages.map((m) => m.content).join('\n');
     expect(joined).toContain('not tied to one role');
     // And the rule that makes that marking mean something.
-    expect(messages[0].content).toMatch(
-      /never attribute .* they did not name/i,
-    );
+    expect(messages[0].content).toMatch(/never attribute .* it does not name/i);
   });
 });
 
@@ -90,23 +88,18 @@ describe('makeCoverLetterWriter', () => {
     const deltas: string[] = [];
     const writer = makeCoverLetterWriter({
       llm,
-      routing: {
-        writerModel: 'writer-x',
-        analystModel: 'analyst-x',
-        extractorModel: 'extractor-x',
-      },
     });
 
     const { letter, usage } = await writer(
       { resume_text: 'RESUME', job_spec: sampleJobSpec, answers },
-      (t) => deltas.push(t),
+      (event) => {
+        if (event.type === 'delta') deltas.push(event.text);
+      },
     );
 
     expect(letter.signature).toBe('Ada Lovelace');
     expect(usage.inputTokens).toBeGreaterThan(0);
     expect(deltas.join('')).toContain('drafting');
-    // Uses the writer model tier and streamed.
-    expect(llm.calls[0].model).toBe('writer-x');
     expect(llm.calls[0].stream).toBe(true);
   });
 });
@@ -146,11 +139,6 @@ describe('the letter is held to the candidate’s figures', () => {
     const llm = new FakeLlm([{ value: invented }, { value: honest }]);
     const writer = makeCoverLetterWriter({
       llm,
-      routing: {
-        writerModel: 'writer-x',
-        analystModel: 'analyst-x',
-        extractorModel: 'extractor-x',
-      },
     });
 
     const { letter } = await writer({

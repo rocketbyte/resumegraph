@@ -120,12 +120,6 @@ afterAll(async () => {
   await Sentry.close(2000);
 });
 
-const routing = {
-  writerModel: 'writer-model',
-  analystModel: 'analyst-model',
-  extractorModel: 'extractor-model',
-};
-
 /** A minimal `LlmPort` — this test is about span shape, not model behavior. */
 const fakeLlm = {
   structured: async <T>(schema: { parse: (v: unknown) => T }) => ({
@@ -189,7 +183,6 @@ describe('the trace actually contains the work', () => {
     const pipeline = createPipeline({
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       llm: fakeLlm as any,
-      routing,
       tracer: sentryTracer,
     });
 
@@ -206,7 +199,7 @@ describe('the trace actually contains the work', () => {
     expect(jobAnalyst).toBeDefined();
     expect(jobAnalyst?.op).toBe('gen_ai.invoke_agent');
     expect(jobAnalyst?.data).toMatchObject({
-      'gen_ai.request.model': 'extractor-model',
+      'gen_ai.request.model': 'claude-haiku-5-5',
       'gen_ai.usage.input_tokens': 11,
       'gen_ai.usage.output_tokens': 22,
       'gen_ai.usage.cache_read_tokens': 33,
@@ -276,7 +269,6 @@ describe('the trace actually contains the work', () => {
         llm: new FakeLlm([]),
         runStore,
         careerProfileStore: createInMemoryCareerProfileStore(),
-        routing,
         meter: metering.meter,
         usageView: metering.usageView,
         owner: () => 'user-1',
@@ -327,7 +319,6 @@ describe('the trace actually contains the work', () => {
         llm: new FakeLlm([]),
         runStore,
         careerProfileStore: createInMemoryCareerProfileStore(),
-        routing,
         meter: metering.meter,
         usageView: metering.usageView,
         owner: () => 'user-1',
@@ -373,7 +364,6 @@ describe('the trace actually contains the work', () => {
         llm: new FakeLlm([resume]),
         runStore,
         careerProfileStore: createInMemoryCareerProfileStore(),
-        routing,
         meter: metering.meter,
         usageView: metering.usageView,
         owner: () => 'user-1',
@@ -429,7 +419,6 @@ describe('the trace actually contains the work', () => {
           createInMemoryInterviewRoundStore(),
         ),
         reminderStore: traceStore('reminders', createInMemoryReminderStore()),
-        routing,
         meter: metering.meter,
         usageView: metering.usageView,
         owner: () => 'user-1',

@@ -156,7 +156,7 @@ The writer's prompt may be adjusted for Haiku 5.5 against the faults the probe f
 
 Today a rejected answer is retried up to twice on the same model. The bound stays at three attempts, but the third uses the step's `fallback`. A refusal goes straight to the fallback once, because the same model usually refuses again and Haiku 5.5 has no server-side fallback. A response cut off at the output limit is still never repeated.
 
-This makes a cheap first model safer: the product's own checks decide when it was not enough. They do not see an invented detail in words, so this does not replace the writer's gate. Anthropic reports the same pattern, with failures re-run at a higher setting, at a little over half the cost of running everything high. The baseline and final reports show how often it happens. If the writer reaches its fallback in more than 10% of cases, that candidate fails on cost and time.
+This makes a cheap first model safer: the product's own checks decide when it was not enough. They do not see an invented detail in words, so this does not replace the writer's gate. Anthropic reports the same pattern, with failures re-run at a higher setting, at a little over half the cost of running everything high. The baseline and final reports show how often it happens. If the writer reaches its fallback in more than 10% of cases, that candidate fails on cost and time (`gates.ts`).
 
 Sonnet 5.6 can also stop with `schema_enforcement_failed`. That response is discarded and counts as a rejected attempt.
 
@@ -172,6 +172,22 @@ Sonnet 5.6 can also stop with `schema_enforcement_failed`. That response is disc
 | Cache the last block only where it pays                                                      | all                         | see below                                                        |
 
 **`resume_proof` may be helping the model grade.** Quoting evidence first can improve judgement. It is therefore tested by itself. If accuracy drops, a quote of at most 12 words is tried, then the field is kept. Stored reports keep both fields as optional, so old runs still open.
+
+**Settled by measuring** (12 cases, figures in `docs/ai-efficiency.md`):
+
+- **The gap analysis needed a little reasoning, not a quote.** Without `resume_proof`, with a 12-word quote, or with clearer definitions, Haiku 5.5 stayed under the baseline's agreement. Without the quote and with `low` effort reasoning it passed. The reasoning costs less than the quotes did. The probe's "reasoning did not pay" was measured on the longer schema.
+- **The reductions were measured on Haiku 5.5**, the model that runs them, because a prompt that suits one model says little about another. One run by mistake also measured five shorter prompts on the old models.
+- **Rules stated in both the knowledge base and `@resumekit/schema` descriptions stay twice.** The schema is an external package this repository does not edit.
+
+- **The token target was missed: 22% fewer, not 25%.** The gap analysis's reasoning is what puts it out of reach, and its quality needs it. The report counts reasoning as billed, because the provider does not show it.
+
+**Three faults the benchmark found in code, fixed there and not with more prompt:**
+
+- `resume-quality.ts` read "one of the duties" as the figure 1, so an honest letter could be rejected three times. "One" now counts only when it measures something.
+- The writer copied the candidate's own city onto jobs that name no place. `groundLocations` removes a job location that is only the contact's.
+- An answer "not tied to one role" was often left out and then reported as missing. The message now names those answers and says they go in the summary or skills.
+
+The summary rule in the knowledge base (version `2026.3`) now asks for years of experience only when the resume states them.
 
 **Cache writes.** The system block stays cached for everyone. Marking the end of the request costs 25% extra on the resume and posting every time, and pays only if a correction follows. That breaks even at roughly one correction in four calls. The same sum applies to the resume's own mark, which pays only when the same resume is used again within five minutes. `cacheInput` is set per step from the measured rates. The cache lifetime stays at 5 minutes.
 
@@ -209,7 +225,7 @@ Merging them would save a round trip and some repeated input. But `job_analyst` 
 
 ## Migration Plan
 
-Each stage is its own pull request and can be reverted alone:
+The stages were built in this order, each measured before the next. They were planned as separate pull requests, but the builder delivers one branch per change, so they arrive together. Reverting one step's model is still a one-line edit in `ai-steps.ts`:
 
 1. Accounting and benchmark, then the baseline run.
 2. The configuration file, with today's prompts, models and settings moved in unchanged. A temporary comparison proves that every request is byte-identical.
@@ -222,4 +238,4 @@ Old runs need no migration. `follow-up-keeps-edits` (#179) lands before stage 3,
 
 ## Open Questions
 
-- Whether the writer can leave Sonnet. The benchmark decides. If it cannot, the 60% cost target depends on how much D6 saves on the writer, and the report will say so.
+- Whether the writer can leave Sonnet. The benchmark's gate says yes (`docs/ai-efficiency.md`). The owner still reads six before/after pairs (task 6.5) before relying on it.

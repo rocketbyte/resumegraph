@@ -21,7 +21,6 @@ function makeApp(owner = 'user-1') {
       runStore: createInMemoryRunStore(),
       fileStore,
       extractor: createFakeExtractor(),
-      routing: { writerModel: 'w', analystModel: 'a', extractorModel: 'e' },
       owner: () => owner,
     }),
   );

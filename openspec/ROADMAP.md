@@ -2411,11 +2411,13 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
   decorator applied in the composition root and a framework-free `Tracer` port — never an import
   inside `libs/core` or `libs/agents`. The same PII rule binds it: no payloads, no free-text span
   attributes, no Session Replay, and the account uid as the only identifier transmitted.
-- **Cost discipline** — model routing, three tiers, one per node (`extractorModel` Haiku /
-  `analystModel` Sonnet / `writerModel` Sonnet, all env-overridable), per-run cost
-  attribution, rate limiting, and prompt caching with breakpoints on the **system block**
-  (system prompt + schema, shared by every user — `shared-prompt-cache`, #93), the resume, and
-  the **last user block** (`llm-cost-optimization`, #11). The earlier "no caching — shared prefix below
+- **Cost discipline** — one configuration per AI step in `libs/agents/src/lib/ai-steps.ts` (prompt,
+  model, reasoning, effort, limit, fallback; no environment override), each chosen by a benchmark
+  with a quality gate (`ai-cost-and-speed`, #180: Haiku 5.5 everywhere, Sonnet 5 for a last
+  attempt), per-run cost attribution over every attempt, rate limiting, and prompt caching with
+  breakpoints on the **system block** (system prompt + schema, shared by every user —
+  `shared-prompt-cache`, #93) and, where a step reuses it, the resume
+  (`llm-cost-optimization`, #11). The earlier "no caching — shared prefix below
   Opus's 4,096-token minimum" note was measured wrong: it holds for a _system-block_
   breakpoint (~1.4k tokens) but not for the full request prefix (~4.1k on the writer).
   Constraints the provider cannot enforce belong in field descriptions, not only in Zod —

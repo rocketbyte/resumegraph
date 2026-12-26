@@ -4,7 +4,7 @@ import {
   makeProfileMerger,
   makeProfileStructurer,
   makeResumeTranslator,
-  type ModelRouting,
+  type AiSteps,
   type NodeName,
   type PipelineDeps,
 } from '@resumegraph/agents';
@@ -21,7 +21,6 @@ import {
   type ResumeObject,
   type TailoredResume,
 } from '@resumegraph/core';
-import { PRODUCT_ROUTING } from '../../model-routing.js';
 import type { BenchmarkCase } from './cases/index.js';
 
 /** What each step returns, by name. */
@@ -48,17 +47,6 @@ export const STEPS = [
 ] as const satisfies readonly Step[];
 export const TAILORING = ['job_analyst', 'gap_analyst', 'writer'] as const;
 
-/** The model the product runs each step on. */
-export const PRODUCT_MODEL: Record<Step, string> = {
-  job_analyst: PRODUCT_ROUTING.extractorModel,
-  gap_analyst: PRODUCT_ROUTING.analystModel,
-  writer: PRODUCT_ROUTING.writerModel,
-  cover_letter_writer: PRODUCT_ROUTING.writerModel,
-  profile_structurer: PRODUCT_ROUTING.extractorModel,
-  profile_merger: PRODUCT_ROUTING.analystModel,
-  resume_translator: PRODUCT_ROUTING.translatorModel,
-};
-
 /** The strings a first translation of this resume sends. */
 export function translationTexts(c: BenchmarkCase): string[] {
   return textsToTranslate(
@@ -80,16 +68,10 @@ export async function runStep<S extends Step>(
   step: S,
   c: BenchmarkCase,
   llm: LlmPort,
-  model: string,
+  /** Another configuration than the product's. */
+  steps?: AiSteps,
 ): Promise<StepOutputs[S]> {
-  // One step runs, so one model fills every tier.
-  const routing: ModelRouting = {
-    writerModel: model,
-    analystModel: model,
-    extractorModel: model,
-    translatorModel: model,
-  };
-  const deps: PipelineDeps = { llm, routing };
+  const deps: PipelineDeps = { llm, ...(steps && { steps }) };
   const pipeline = createPipeline(deps);
 
   const run: { [K in Step]: () => Promise<StepOutputs[K]> } = {
@@ -98,6 +80,7 @@ export async function runStep<S extends Step>(
       const { gap_report } = await makeGapAnalyst(deps)({
         resume_text: c.resume_text,
         job_text: c.posting,
+        roles_known: false,
         job_spec: c.job,
         gap_report: undefined,
         usage: [],

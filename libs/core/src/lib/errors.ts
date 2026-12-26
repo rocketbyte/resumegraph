@@ -39,8 +39,9 @@ export class LlmValidationExhaustedError extends DomainError {
 
 /**
  * The provider stopped before the response was complete: it hit the output-token
- * cap, or it refused. Not a `ValidationError`, so the repair loop does not retry
- * it — a retry at the same cap, or of the same refusal, pays for the same outcome.
+ * cap, or it refused. Not a `ValidationError`, so the repair loop does not ask the
+ * same model again: that pays for the same outcome. A refusal is tried once on the
+ * step's fallback model.
  */
 export class LlmIncompleteOutputError extends DomainError {
   constructor(

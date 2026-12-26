@@ -85,7 +85,7 @@ context: |
   |                |   (Node 20, long timeouts for the 60-120s writer)  |
   | Agent pipeline | libs/agents — LangGraph.js (in-process, streaming) |
   | Shared types   | libs/core — Zod schemas + TS types (single source) |
-  | LLM            | Claude Opus 4.8 (writer), Sonnet 5 (analysts);     |
+  | LLM            | Claude Haiku 5.5, Sonnet 5 as fallback;            |
   |                |   API key supplied by the operator (BYO key)       |
   | Database       | Firestore                                          |
   | Auth           | Firebase Auth                                      |

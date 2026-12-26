@@ -70,8 +70,12 @@ export function nodeSpan<T>(
  * that cost aggregates per node, which is the unit the routing config is
  * expressed in.
  */
-export function usageAttributes(usage: StepUsage): Record<string, number> {
+export function usageAttributes(
+  usage: StepUsage,
+): Record<string, number | string> {
   return {
+    // The fallback's when it had the last word; the request names the step's own.
+    'gen_ai.response.model': usage.models.at(-1) ?? '',
     'gen_ai.usage.input_tokens': usage.inputTokens,
     'gen_ai.usage.output_tokens': usage.outputTokens,
     'gen_ai.usage.cache_read_tokens': usage.cacheReadTokens ?? 0,

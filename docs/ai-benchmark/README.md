@@ -21,13 +21,17 @@ pnpm nx run api:ai-benchmark --label final --limit 10 --against baseline
 pnpm nx run api:ai-benchmark --report
 ```
 
-`ANTHROPIC_API_KEY` comes from `.env`. The `CVGS_*_MODEL` variables there are ignored: a run measures
-the models in the code, or the ones `--candidate` names.
+`ANTHROPIC_API_KEY` comes from `.env`. A run measures the configuration in
+`libs/agents/src/lib/ai-steps.ts`, or what `--candidate` names: `step=model` (not reasoning) or
+`step=model:low` (reasoning at that effort). Repeat it, or separate with commas, for several steps.
+
+**While changing a prompt, add `--no-judges`**: a writer pass then costs a few cents. The gate still
+fails, because it was not judged, but it lists what got worse. Judge the version you want to keep.
 
 ## The spending limit
 
 `--limit` is in US dollars and counts **every run so far**, not only this one. The total is in
-`tmp/ai-benchmark/spent.json`; delete that file to start a new budget.
+`tmp/ai-benchmark/spent.json`; delete that file to start a new budget, once the owner has approved one.
 
 Before each call, the most it could cost is set aside. A call that does not fit is not started, and
 the run stops. It also stops when the provider refuses the key or fails five runs in a row.

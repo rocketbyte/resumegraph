@@ -14,7 +14,6 @@ import {
   sampleJobSpec,
 } from '../testing/fake-llm.js';
 
-const routing = { writerModel: 'w', analystModel: 'a', extractorModel: 'e' };
 const jsonOf = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 
 /** An active subscription record, the way a verified provider event writes one. */
@@ -286,7 +285,6 @@ describe('metering at the endpoint', () => {
         runStore: createInMemoryRunStore(),
         meter,
         usageView,
-        routing,
         owner: () => 'user-1',
       }),
     );
@@ -310,7 +308,6 @@ describe('metering at the endpoint', () => {
         runStore: createInMemoryRunStore(),
         meter,
         usageView,
-        routing,
         owner: () => 'user-1',
       }),
     );
@@ -387,7 +384,6 @@ describe('metering at the endpoint', () => {
           runStore: createInMemoryRunStore(),
           meter,
           usageView,
-          routing,
           owner: () => 'user-1',
         }),
       );

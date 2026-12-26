@@ -51,6 +51,9 @@ export const GATES: Record<Step, Record<string, Rule>> = {
 /** The blind comparison is lost when the current version wins more than this. */
 const MOST_LOST_COMPARISONS = 60;
 
+/** A writer that needs its dearer fallback more often fails on cost and time. */
+const MOST_FALLBACKS = 10;
+
 /** Averages are of repeating decimals: equal ones may differ in the last digit. */
 const EPSILON = 1e-9;
 
@@ -78,6 +81,14 @@ function spreadOf(runs: readonly RunRecord[], measure: string): number {
 
 export const failedShare = (runs: readonly RunRecord[]): number =>
   mean(runs.map((run) => (run.succeeded ? 0 : 100)));
+
+/** The share of runs whose last attempt went to another model than the first. */
+const fallbackShare = (runs: readonly RunRecord[]): number =>
+  mean(
+    runs.map(({ attempts }) =>
+      attempts.some((a) => a.model !== attempts[0].model) ? 100 : 0,
+    ),
+  );
 
 /** Of the comparisons with a winner, the share the current version won. */
 export function comparisonsLost(runs: readonly RunRecord[]): number | null {
@@ -146,6 +157,9 @@ export function gateFailures(
       const worse = rule.better === 'higher' ? a - b : b - a;
       if (worse > allowed + EPSILON) fail(measure, a, b);
     }
+  }
+  if (step === 'writer' && fallbackShare(is) > MOST_FALLBACKS) {
+    fail('fallbacks', MOST_FALLBACKS, fallbackShare(is));
   }
   const lost = comparisonsLost(is);
   if (lost !== null && lost > MOST_LOST_COMPARISONS) {

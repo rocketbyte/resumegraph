@@ -24,6 +24,7 @@ import { exportSubjectPrefix } from '../export/cache.js';
 import { invalidRequest, readBody, notFound } from './http.js';
 import { releaseReservation } from '../metering/release.js';
 import { logFailedUsage, logUsage } from '../usage-log.js';
+import { sendDraft } from './draft-stream.js';
 import { devDetail } from '../runtime.js';
 
 /**
@@ -89,8 +90,8 @@ export function coverLetterRoutes(deps: ApiDeps): Hono {
         subjectId = run_id;
         let letter;
         for await (const ev of deps.pipeline.coverLetter(input)) {
-          if (ev.type === 'delta') {
-            await stream.writeSSE({ event: 'delta', data: ev.text });
+          if (ev.type !== 'result') {
+            await sendDraft(stream, ev);
           } else {
             letter = ev.letter;
             logUsage(

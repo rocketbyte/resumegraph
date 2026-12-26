@@ -39,7 +39,7 @@ import {
  * account. The binding is what makes them available, not what makes them
  * required by the application.
  *
- * Non-secret configuration (CORS origin, model tiers, the PayPal environment and
+ * Non-secret configuration (CORS origin, the PayPal environment and
  * its plan-id mapping) travels a different path — `apps/api/.env.deploy`, copied
  * into the artifact by `nx run api:package`.
  */

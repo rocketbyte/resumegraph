@@ -64,7 +64,7 @@ const RULES: readonly Rule[] = [
     id: 'summary-tailored',
     dimension: 'content-sections',
     statement:
-      "Write the summary as 3-4 lines (40-70 words) in three moves: (1) who the candidate is professionally, in the target title's terms, with years of experience only when the dates support them; (2) the two or three strongest proofs for this role's must-haves, with a result where the candidate gave one; (3) what they bring to this team. No first person, no objective statement, no list of soft skills without evidence.",
+      "Write the summary as 3-4 lines (40-70 words) in three moves: (1) who the candidate is professionally, in the target title's terms, with years of experience only when the resume states them; (2) the two or three strongest proofs for this role's must-haves, with a result where the candidate gave one; (3) what they bring to this team. No first person, no objective statement, no list of soft skills without evidence.",
     rationale:
       'The summary is the first thing read; a structured, specific one tells the recruiter in seconds why this person fits this job.',
   },
@@ -250,6 +250,6 @@ const RULES: readonly Rule[] = [
 ];
 
 export const KNOWLEDGE_BASE: KnowledgeBase = KnowledgeBaseSchema.parse({
-  version: '2026.2',
+  version: '2026.3',
   rules: RULES,
 });

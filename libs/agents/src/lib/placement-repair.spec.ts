@@ -7,14 +7,7 @@ import {
   sampleJobSpec,
   sampleTailored,
 } from './testing/fake-llm.js';
-import type { ModelRouting } from './routing.js';
 import type { PipelineDeps } from './state.js';
-
-const routing: ModelRouting = {
-  writerModel: 'writer-tier',
-  analystModel: 'analyst-tier',
-  extractorModel: 'extractor-tier',
-};
 
 /**
  * The writer places answered experience, and `profile-ingestion` folds what it
@@ -70,7 +63,7 @@ function output(
 }
 
 function deps(llm: FakeLlm): PipelineDeps {
-  return { llm, routing, repairAttempts: 2 };
+  return { llm, repairAttempts: 2 };
 }
 
 const answers = [

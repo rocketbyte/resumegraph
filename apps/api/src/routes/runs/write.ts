@@ -26,10 +26,15 @@ import {
   carryPresentation,
   presentationFromRecord,
 } from '@resumegraph/core';
-import { deriveQuestions, type WriterAnswer } from '@resumegraph/agents';
+import {
+  deriveQuestions,
+  type DraftEvent,
+  type WriterAnswer,
+} from '@resumegraph/agents';
 import type { ApiDeps } from '../../composition.js';
 import { logFailedUsage, logUsage } from '../../usage-log.js';
 import { devDetail } from '../../runtime.js';
+import { sendDraft } from '../draft-stream.js';
 import type { RunContext } from './context.js';
 
 /**
@@ -280,7 +285,7 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
     gapReport: GapReport,
     prepared: Prepared,
     enrichAll: boolean,
-    onDelta: (text: string) => Promise<void>,
+    onDraft: (event: DraftEvent) => Promise<void>,
   ): Promise<{ tailored: TailoredResume; score: number } | null> {
     const {
       groundingResume,
@@ -301,8 +306,8 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
       answers: mergedWriterAnswers,
       grounding: groundingResume,
     })) {
-      if (ev.type === 'delta') {
-        await onDelta(ev.text);
+      if (ev.type !== 'result') {
+        await onDraft(ev);
       } else {
         tailored = ev.tailored;
         logUsage({ run_id: run.run_id }, ev.usage.node, ev.usage);
@@ -433,7 +438,7 @@ export function runWriter(deps: ApiDeps, ctx: RunContext) {
           gapReport,
           prepared,
           enrichAll,
-          (text) => stream.writeSSE({ event: 'delta', data: text }),
+          (event) => sendDraft(stream, event),
         );
         if (out) {
           await stream.writeSSE({

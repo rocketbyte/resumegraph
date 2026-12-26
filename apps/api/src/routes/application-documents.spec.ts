@@ -32,11 +32,6 @@ function makeApp(owner = 'user-1', llm?: FakeLlm) {
         ...deps,
         ...(llm && {
           llm,
-          routing: {
-            writerModel: 'w',
-            analystModel: 'a',
-            extractorModel: 'e',
-          },
         }),
         meter: metering.meter,
         usageView: metering.usageView,

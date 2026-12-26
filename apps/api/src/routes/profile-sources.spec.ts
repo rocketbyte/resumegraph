@@ -25,12 +25,6 @@ import {
  * candidate's career record that no source contains.
  */
 
-const routing = {
-  writerModel: 'writer-x',
-  analystModel: 'analyst-x',
-  extractorModel: 'extractor-x',
-};
-
 const jsonOf = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 
 const role = (over = {}) => ({
@@ -92,7 +86,6 @@ function appWith(opts: Opts = {}) {
   const app = createApp(
     buildDeps({
       llm,
-      routing,
       careerProfileStore,
       runStore,
       meter: metering.meter,
@@ -126,7 +119,6 @@ describe('what a source addition costs', () => {
     );
     expect(res.status).toBe(200);
     expect(llm.calls).toHaveLength(1);
-    expect(llm.calls[0].model).toBe('extractor-x');
   });
 
   it('asks the merger only when the rules cannot settle it', async () => {
@@ -145,7 +137,7 @@ describe('what a source addition costs', () => {
       addSource({ resume_text: 'Ada, Senior SRE' }),
     );
     expect(res.status).toBe(200);
-    expect(llm.calls.map((c) => c.model)).toEqual(['extractor-x', 'analyst-x']);
+    expect(llm.calls).toHaveLength(2);
   });
 
   it('refuses the merge and refunds the allowance when the model invents an id', async () => {

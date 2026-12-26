@@ -1,7 +1,8 @@
 # Unit economics
 
 What each action costs to serve, what each plan earns after every cost, what the platform
-costs to keep running, and what the prices should be. Measured and priced on 2026-09-26.
+costs to keep running, and what the prices should be. Model costs were measured on 2026-12-25, after
+`ai-cost-and-speed` (#180); the rest is from 2026-09-26.
 Capacity and rate limits are in `docs/production-capacity.md`.
 
 > **Re-check these numbers** when a prompt, a model, a price, a plan or the infrastructure
@@ -11,82 +12,74 @@ Capacity and rate limits are in `docs/production-capacity.md`.
 
 | Input                   | Value used                                                                     | Confirm at                     |
 | ----------------------- | ------------------------------------------------------------------------------ | ------------------------------ |
-| Sonnet 5 price          | $3 / $15 per million input / output tokens (**unconfirmed**)                   | Anthropic console → Cost       |
-| Haiku 4.5 price         | $1 / $5 per million input / output tokens                                      | Anthropic pricing page         |
+| Haiku 5.5 price         | $0.10 / $0.50 per million input / output tokens (prompts up to 100k tokens)    | Anthropic pricing page         |
+| Sonnet 5 price          | $2 / $10 per million input / output tokens                                     | Anthropic pricing page         |
 | Prompt cache            | writes 1.25× input, reads 0.1× input, 5-minute lifetime                        | Anthropic pricing page         |
 | Cloud Run (us-central1) | $0.000024 per vCPU-second, $0.0000025 per GiB-second, while a request runs     | GCP pricing; Billing → Reports |
 | Firestore (`nam5`)      | $0.06 per 100k reads, $0.18 per 100k writes; free: 50k reads, 20k writes a day | GCP pricing                    |
 | PayPal                  | 3.49% + $0.49 a charge (US standard); **+1.5% on international payments**      | PayPal account → fees          |
 
-Every figure below scales with the Sonnet 5 price. The writer and the gap analyst are
-Sonnet 5; everything else is Haiku 4.5.
+Every step runs on Haiku 5.5. Sonnet 5 is only the fallback, for a third attempt or a refusal, and no
+run of the final benchmark needed it.
 
 ## 2. What an action costs
 
-Measured on the longest real resume in production (1,443 words) and the posting it was
-tailored to (751 words), each scenario run once through the production adapter and prompts:
-import, a tailoring with three interview answers twice (cold cache, then warm), a cover
-letter, a merge into the career profile, and translations to Spanish (a template language) and
-French (not one, so section names are translated too).
+The longest resume of the benchmark (about 1,400 words, a senior accountant) with a cold cache, every
+attempt counted; the average of the 12 cases is about 30% lower. Per step, with quality and time:
+[`docs/ai-efficiency.md`](ai-efficiency.md).
 
-| Action                | Model calls                                                | Model  | Infra   | **Total**  |
-| --------------------- | ---------------------------------------------------------- | ------ | ------- | ---------- |
-| Import a resume       | `profile_structurer` (Haiku)                               | $0.021 | $0.0003 | **$0.021** |
-| Tailoring, cold cache | `job_analyst` (Haiku), `gap_analyst` and `writer` (Sonnet) | $0.147 | $0.004  | **$0.151** |
-| Tailoring, warm cache | same                                                       | $0.109 | $0.004  | **$0.113** |
-| Cover letter          | `cover_letter` (Sonnet)                                    | $0.037 | $0.0005 | **$0.038** |
-| Add to career profile | none: the matching rules settled every entry               | $0     | $0.0001 | **≈ $0**   |
-| Translation           | `resume_translator` (Haiku)                                | $0.010 | $0.0004 | **$0.011** |
-| PDF export            | none (renderer, 2 GiB, a few seconds)                      | $0     | $0.0003 | **≈ $0**   |
+| Action                | Model calls                                      | Model   | Infra   | **Total**   | Before #180 |
+| --------------------- | ------------------------------------------------ | ------- | ------- | ----------- | ----------- |
+| Import a resume       | `profile_structurer`                             | $0.0021 | $0.0003 | **$0.0024** | $0.016      |
+| Tailoring, cold cache | `job_analyst`, `gap_analyst`, `writer`           | $0.0038 | $0.0005 | **$0.0043** | $0.087      |
+| Tailoring, warm cache | same                                             | $0.0029 | $0.0005 | **$0.0034** | $0.073      |
+| Cover letter          | `cover_letter_writer`                            | $0.0009 | $0.0002 | **$0.0011** | $0.020      |
+| Add to career profile | none, when the matching rules settle every entry | $0      | $0.0001 | **≈ $0**    | ≈ $0        |
+| … entries they cannot | `profile_merger`                                 | $0.0005 | $0.0001 | **$0.0006** | $0.012      |
+| Translation           | `resume_translator`                              | $0.0020 | $0.0004 | **$0.0024** | $0.015      |
+| PDF export            | none (renderer, 2 GiB, a few seconds)            | $0      | $0.0003 | **≈ $0**    | ≈ $0        |
 
-- **Cold is today's normal.** A cache entry lives five minutes, so the shared head of each
-  prompt stays warm only while someone else is tailoring. Warm is the price at steady traffic.
-- **The writer is 60% of a tailoring.** Output length is the lever; input barely matters.
-- **Infrastructure is about 3% of a tailoring.** The long-work instance (1 vCPU, 1 GiB) is
-  held for about 150 s, which costs $0.004 even with nothing else sharing it. Firestore is a
-  few dozen operations: $0.0001.
-- A career-profile addition that the rules cannot settle sends the rest to `profile_merger`
-  (Sonnet). Not measured; expect a few cents.
+- **"Before" is the same resume on the earlier prompts and models**, at the confirmed Sonnet 5 price.
+  The $0.15 this document gave for a tailoring assumed $3 / $15 and a longer real resume.
+- **The writer is half of a tailoring's model cost.** Output length is the lever.
+- **Infrastructure is now about 12% of a tailoring.** The long-work instance (1 vCPU, 1 GiB) is held
+  for about 16 s on a long resume. That is worked out from the model's time, not measured in
+  production.
+- **A fallback costs as much as a whole tailoring did before** (about $0.05). If more than about one
+  writer call in ten needed it, it would become the largest cost: watch `model` in the `[usage]` logs.
 
 ## 3. What a plan earns, per account per month
 
-Current prices and allowances (`libs/core/src/lib/plans.ts`). "Use" means the share of every
-allowance used, all of it on tailorings (a cover letter costs a quarter as much), plus one
-import. Cold-cache prices; the warm-cache column is profit at 100% use once traffic is steady.
+Current prices and allowances (`libs/core/src/lib/plans.ts`). "Use" is the share of the tailoring
+and translation allowances used, plus one import, on long resumes with a cold cache.
 
-| Plan              | Price/mo | Payment fee | Use  | Model  | Infra | **Profit** | Margin | Warm, 100% |
-| ----------------- | -------- | ----------- | ---- | ------ | ----- | ---------- | ------ | ---------- |
-| Pro, monthly      | $29.95   | $1.54       | 25%  | $6.03  | $0.17 | **$22.21** | 74%    |            |
-|                   |          |             | 50%  | $12.05 | $0.35 | **$16.02** | 53%    |            |
-|                   |          |             | 100% | $24.08 | $0.69 | **$3.65**  | 12%    | $9.29      |
-| Pro, quarterly    | $22.95   | $0.96       | 25%  | $6.03  | $0.17 | **$15.78** | 69%    |            |
-|                   |          |             | 50%  | $12.05 | $0.35 | **$9.59**  | 42%    |            |
-|                   |          |             | 100% | $24.08 | $0.69 | **−$2.78** | −12%   | $2.86      |
-| Pro, annual       | $20.95   | $0.77       | 25%  | $6.03  | $0.17 | **$13.97** | 67%    |            |
-|                   |          |             | 50%  | $12.05 | $0.35 | **$7.78**  | 37%    |            |
-|                   |          |             | 100% | $24.08 | $0.69 | **−$4.59** | −22%   | $1.05      |
-| Starter (retired) | $20.00   | $1.19       | 100% | $4.94  | $0.14 | **$13.74** | 69%    |            |
-| Free              | $0       | —           | 100% | $0.22  | $0.01 | **−$0.23** | —      |            |
+| Plan           | Price/mo | Payment fee | Use  | Model | Infra | **Profit** | Margin |
+| -------------- | -------- | ----------- | ---- | ----- | ----- | ---------- | ------ |
+| Pro, monthly   | $29.95   | $1.54       | 25%  | $0.15 | $0.02 | **$28.24** | 94%    |
+|                |          |             | 100% | $0.59 | $0.09 | **$27.74** | 93%    |
+| Pro, quarterly | $23.95   | $1.00       | 25%  | $0.15 | $0.02 | **$22.78** | 95%    |
+|                |          |             | 100% | $0.59 | $0.09 | **$22.27** | 93%    |
+| Pro, annual    | $19.95   | $0.74       | 25%  | $0.15 | $0.02 | **$19.04** | 95%    |
+|                |          |             | 100% | $0.59 | $0.09 | **$18.53** | 93%    |
+| Free           | $0       | —           | 100% | $0.01 | $0.00 | **−$0.02** | —      |
 
-Pro allowances: 150 tailorings or cover letters, 200 translations, 150 profile additions.
-Free: 1 tailoring or cover letter, 5 translations, 5 profile additions.
+Pro allowances: 100 tailorings or cover letters, 100 translations, 150 profile additions.
+Free, once: 2 tailorings or cover letters, 2 translations, 5 profile additions.
 
-**Credits** (one credit = a tailoring and its cover letter, $0.19 cold to serve):
+**Credits** (one credit = a tailoring and its cover letter, $0.005 cold to serve):
 
 | Purchase                 | Price  | Per credit | After fee | **Profit per credit** | Margin |
 | ------------------------ | ------ | ---------- | --------- | --------------------- | ------ |
-| 10 credits (the minimum) | $3.90  | $0.39      | $0.327    | **$0.139**            | 36%    |
-| 40 credits               | $15.60 | $0.39      | $0.364    | **$0.176**            | 45%    |
+| 10 credits (the minimum) | $7.00  | $0.70      | $0.627    | **$0.62**             | 89%    |
+| 25 credits               | $15.00 | $0.60      | $0.559    | **$0.55**             | 92%    |
+| 60 credits               | $30.00 | $0.50      | $0.474    | **$0.47**             | 94%    |
 
 **Reading it:**
 
-- **Pro is very profitable at realistic use** (a job search is tens of applications a month,
-  not 150): 37–74% margin at a quarter to half of the allowance.
-- **Pro loses money on the quarterly and annual terms when someone uses the whole
-  allowance** on long resumes before traffic warms the cache. The allowance, not the price, sets
-  that ceiling.
-- **The $0.49 fixed fee is 16% of a 10-credit purchase**, which is why the smallest credit
-  purchase earns the least.
+- **Every term is profitable at any use.** Serving a customer costs less than the payment fee, so the
+  allowance no longer decides whether a plan earns.
+- **The payment fee is now the largest cost**, and the $0.49 fixed part is 7% of the smallest credit
+  purchase.
 - **International buyers pay PayPal 1.5% more.** For a global product that takes about $0.45
   off a monthly Pro.
 
@@ -107,20 +100,20 @@ Paid whether or not anyone uses it (production, at today's settings):
 | Domain                                         | ≈ $1        |                                                                                                                                     |
 | **Total**                                      | **≈ $6–22** |                                                                                                                                     |
 
-**Break-even is one subscriber.** A single Pro account at a quarter of its allowance earns $14–22
-a month, which covers every fixed cost above. Past that, fixed costs are noise: at 1,000
-tailorings a month the infrastructure is about $4 against $110–150 of model calls.
+**Break-even is one subscriber.** A single Pro account earns $19–28 a month, which covers
+every fixed cost above. The warm API instance now costs more than the model: 1,000 tailorings a month
+are about $4 of model calls.
 
 **What a scale scenario looks like** (cold prices, current plans): 100 Pro monthly subscribers
-using 40% of their allowance, plus 1,000 Free accounts each using their one tailoring:
+using 40% of their allowance, plus 1,000 Free accounts each using one tailoring:
 
 | Line                           | Monthly    |
 | ------------------------------ | ---------- |
 | Pro revenue after payment fees | $2,841     |
-| Pro model and infra            | −$992      |
-| Free accounts                  | −$232      |
+| Pro model and infra            | −$27       |
+| Free accounts                  | −$4        |
 | Fixed                          | −$22       |
-| **Profit**                     | **$1,595** |
+| **Profit**                     | **$2,788** |
 
 ## 5. What it earns today
 
@@ -139,6 +132,11 @@ Production, read-only, 2026-09-26:
 No paying customers yet: every subscription, purchase and September run is the owner's testing.
 
 ## 6. Recommended pricing
+
+> Written on 2026-09-26 and since applied (`pricing-revision`, order 101). **The profits in this
+> section and the next use the model costs of that day**, about $0.15 a tailoring. With today's costs,
+> add to a Pro month about $4 at 25% use, $8 at 50% and $15 at 100%, and about $0.18 to a credit.
+> Whether to change a price or a commission because of it is the owner's decision.
 
 What comparable products charge, as last known (verify before relying on it; these change
 often): Jobscan about $50 a month, Teal+ and Rezi about $29, Kickresume and Enhancv about
@@ -258,10 +256,8 @@ change and capability).
 
 ## 8. Re-measuring
 
-1. **Model cost.** Run the scenarios through the production adapter with a recording wrapper
-   around `LlmPort` (every call returns `inputTokens`, `outputTokens`, `cacheReadTokens` and
-   `cacheWriteTokens`), on a long real resume, once cold and once warm. Price each call with §1.
-   Delete the probe and any copy of the resume afterwards.
+1. **Model cost.** Run the benchmark (`docs/ai-benchmark/README.md`). It is paid, so the owner
+   approves the budget first. §2 is its longest case, `senior-accountant`.
 2. **Real usage.** Read the `usage` collection's counters per plan: the share of each allowance
    actually used replaces the 25/50/100% columns.
 3. **Infrastructure.** GCP Billing → Reports, grouped by service, replaces §4's estimates.
