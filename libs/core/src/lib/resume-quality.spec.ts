@@ -4,6 +4,7 @@ import {
   careerYears,
   groundLocations,
   groundSkills,
+  keepTitles,
   leadWithProof,
   ownHeadline,
   tidySkills,
@@ -151,6 +152,12 @@ describe('the headline', () => {
     );
   });
 
+  it('leaves a longer title that opens like the posting’s', () => {
+    for (const title of ['Lead Data Engineer II', 'Lead Data Engineering']) {
+      expect(headline(`${title} | Airflow`, title)).toBe(`${title} | Airflow`);
+    }
+  });
+
   it('keeps a title that was held, and a stated move', () => {
     expect(headline('Lead Data Engineer', 'Lead Data Engineer')).toBe(
       'Lead Data Engineer',
@@ -172,13 +179,34 @@ describe('roles of the resume', () => {
     expect(rolesLeftOut({ experience: [a, b] }, text, record)).toBe(0);
   });
 
-  it('knows a role by its year when one side states no month', () => {
-    const stated = { ...entry('Acme', '2020', ['x']), start: '2010' };
-    const record = tailored([stated]).resume_object as never;
-    const written = entry('Acme', '2020-01', ['x']);
-    expect(
-      rolesLeftOut({ experience: [written] }, 'Engineer, Acme', record),
-    ).toBe(0);
+  it('knows a role the career record spells or dates another way', () => {
+    const written = entry('Acme Inc.', '2020-01', ['x']);
+    for (const recorded of [{ start: '2010' }, { start: '2010-02' }]) {
+      const record = tailored([
+        { ...entry('Acme', '2020', ['x']), ...recorded },
+      ]).resume_object as never;
+      expect(
+        rolesLeftOut({ experience: [written] }, 'Engineer, Acme Inc.', record),
+      ).toBe(0);
+    }
+  });
+
+  it('neither asks for nor writes the title held before a promotion', () => {
+    const before = entry('Acme', '2019-12', ['x']);
+    const after = {
+      ...entry('Acme', 'Present', ['x']),
+      title: 'Senior Engineer',
+      start: '2020-01',
+    };
+    // The resume being rewritten gives both as one job.
+    const text = 'Senior Engineer, Acme, 2010 – Present';
+    const written = { experience: [{ ...after, start: before.start }] };
+    for (const record of [[before], [before, after]]) {
+      const grounding = tailored(record).resume_object as never;
+      expect(keepTitles(written, text, grounding)).toEqual(written);
+    }
+    const both = tailored([before, after]).resume_object as never;
+    expect(rolesLeftOut({ experience: [after] }, text, both)).toBe(0);
   });
 });
 
@@ -301,17 +329,21 @@ describe('first person', () => {
   it.each([
     'Coordinated Phase I and Phase II oncology trials',
     'Educated patients with Type I diabetes',
-    'Taught Algebra I to ninth graders',
+    'Taught Algebra I classes to ninth graders',
+    'Dispensed Schedule I controlled substances',
+    'Coordinó la Fase I del ensayo clínico',
+    'Trató la diabetes tipo I en consulta',
+    'Charge nurse at Our Lady of Lourdes Hospital',
     'Tuned disk I/O on the I-95 toll servers',
     'Opened the store in Portland, ME',
     'Inspected a coal mine every week',
-  ])('is not a numeral, a place or a mine: %s', (bullet) => {
+  ])('is not a numeral, a name or a place: %s', (bullet) => {
     expect(count(bullet)).toBe(0);
   });
 
   it.each([
     'About half of the operators are ones I wrote',
-    'At Fernhill I led the move',
+    'Repeated the control I added there',
     'Cared for patients with an ICU nurse beside me',
     'My team shipped it',
     'Trained a colleague of mine.',

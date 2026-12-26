@@ -26,9 +26,6 @@ import { nodeSpan, usageAttributes } from '../node-span.js';
 import type { PipelineDeps } from '../state.js';
 import type { NodeUsage } from '../step-usage.js';
 
-/** The attempts that may be sent back for something other than an untruth. */
-const TIDY_CHECKS = 2;
-
 export interface WriterInput {
   resume_text: string;
   job_spec: JobSpec;
@@ -87,7 +84,8 @@ export function makeWriter(deps: PipelineDeps) {
     return nodeSpan(deps, 'writer', step.model, async (span) => {
       let rejected = 0;
       let rolesAskedFor = 0;
-      let checks = 0;
+      /* Once each: an answer that only says "never" has no bullet to become. */
+      const askedToPlace = new Set<string>();
       /* Per kind, summed across attempts — what the model tried to invent. */
       const unsupported: Record<string, number> = {};
       const { value, usage } = await callWithRepair(
@@ -137,38 +135,39 @@ export function makeWriter(deps: PipelineDeps) {
               }
               const correction = CORRECTIONS.unsupported(claims);
               if (correction) complaints.push(correction);
-              /*
-               * Never on the last attempt. A resume without an old internship,
-               * or with a stray "my", is worth having; failing the run is not.
-               */
-              checks++;
-              if (checks <= TIDY_CHECKS) {
-                if (grounding) {
-                  const leftOut = rolesLeftOut(
-                    tailored.resume_object,
-                    input.resume_text,
-                    grounding,
-                  );
-                  rolesAskedFor += leftOut;
-                  if (leftOut > 0)
-                    complaints.push(CORRECTIONS.rolesLeftOut(leftOut));
-                  const unplaced = unplacedAnswers(
-                    asResumeObject(tailored.resume_object),
-                    tailored.answer_placements,
-                    attributions,
-                    grounding,
-                  );
-                  if (unplaced.length > 0)
-                    complaints.push(CORRECTIONS.unplaced(unplaced));
-                }
-                const { first_person } = qualitySignals(
-                  tailored.resume_object,
-                  input.job_spec,
-                );
-                if (first_person > 0) complaints.push(CORRECTIONS.firstPerson);
-              }
               return complaints.length > 0 ? complaints.join('\n\n') : null;
             },
+          /*
+           * A resume without an old internship, or with a stray "my", is worth
+           * having: these are asked for, and never fail the run.
+           */
+          improve: (tailored) => {
+            const requests: string[] = [];
+            if (grounding) {
+              const leftOut = rolesLeftOut(
+                tailored.resume_object,
+                input.resume_text,
+                grounding,
+              );
+              rolesAskedFor += leftOut;
+              if (leftOut > 0) requests.push(CORRECTIONS.rolesLeftOut(leftOut));
+              const unplaced = unplacedAnswers(
+                asResumeObject(tailored.resume_object),
+                tailored.answer_placements,
+                attributions,
+                grounding,
+              ).filter((id) => !askedToPlace.has(id));
+              unplaced.forEach((id) => askedToPlace.add(id));
+              if (unplaced.length > 0)
+                requests.push(CORRECTIONS.unplaced(unplaced));
+            }
+            const { first_person } = qualitySignals(
+              tailored.resume_object,
+              input.job_spec,
+            );
+            if (first_person > 0) requests.push(CORRECTIONS.firstPerson);
+            return requests.length > 0 ? requests.join('\n\n') : null;
+          },
         },
       );
 

@@ -75,14 +75,16 @@ const scores = (runs: readonly RunRecord[], measure: string): number[] =>
 
 /** How far apart the baseline's own repeats are, averaged over the cases. */
 function spreadOf(runs: readonly RunRecord[], measure: string): number {
-  const repeats = [...new Set(runs.map((run) => run.repeat))].map((repeat) =>
-    mean(
+  // A repeat with no score says nothing: as a zero it would allow anything.
+  const repeats = [...new Set(runs.map((run) => run.repeat))]
+    .map((repeat) =>
       scores(
         runs.filter((run) => run.repeat === repeat),
         measure,
       ),
-    ),
-  );
+    )
+    .filter((scored) => scored.length > 0)
+    .map(mean);
   return Math.max(...repeats) - Math.min(...repeats);
 }
 

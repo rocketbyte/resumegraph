@@ -50,6 +50,12 @@ export interface CallOptions<T> {
   /** Stream the answer as it is generated. */
   onDraft?: (event: DraftEvent) => void;
   verify?: Verify<T>;
+  /**
+   * What would make an acceptable answer better. Asked for like a correction,
+   * but never on the last attempt and never a reason to fail: an answer that
+   * passed `verify` is kept, and returned when no later one does better.
+   */
+  improve?: Verify<T>;
 }
 
 type Settings = Pick<AiStep<never>, 'maxTokens' | 'fallback'> & ModelSettings;
@@ -104,11 +110,12 @@ async function repairLoop<S extends z.ZodTypeAny>(
   schema: S,
   messages: LlmMessage[],
   step: Settings,
-  { maxRepairs = 2, onDraft, verify }: CallOptions<z.infer<S>>,
+  { maxRepairs = 2, onDraft, verify, improve }: CallOptions<z.infer<S>>,
   usage: StepUsage,
 ): Promise<z.infer<S>> {
   const conversation: LlmMessage[] = [...messages];
   let running: ModelSettings = step;
+  let acceptable: { value: z.infer<S> } | undefined;
 
   for (let attempt = 0; attempt <= maxRepairs; attempt++) {
     const last = attempt === maxRepairs;
@@ -142,8 +149,13 @@ async function repairLoop<S extends z.ZodTypeAny>(
         running = step.fallback;
         continue;
       }
-      if (!(err instanceof ValidationError)) throw err;
+      if (!(err instanceof ValidationError)) {
+        // The provider failed while a good answer was only being improved.
+        if (acceptable) return acceptable.value;
+        throw err;
+      }
       if (last) {
+        if (acceptable) return acceptable.value;
         throw new LlmValidationExhaustedError(
           `structured output failed validation after ${maxRepairs} repair attempt(s)`,
         );
@@ -164,9 +176,15 @@ async function repairLoop<S extends z.ZodTypeAny>(
       continue;
     }
 
-    const complaint = verify?.(value);
-    if (!complaint) return value;
-    if (last) throw new SemanticRepairExhaustedError();
+    const wrong = verify?.(value);
+    const untidy = last ? null : improve?.(value);
+    if (!wrong && !untidy) return value;
+    if (!wrong) acceptable = { value };
+    if (last) {
+      if (acceptable) return acceptable.value;
+      throw new SemanticRepairExhaustedError();
+    }
+    const complaint = [wrong, untidy].filter(Boolean).join('\n\n');
     // Shown its own answer for the same reason as above.
     conversation.push(
       { role: 'assistant', content: JSON.stringify(value) },

@@ -138,6 +138,19 @@ describe('writer placement enforcement', () => {
     expect(llm.calls).toHaveLength(3);
   });
 
+  it('asks once for an answer no bullet uses, and accepts that it has none', async () => {
+    const without = { value: output([]) };
+    const llm = new FakeLlm([without, without]);
+    const { result } = await makeWriter(deps(llm))({
+      ...input,
+      answers: [{ ...answers[0], answer: 'No, never used it there.' }],
+    });
+
+    expect(llm.calls).toHaveLength(2);
+    expect(llm.calls[1].messages.at(-1)?.content).toContain('terraform');
+    expect(result.answer_placements).toEqual([]);
+  });
+
   it('refuses to place an answer the candidate tied to no role', async () => {
     const llm = new FakeLlm([
       { value: output([{ entry_index: 0, requirement_ids: ['terraform'] }]) },

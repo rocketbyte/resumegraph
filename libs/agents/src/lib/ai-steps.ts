@@ -429,7 +429,7 @@ export const CORRECTIONS = {
   unplaced: (ids: readonly string[]): string =>
     `No bullet uses these answers: ${ids.join(', ')}. Return the full resume ` +
     'with each one in a bullet of a role it names, cited in answer_placements. ' +
-    'Copy every other bullet word for word, figures included.',
+    'Leave out one that only says the candidate did not do it. Copy every other bullet word for word, figures included.',
   /** The resume speaks as "I". */
   firstPerson:
     'The resume says "I", "me", "my", "we" or "our" somewhere. Return the full ' +

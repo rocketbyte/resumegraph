@@ -1,4 +1,8 @@
-import { KNOWLEDGE_BASE } from '@resumegraph/core';
+import {
+  KNOWLEDGE_BASE,
+  ModelBusyError,
+  type LlmPort,
+} from '@resumegraph/core';
 import { describe, expect, it } from 'vitest';
 import { makeWriter } from './nodes/writer.js';
 import { aiStep } from './ai-steps.js';
@@ -95,6 +99,49 @@ describe('the writer is held to the candidate’s figures', () => {
     ]);
     await makeWriter({ llm })(input);
     expect(llm.calls).toHaveLength(1);
+  });
+});
+
+describe('an honest draft that could read better', () => {
+  const untidy = withBullets(['Ran Kubernetes with my team']);
+  const invented = withBullets(['Cut p99 latency 45%']);
+  const invalid = { resume_object: {} };
+
+  it('is asked for again, and the better one is used', async () => {
+    const tidy = withBullets(['Ran Kubernetes with the team']);
+    const llm = new FakeLlm([{ value: untidy }, { value: tidy }]);
+    const { result } = await makeWriter({ llm })(input);
+    expect(llm.calls).toHaveLength(2);
+    expect(result.resume_object.experience[0].bullets).toEqual([
+      'Ran Kubernetes with the team',
+    ]);
+  });
+
+  it.each([
+    ['nothing better comes', [untidy, untidy, untidy]],
+    ['the first answer was malformed', [invalid, untidy, untidy]],
+    ['the next ones invent a figure', [untidy, invented, invented]],
+    ['the next ones are malformed', [untidy, invalid, invalid]],
+  ])('is still delivered when %s', async (_when, drafts) => {
+    const llm = new FakeLlm(drafts.map((value) => ({ value })));
+    const { result } = await makeWriter({ llm, repairAttempts: 2 })(input);
+    expect(result.resume_object.experience[0].bullets).toEqual([
+      'Ran Kubernetes with my team',
+    ]);
+  });
+
+  it('is still delivered when the model is busy for the next one', async () => {
+    const fake = new FakeLlm([{ value: untidy }]);
+    const llm: LlmPort = {
+      structured: (...call) =>
+        fake.calls.length === 0
+          ? fake.structured(...call)
+          : Promise.reject(new ModelBusyError()),
+    };
+    const { result } = await makeWriter({ llm })(input);
+    expect(result.resume_object.experience[0].bullets).toEqual([
+      'Ran Kubernetes with my team',
+    ]);
   });
 });
 

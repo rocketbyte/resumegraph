@@ -1,6 +1,7 @@
 import type { JobSpec } from './job.js';
 import type { ResumeObject } from '@resumekit/schema';
 import { isPresentDate } from '@resumekit/schema';
+import { normalizeEmployer } from './merge.js';
 import type { TailoredResume } from './tailoring.js';
 
 /*
@@ -113,14 +114,23 @@ export function leadWithProof(
   };
 }
 
-/** The recorded roles that the resume being rewritten states itself. */
+/** A text's words with a space on each side, to look for whole phrases in. */
+const plain = (text: string) => ` ${words(text).join(' ')} `;
+
+/**
+ * The recorded roles that the resume being rewritten states itself. "Engineer"
+ * inside "Senior Engineer" states only the second.
+ */
 function rolesStated(resumeText: string, grounding: ResumeObject) {
-  const plain = (text: string) => ` ${words(text).join(' ')} `;
   const text = plain(resumeText);
-  return grounding.experience.filter(
-    (role) =>
-      text.includes(plain(role.company)) && text.includes(plain(role.title)),
-  );
+  const titles = grounding.experience.map((role) => plain(role.title));
+  return grounding.experience.filter((role) => {
+    const title = plain(role.title);
+    const alone = titles
+      .filter((other) => other !== title && other.includes(title))
+      .reduce((rest, longer) => rest.replaceAll(longer, '  '), text);
+    return text.includes(plain(role.company)) && alone.includes(title);
+  });
 }
 
 /** One side may state only the year: "2019" and "2019-01" are the same start. */
@@ -129,25 +139,35 @@ const sameStart = (a: string, b: string) => {
   return a.slice(0, stated) === b.slice(0, stated);
 };
 
-const sameJob = (
-  a: ResumeObject['experience'][number],
-  b: ResumeObject['experience'][number],
-) =>
-  sameStart(a.start, b.start) &&
-  words(a.company).join() === words(b.company).join();
+type Role = ResumeObject['experience'][number];
 
-/** Give every role the title the resume states, however the writer spelled it. */
+const sameEmployer = (a: Role, b: Role) =>
+  normalizeEmployer(a.company) === normalizeEmployer(b.company);
+
+const sameJob = (a: Role, b: Role) =>
+  sameStart(a.start, b.start) && sameEmployer(a, b);
+
+/**
+ * Give every role the title the resume states, however the writer spelled it.
+ * A longer title the resume states too is kept: the record may only know the
+ * one before the promotion.
+ */
 export function keepTitles<R extends Pick<ResumeObject, 'experience'>>(
   resume: R,
   resumeText: string,
   grounding: ResumeObject,
 ): R {
   const stated = rolesStated(resumeText, grounding);
+  const text = plain(resumeText);
   return {
     ...resume,
     experience: resume.experience.map((role) => {
       const same = stated.filter((s) => sameJob(s, role));
-      return same.length === 1 ? { ...role, title: same[0].title } : role;
+      if (same.length !== 1) return role;
+      const written = plain(role.title);
+      const fuller =
+        text.includes(written) && written.includes(plain(same[0].title));
+      return fuller ? role : { ...role, title: same[0].title };
     }),
   };
 }
@@ -166,10 +186,17 @@ export function ownHeadline<
   const headline = resume.headline?.trim() ?? '';
   const wanted = jobTitle.trim();
   const held = resume.experience[0]?.title;
-  const opens =
-    wanted !== '' && headline.toLowerCase().startsWith(wanted.toLowerCase());
+  const opensWith = (title: string) =>
+    title !== '' &&
+    headline.toLowerCase().startsWith(title.toLowerCase()) &&
+    !/^[\p{L}\p{N}]/u.test(headline.slice(title.length));
   const same = (title: string) => words(title).join() === words(wanted).join();
-  if (!held || !opens || resume.experience.some((r) => same(r.title))) {
+  if (
+    !held ||
+    !opensWith(wanted) ||
+    // "Software Engineer II" opens with a posting's "Software Engineer" too.
+    resume.experience.some((r) => same(r.title) || opensWith(r.title.trim()))
+  ) {
     return resume;
   }
   const rest = headline.slice(wanted.length).trim();
@@ -191,8 +218,14 @@ export function rolesLeftOut(
   resumeText: string,
   grounding: ResumeObject,
 ): number {
+  // The record's month may differ from the one this resume gives the same job.
+  const kept = (s: Role) => (role: Role) =>
+    sameJob(s, role) ||
+    (sameEmployer(s, role) &&
+      plain(s.title) === plain(role.title) &&
+      s.start.slice(0, 4) === role.start.slice(0, 4));
   return rolesStated(resumeText, grounding).filter(
-    (s) => !resume.experience.some((role) => sameJob(s, role)),
+    (s) => !resume.experience.some(kept(s)),
   ).length;
 }
 
@@ -721,21 +754,19 @@ export const JARGON_PHRASES = [
 
 /*
  * The writer is sent back for one of these, so what only looks like one is left
- * out: a numeral ("Phase I", "Algebra I to…"), "I/O" and "I-95", the state of
- * Maine, a coal mine. As a pronoun, "I" is followed by what the person did.
+ * out: a numeral, which follows a name or a noun that takes one ("Algebra I",
+ * "Phase I", "tipo I"), "I/O", the state of Maine, a coal mine, "Our Lady of
+ * Lourdes". A missed "I" is a blemish; a false one asks to change a true fact.
  */
-const NUMBERED =
-  'phase type level class grade stage tier part title category group division volume war'
-    .split(' ')
-    .map((noun) => `[${noun[0].toUpperCase()}${noun[0]}]${noun.slice(1)}`)
-    .join('|');
+const NUMERAL = String.raw`(?:\p{Lu}[\p{L}\p{N}]*|phase|type|level|class|grade|stage|tier|part|fase|tipo|nivel|clase|grado|parte)\s`;
 const FIRST_PERSON = new RegExp(
   [
-    String.raw`(?<!\b(?:${NUMBERED})\s)\bI(?:['’]|\s+(?!(?:and|or|to|for|in|at|on|with|of|through)\b)[a-z])`,
-    String.raw`\b(?:me|[Mm]y|[Ww]e|[Oo]ur)\b`,
+    String.raw`(?<!(?<![\p{L}\p{N}])${NUMERAL})\bI(?:['’]|\s+(?!(?:and|or|to|y|e|o)\b)\p{Ll})`,
+    String.raw`(?<=^|[.!?]\s+)(?:My|We|Our)\b(?!\s+\p{Lu})`,
+    String.raw`\b(?:me|my|we|our)\b`,
     String.raw`\bof mine(?=\s*(?:[^\w\s]|$))`,
   ].join('|'),
-  'gm',
+  'gmu',
 );
 
 export interface QualitySignals {

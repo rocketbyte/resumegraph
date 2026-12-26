@@ -130,6 +130,12 @@ reasons in the table, and everything was measured again. Three small fixes came 
 when the resume names it only there, a career profile without jobs no longer hides the resume's roles,
 and a failure during streaming. None changes what a model is sent in these cases.
 
+More fixes came after the last judged run, from a second review, and were not measured with a model:
+an honest draft is kept when a later attempt fails, a busy model included, so asking for a tidier one cannot lose the resume;
+an unused answer is asked for once; and "Phase I", a career record that spells a job another way, or a
+title that opens like the posting's no longer cause a correction or a wrong title. On the 1,559 resumes
+saved from these runs, the first-person check still finds the same slips.
+
 ## Next
 
 - Two weeks after the deploy, compare the `[usage]` logs and quality signals with the weeks before
