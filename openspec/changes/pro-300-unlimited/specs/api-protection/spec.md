@@ -16,6 +16,9 @@ environment.
 Work a plan may include without a monthly limit SHALL also have a daily limit per account: 40 cover
 letters, 25 translations, 25 career profile additions and 10 graded assessments. Writing a resume again SHALL have a daily limit of 25. The first writing of a resume SHALL NOT count towards it, and making resumes SHALL have no daily limit.
 
+The daily limits SHALL be held by the API only. They SHALL NOT appear in shared code sent to a browser, in a
+response, or in any text a customer reads.
+
 No route that calls a model SHALL be reachable without either an allowance or a daily limit. The refusal SHALL
 come before anything is reserved, and SHALL NOT be reported as a spent allowance.
 
@@ -30,6 +33,11 @@ If the counter store is unavailable the request SHALL proceed and the failure SH
 
 - **WHEN** an account on any plan asks for its forty-first cover letter in a day
 - **THEN** it is refused with `429` and `Retry-After`, no model is called, and nothing is drawn
+
+#### Scenario: The limit is private
+
+- **WHEN** a request is refused by a daily limit
+- **THEN** the response says when to try again, and states neither the limit nor how many were used
 
 #### Scenario: Many resumes in one day
 

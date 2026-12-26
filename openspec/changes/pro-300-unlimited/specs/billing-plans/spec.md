@@ -96,12 +96,12 @@ rather than a zero-amount one.
 ### Requirement: The catalog advertises only capabilities that ship
 
 The catalog's advertised inclusions SHALL name only capabilities the product actually provides, and
-SHALL state a cap wherever one is enforced rather than describing an allowance as unlimited. A
+SHALL state a monthly or one-time cap wherever one is enforced rather than describing an allowance as unlimited. A
 plan's tagline SHALL NOT name a capability at all.
 
-An inclusion MAY say "unlimited" only for work that carries no monthly limit on that plan. Where a
-safety limit against automated use still applies to it, that limit SHALL be catalog data and SHALL be
-stated wherever the plan is sold, beside the claim.
+An inclusion MAY say "unlimited" only for work that carries no monthly limit on that plan. A daily
+limit against automated use MAY still apply to it. That limit SHALL NOT be catalog data and SHALL NOT be stated where the
+plan is sold (`api-protection`), and no inclusion SHALL claim that no limit of any kind exists.
 
 This rule SHALL bind **every price-bearing claim** the catalog supports, including a term's saving
 and a credit purchase's total: both are arithmetic over catalog prices and SHALL be derived, so
