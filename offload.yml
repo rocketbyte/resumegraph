@@ -16,6 +16,11 @@
 
 version: 1
 
+sync:
+  # Nx's cache: large, rebuilt on demand, and written on both computers, so
+  # syncing it keeps the Offload daemon busy. Each side keeps its own.
+  ignore: [/.nx]
+
 services:
   dev:
     image: node:22-bookworm # firebase.json deploys the API on nodejs22
