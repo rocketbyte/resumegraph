@@ -36,17 +36,12 @@ change from its next usage period without a migration.
 
 ## ADDED Requirements
 
-### Requirement: Cover letters draw by plan, and a credit includes one
+### Requirement: Cover letters draw by plan
 
-The system SHALL meter a generated cover letter as its own `cover_letter` operation, decided
-atomically in this order:
-
-1. On a plan with unlimited letters whose allowance is open, it SHALL succeed and be counted, and
-   SHALL draw neither the resume allowance nor a credit.
-2. The first letter written for a resume that a credit paid for SHALL succeed and draw nothing.
-3. Otherwise it SHALL draw what a resume draws: the plan's allowance or grant, then a credit.
-
-A letter that fails SHALL return exactly what it drew, including the letter a credit includes.
+The system SHALL meter a generated cover letter as its own `cover_letter` operation, decided atomically. On a plan with
+unlimited letters whose allowance is open, it SHALL succeed and be counted, and SHALL draw neither the resume
+allowance nor a credit. Otherwise it SHALL draw what a resume draws. A letter that fails SHALL return exactly what it
+drew.
 
 #### Scenario: Pro writes letters without using resumes
 
@@ -58,30 +53,36 @@ A letter that fails SHALL return exactly what it drew, including the letter a cr
 - **WHEN** a Pro account has used its 300 resumes and holds no credits
 - **THEN** another resume is refused and a cover letter is still written
 
-#### Scenario: One credit buys a resume and its letter
+#### Scenario: Other accounts pay for letters as before
 
-- **WHEN** an account with one credit and no allowance makes a resume and then its cover letter
-- **THEN** both are written, and one credit is used
-
-#### Scenario: The included letter is given once
-
-- **WHEN** two letters are requested at the same time for a resume that a credit paid for
-- **THEN** one draws nothing and the other draws as any letter does
-
-#### Scenario: A failed included letter
-
-- **WHEN** the included letter fails to generate
-- **THEN** the next letter for that resume still draws nothing
-
-#### Scenario: Free letters share the grant
-
-- **WHEN** a free account writes a letter for a resume made with its grant
-- **THEN** one unit of the resume grant is used
+- **WHEN** an account on Free, or on credits alone, writes a letter
+- **THEN** one unit of its grant, or one credit, is used
 
 #### Scenario: A cancelled plan's allowance has ended
 
 - **WHEN** a cancelled Pro account whose allowance has ended writes a letter
 - **THEN** the letter is no longer unlimited and draws a credit, or is refused without one
+
+### Requirement: The monthly resumes are a window the owner can see and spend at any pace
+
+A paid plan's resumes SHALL be available in full from the first day of the calendar month, in UTC, or from
+the day the plan starts, and SHALL be usable at any pace until the month ends. What is left SHALL NOT carry
+over. The day the allowance returns SHALL be derived from the period the usage view reports.
+
+#### Scenario: A busy weekend
+
+- **WHEN** a Pro account makes 60 resumes in two days, within the hourly limit
+- **THEN** all are made and 240 are left for the month
+
+#### Scenario: A new month
+
+- **WHEN** the month changes for a Pro account with 40 resumes left
+- **THEN** it has 300, not 340
+
+#### Scenario: Subscribing mid-month
+
+- **WHEN** a free account starts Pro on the 20th
+- **THEN** it can make 300 resumes before the month ends
 
 ### Requirement: Work without a monthly limit is counted and reported as such
 

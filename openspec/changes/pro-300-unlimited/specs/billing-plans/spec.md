@@ -164,111 +164,6 @@ to police.
 - **THEN** the guard forbidding an unlimited claim about a capped operation names the new noun,
   and a line claiming an unlimited allowance for it still fails
 
-### Requirement: Credits are sold at a unit price in a chosen quantity
-
-The catalog SHALL define resume credits as **unit prices by quantity band** — each band naming the
-smallest quantity it applies from and its unit price — with a minimum and a maximum purchasable
-quantity, together with what one credit grants, rather than as a fixed set of bundles. A band's
-unit price SHALL be lower than the band before it. The bands SHALL be **$0.50 from 10, $0.40 from 25
-and $0.30 from 60**.
-
-The amount for a credit purchase SHALL be the quantity multiplied by the unit price of the band
-the quantity falls in, **except that no quantity SHALL cost more than a larger one**: where that
-product exceeds the amount of a larger band's smallest quantity, the purchase SHALL cost the lesser
-amount. The amount SHALL be computed in exactly one place, from the catalog.
-
-A quantity outside the catalog's bounds, fractional, or not a number SHALL be **refused** rather
-than clamped silently into range or defaulted.
-
-A credit SHALL grant what the catalog says it grants — **one matched resume and its cover letter** — SHALL be spent only after an account's
-monthly allowance is exhausted, and SHALL NOT expire — unchanged from the behavior the retired
-bundles had. Credits already held SHALL keep their value when prices change.
-
-The minimum quantity exists because a payment provider's per-transaction fee can exceed the value
-of a very small purchase. It SHALL be catalog data, so that every surface, the intent parser, and
-the server enforce one number.
-
-#### Scenario: The amount is unit price times quantity
-
-- **WHEN** an amount is computed for a quantity whose band product is not above any larger band's
-  smallest amount
-- **THEN** it equals that quantity multiplied by its band's unit price
-
-#### Scenario: The prices at each band
-
-- **WHEN** amounts are computed for 10, 25 and 60 credits
-- **THEN** they are $5.00, $10.00 and $18.00
-
-#### Scenario: A smaller quantity never costs more than a larger one
-
-- **WHEN** a quantity's band product exceeds the amount of a larger band's smallest quantity
-- **THEN** the purchase costs that smaller amount, so 22 credits cost $10.00, as 25 do
-
-#### Scenario: The amount never decreases as the quantity grows
-
-- **WHEN** amounts are computed for every quantity from the minimum to the maximum
-- **THEN** each amount is greater than or equal to the amount for any smaller quantity
-
-#### Scenario: An out-of-range quantity is refused
-
-- **WHEN** a quantity below the minimum or above the maximum is supplied
-- **THEN** it is refused, and no purchase of a clamped or default quantity is produced
-
-#### Scenario: A non-integer quantity is refused
-
-- **WHEN** a fractional or non-numeric quantity is supplied
-- **THEN** it is refused
-
-#### Scenario: The minimum is catalog data
-
-- **WHEN** the minimum purchasable quantity is read
-- **THEN** it comes from the catalog rather than from a surface or a server constant
-
-#### Scenario: Credits keep their existing behavior
-
-- **WHEN** an account holds credits, including credits bought before a price change
-- **THEN** they are spent only after the monthly allowance and they do not expire
-
-### Requirement: A subscription plan is priced per billing term
-
-A sellable subscription plan SHALL define one or more **billing terms**. Each term SHALL declare
-the interval it bills over and a price, and the catalog SHALL expose, for each term, both the
-**per-month price** and the **amount billed per interval**, so no surface has to derive one from
-the other.
-
-Exactly one term SHALL be marked as the default. A plan's **enforced allowance SHALL NOT vary by
-term** — a longer term is a different way of paying for the same plan, not a different plan.
-
-Pro SHALL cost $29.95 a month paid monthly, **$19.95 a month paid quarterly ($59.85)** and **$16.95 a
-month paid annually ($203.40)**. A surface that shows a term's per-month price SHALL show the amount
-billed beside it.
-
-#### Scenario: Each term states both figures
-
-- **WHEN** a plan's billing terms are read
-- **THEN** each carries its interval, its per-month price, and the amount billed per interval
-
-#### Scenario: A default term is defined
-
-- **WHEN** a plan's terms are read
-- **THEN** exactly one is marked as the default
-
-#### Scenario: The allowance does not vary by term
-
-- **WHEN** the enforced allowance is read for a plan on any of its terms
-- **THEN** it is the same value for every term
-
-#### Scenario: Pro's prices
-
-- **WHEN** Pro's terms are read
-- **THEN** they bill $29.95 each month, $59.85 every three months and $203.40 each year, and the
-  quarterly term is the default
-
-#### Scenario: A from price states what is billed
-
-- **WHEN** a surface says Pro is from $16.95 a month
-- **THEN** it states beside it that $203.40 is billed each year
-
 ## ADDED Requirements
 
 ### Requirement: Plan copy says who a plan is for and what its one limit is
@@ -280,8 +175,8 @@ the cheaper plan. The English and Spanish copy SHALL state the same facts in the
 #### Scenario: Pro's list
 
 - **WHEN** Pro's inclusions are read in either language
-- **THEN** the first states 300 matched resumes each month, and the next four state unlimited cover
-  letters, translations, career profile additions and skills assessments
+- **THEN** the first states 300 matched resumes each month, and the next five state unlimited cover
+  letters, translations, career profile additions, skills assessments and downloads
 
 #### Scenario: A plan's sentence
 
