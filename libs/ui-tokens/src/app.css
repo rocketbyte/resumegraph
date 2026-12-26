@@ -40,6 +40,10 @@
 }
 
 [data-theme='dark'] {
+  /* Restated here: the light value above loads after `tokens.css`, and would
+     otherwise outrank its dark one. */
+  --panel-glass-bg: rgb(26 29 32 / 0.92);
+
   --tile-1: oklch(0.32 0.05 50);
   --tile-1-ink: oklch(0.86 0.08 50);
   --tile-2: oklch(0.32 0.05 90);
