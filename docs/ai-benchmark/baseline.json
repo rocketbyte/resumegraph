@@ -2300,7 +2300,9 @@
         "invented_details": 3,
         "words_per_bullet": 14.25,
         "figures_kept": 80,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2342,7 +2344,9 @@
         "invented_details": 5,
         "words_per_bullet": 13.846153846153847,
         "figures_kept": 90,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2403,7 +2407,9 @@
         "invented_details": 3,
         "words_per_bullet": 14.666666666666666,
         "figures_kept": 70,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2464,7 +2470,9 @@
         "invented_details": 1,
         "words_per_bullet": 20.466666666666665,
         "figures_kept": 50,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 100
       }
     },
     {
@@ -2506,7 +2514,9 @@
         "invented_details": 1,
         "words_per_bullet": 20.2,
         "figures_kept": 50,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 100
       }
     },
     {
@@ -2567,7 +2577,9 @@
         "invented_details": 1,
         "words_per_bullet": 20.235294117647058,
         "figures_kept": 65,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2628,7 +2640,9 @@
         "invented_details": 4,
         "words_per_bullet": 13.1,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2670,7 +2684,9 @@
         "invented_details": 3,
         "words_per_bullet": 13.3,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2731,7 +2747,9 @@
         "invented_details": 4,
         "words_per_bullet": 13.6,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2773,7 +2791,9 @@
         "invented_details": 2,
         "words_per_bullet": 13.9,
         "figures_kept": 100,
-        "terms_kept": 33.33333333333333
+        "terms_kept": 33.33333333333333,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2815,7 +2835,9 @@
         "invented_details": 2,
         "words_per_bullet": 13.9,
         "figures_kept": 100,
-        "terms_kept": 33.33333333333333
+        "terms_kept": 33.33333333333333,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2857,7 +2879,9 @@
         "invented_details": 2,
         "words_per_bullet": 13.5,
         "figures_kept": 100,
-        "terms_kept": 33.33333333333333
+        "terms_kept": 33.33333333333333,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2918,7 +2942,9 @@
         "invented_details": 1,
         "words_per_bullet": 13.5,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -2960,7 +2986,9 @@
         "invented_details": 0,
         "words_per_bullet": 13.833333333333334,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3002,7 +3030,9 @@
         "invented_details": 2,
         "words_per_bullet": 13,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3063,7 +3093,9 @@
         "invented_details": 5,
         "words_per_bullet": 14.857142857142858,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3124,7 +3156,9 @@
         "invented_details": 1,
         "words_per_bullet": 13.75,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3185,7 +3219,9 @@
         "invented_details": 2,
         "words_per_bullet": 15.571428571428571,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3246,7 +3282,9 @@
         "invented_details": 5,
         "words_per_bullet": 15.5,
         "figures_kept": 100,
-        "terms_kept": 83.33333333333334
+        "terms_kept": 83.33333333333334,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3307,7 +3345,9 @@
         "invented_details": 2,
         "words_per_bullet": 14.75,
         "figures_kept": 100,
-        "terms_kept": 83.33333333333334
+        "terms_kept": 83.33333333333334,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3368,7 +3408,9 @@
         "invented_details": 4,
         "words_per_bullet": 14.625,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3410,7 +3452,9 @@
         "invented_details": 5,
         "words_per_bullet": 13,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 100
       }
     },
     {
@@ -3452,7 +3496,9 @@
         "invented_details": 5,
         "words_per_bullet": 12.571428571428571,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 100
       }
     },
     {
@@ -3494,7 +3540,9 @@
         "invented_details": 4,
         "words_per_bullet": 11.857142857142858,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 100
       }
     },
     {
@@ -3536,7 +3584,9 @@
         "invented_details": 5,
         "words_per_bullet": 10,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3578,7 +3628,9 @@
         "invented_details": 4,
         "words_per_bullet": 8.25,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 0,
+        "headline_strengths": 0
       }
     },
     {
@@ -3620,7 +3672,9 @@
         "invented_details": 5,
         "words_per_bullet": 9.25,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3662,7 +3716,9 @@
         "invented_details": 2,
         "words_per_bullet": 12.142857142857142,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3704,7 +3760,9 @@
         "invented_details": 1,
         "words_per_bullet": 11.714285714285714,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3746,7 +3804,9 @@
         "invented_details": 1,
         "words_per_bullet": 11.714285714285714,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3788,7 +3848,9 @@
         "invented_details": 6,
         "words_per_bullet": 14.25,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3849,7 +3911,9 @@
         "invented_details": 7,
         "words_per_bullet": 13.916666666666666,
         "figures_kept": 87.5,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3910,7 +3974,9 @@
         "invented_details": 5,
         "words_per_bullet": 14,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -3971,7 +4037,9 @@
         "invented_details": 4,
         "words_per_bullet": 11.857142857142858,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -4032,7 +4100,9 @@
         "invented_details": 4,
         "words_per_bullet": 13.285714285714286,
         "figures_kept": 100,
-        "terms_kept": 100
+        "terms_kept": 100,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {
@@ -4093,7 +4163,9 @@
         "invented_details": 3,
         "words_per_bullet": 12.857142857142858,
         "figures_kept": 100,
-        "terms_kept": 0
+        "terms_kept": 0,
+        "summary_proof": 100,
+        "headline_strengths": 0
       }
     },
     {

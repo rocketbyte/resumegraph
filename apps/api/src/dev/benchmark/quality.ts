@@ -100,6 +100,37 @@ function detailKept(c: BenchmarkCase, resume: ResumeObject) {
   };
 }
 
+/** A summary has room for the strongest proofs, not for every requirement. */
+const PROOFS_IN_SUMMARY = 2;
+
+/** Whether the first lines a recruiter reads prove the fit for this job. */
+function topOfResume(c: BenchmarkCase, resume: ResumeObject) {
+  const answered = new Set(c.answers.map((a) => a.requirement_id));
+  const proven = c.job.requirements.filter(
+    (r) =>
+      r.priority === 'must_have' &&
+      (answered.has(r.id) ||
+        c.gap.matches.some(
+          (m) => m.requirement_id === r.id && m.evidence !== 'none',
+        )),
+  );
+  const named = count(proven, (r) =>
+    r.keywords.some((k) => mentions(resume.summary, k)),
+  );
+  const wanted = Math.min(PROOFS_IN_SUMMARY, proven.length);
+  // What a headline says besides a title, the candidate's or the posting's.
+  const strengths = [c.job.title, ...c.resume.experience.map((r) => r.title)]
+    .sort((a, b) => b.length - a.length)
+    .reduce(
+      (rest, title) => rest.replace(title.toLowerCase(), ' '),
+      (resume.headline ?? '').toLowerCase(),
+    );
+  return {
+    summary_proof: share(Math.min(named, wanted), wanted),
+    headline_strengths: /[\p{L}\p{N}]/u.test(strengths) ? 100 : 0,
+  };
+}
+
 function writer(c: BenchmarkCase, out: StepOutputs['writer']) {
   const resume = asResumeObject(out.resume_object);
   const grounding = rolesAsGrounding(c.gap.roles);
@@ -145,6 +176,7 @@ function writer(c: BenchmarkCase, out: StepOutputs['writer']) {
     jargon_phrases: signals.jargon_phrases,
     first_person: signals.first_person,
     summary_words: signals.summary_words,
+    ...topOfResume(c, resume),
     ...detailKept(c, resume),
   };
 }

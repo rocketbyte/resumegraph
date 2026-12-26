@@ -185,8 +185,12 @@ const STEPS: AiSteps = {
       'every "I", "me" and "my" the source has: "four people reported to me" ' +
       'becomes "supervised four people".\n' +
       '3. Skills, then the summary and the headline, from what the experience now ' +
-      'proves. Never count years yourself: "over six years" may be written only ' +
-      'if the resume says it.\n' +
+      'proves. The summary gives the strongest proof of two or three must-haves, ' +
+      "in the posting's own words, before anything the job does not ask for; an " +
+      'answer is often the best one. The headline is never a title alone: the ' +
+      'title the resume states, then two or three of those strengths, as in ' +
+      '"Baker | sourdough, food safety, night shifts". Never count years ' +
+      'yourself: "over six years" may be written only if the resume says it.\n' +
       '4. Go through the must-have requirements once more. Where the resume or an ' +
       'answer proves one, its keywords appear in a bullet and in the skills, in ' +
       "the posting's own words.\n\n" +
@@ -208,7 +212,7 @@ const STEPS: AiSteps = {
       'skills without naming a job, or list its requirement in still_missing.',
     message: ({ resume, role, answers, toPlace, forSummary }) => [
       `CURRENT RESUME:\n${resume}`,
-      `TARGET ROLE:\n${role}\n\nCANDIDATE ANSWERS:\n${answers}\n\nANSWERS TO PLACE: ${toPlace || '(none)'}\n\nANSWERS FOR THE SUMMARY OR SKILLS: ${forSummary || '(none)'}\n\nThe answers say "I", "me" and "my". The resume never does, not even at the end of a bullet.\n\nBefore you finish, check two things:\n1. Each "must" line above whose proof is strong or partial, or that an answer covers: its keywords are in the resume letter for letter, not reworded, in the bullet that proves it. Where the proof does not reach the keyword, leave it out.\n2. The bullets of each role. Where a role has fewer than its budget and the resume says more about it, add the line you left out, one with a figure first.`,
+      `TARGET ROLE:\n${role}\n\nCANDIDATE ANSWERS:\n${answers}\n\nANSWERS TO PLACE: ${toPlace || '(none)'}\n\nANSWERS FOR THE SUMMARY OR SKILLS: ${forSummary || '(none)'}\n\nThe answers say "I", "me" and "my". The resume never does, not even at the end of a bullet.\n\nBefore you finish, check three things:\n1. Each "must" line above whose proof is strong or partial, or that an answer covers: its keywords are in the resume letter for letter, not reworded, in the bullet that proves it. Where the proof does not reach the keyword, leave it out.\n2. The bullets of each role. Where a role has fewer than its budget and the resume says more about it, add the line you left out, one with a figure first. Where it is full, a line that proves no requirement and has no figure gives its place to one you left out that has a figure.\n3. The headline has strengths after the title, and the summary proves two or three "must" lines, saying no more than the resume and the answers do.`,
     ],
   },
 
