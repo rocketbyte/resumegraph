@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { LlmUsage } from './ports/llm.js';
 
 /** Base for all domain errors, carrying a stable machine-readable `code`. */
 export class DomainError extends Error {
@@ -15,13 +16,15 @@ export class DomainError extends Error {
  * A value failed schema validation. `issues` mirrors Zod's issue list; `output`
  * carries the rejected value when there is one, so a repair loop can re-prompt
  * with the response the model actually produced instead of asking it to
- * regenerate blind. See `llm-cost-optimization`.
+ * regenerate blind. See `llm-cost-optimization`. `usage` is what a rejected
+ * model response cost: it was billed like an accepted one.
  */
 export class ValidationError extends DomainError {
   constructor(
     message: string,
     readonly issues: readonly z.core.$ZodIssue[],
     readonly output?: unknown,
+    readonly usage?: LlmUsage,
   ) {
     super(message, 'validation_error');
   }
@@ -36,11 +39,15 @@ export class LlmValidationExhaustedError extends DomainError {
 
 /**
  * The provider stopped before the response was complete: it hit the output-token
- * cap, or it refused. Not a `ValidationError`, so the repair loop does not retry
- * it — a retry at the same cap, or of the same refusal, pays for the same outcome.
+ * cap, or it refused. Not a `ValidationError`, so the repair loop does not ask the
+ * same model again: that pays for the same outcome. A refusal is tried once on the
+ * step's fallback model.
  */
 export class LlmIncompleteOutputError extends DomainError {
-  constructor(readonly stopReason: 'max_tokens' | 'refusal') {
+  constructor(
+    readonly stopReason: 'max_tokens' | 'refusal',
+    readonly usage?: LlmUsage,
+  ) {
     super(`LLM response incomplete (${stopReason})`, 'llm_incomplete_output');
   }
 }

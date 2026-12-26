@@ -1,27 +1,13 @@
 import { Annotation } from '@langchain/langgraph';
 import type { GapReport, JobSpec, LlmPort, Tracer } from '@resumegraph/core';
-import type { ModelRouting } from './routing.js';
-
-/** Token usage reported per node, for per-run cost attribution. */
-export interface NodeUsage {
-  node:
-    | 'job_analyst'
-    | 'gap_analyst'
-    | 'writer'
-    | 'profile_structurer'
-    | 'profile_merger';
-  inputTokens: number;
-  outputTokens: number;
-  /** tokens served from a cached prefix, when the provider reports it */
-  cacheReadTokens?: number;
-  /** tokens written to the cache on this call */
-  cacheWriteTokens?: number;
-}
+import type { AiSteps } from './ai-steps.js';
+import type { NodeUsage } from './step-usage.js';
 
 /** Everything the graph nodes need, injected by the caller (no globals). */
 export interface PipelineDeps {
   llm: LlmPort;
-  routing: ModelRouting;
+  /** Another configuration than the product's, for tests and the benchmark. */
+  steps?: AiSteps;
   /** bounded structured-output repair attempts per node (default 2) */
   repairAttempts?: number;
   /**
@@ -40,6 +26,8 @@ export interface PipelineDeps {
 export const AnalyzeState = Annotation.Root({
   resume_text: Annotation<string>(),
   job_text: Annotation<string>(),
+  /** The career record names the roles, so the analysis need not. */
+  roles_known: Annotation<boolean | undefined>(),
   job_spec: Annotation<JobSpec | undefined>(),
   gap_report: Annotation<GapReport | undefined>(),
   usage: Annotation<NodeUsage[]>({

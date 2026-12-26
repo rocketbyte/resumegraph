@@ -1,15 +1,12 @@
-import { noopTracer, type LlmUsage, type SpanHandle } from '@resumegraph/core';
+import { noopTracer, type SpanHandle } from '@resumegraph/core';
 import type { PipelineDeps } from './state.js';
-
-/** The nodes that report themselves, named as they are in the graph. */
-export type NodeName =
-  | 'job_analyst'
-  | 'gap_analyst'
-  | 'writer'
-  | 'cover_letter_writer'
-  | 'profile_structurer'
-  | 'profile_merger'
-  | 'resume_translator';
+import {
+  stepUsageOf,
+  withNodeUsage,
+  type NodeName,
+  type NodeUsage,
+  type StepUsage,
+} from './step-usage.js';
 
 /**
  * Run a pipeline node inside a reported unit of work.
@@ -30,12 +27,17 @@ export type NodeName =
  * instrumentation emits underneath it rather than in a private vocabulary.
  * NONE of them carry the resume, the posting, or an answer — only the node's
  * identity, its model, and counts.
+ *
+ * A step that fails reports what it spent on its span and beside its error
+ * (`usageOfFailure`), together with `before`: the steps of the same pipeline
+ * call that had already finished and would otherwise be lost with it.
  */
 export function nodeSpan<T>(
   deps: PipelineDeps,
   node: NodeName,
   model: string,
   work: (span: SpanHandle) => Promise<T>,
+  before: readonly NodeUsage[] = [],
 ): Promise<T> {
   const tracer = deps.tracer ?? noopTracer;
   return tracer.span(
@@ -46,7 +48,18 @@ export function nodeSpan<T>(
       'gen_ai.request.model': model,
       'cvgs.node': node,
     },
-    work,
+    async (span) => {
+      try {
+        return await work(span);
+      } catch (error) {
+        const usage = stepUsageOf(error);
+        if (usage) {
+          span.setAttributes(usageAttributes(usage));
+          withNodeUsage(error, [...before, { node, ...usage, failed: true }]);
+        }
+        throw error;
+      }
+    },
   );
 }
 
@@ -58,14 +71,15 @@ export function nodeSpan<T>(
  * expressed in.
  */
 export function usageAttributes(
-  usage: LlmUsage,
-  attempts: number,
-): Record<string, number> {
+  usage: StepUsage,
+): Record<string, number | string> {
   return {
+    // The fallback's when it had the last word; the request names the step's own.
+    'gen_ai.response.model': usage.models.at(-1) ?? '',
     'gen_ai.usage.input_tokens': usage.inputTokens,
     'gen_ai.usage.output_tokens': usage.outputTokens,
     'gen_ai.usage.cache_read_tokens': usage.cacheReadTokens ?? 0,
     'gen_ai.usage.cache_write_tokens': usage.cacheWriteTokens ?? 0,
-    'cvgs.llm.attempts': attempts,
+    'cvgs.llm.attempts': usage.attempts,
   };
 }

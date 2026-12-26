@@ -7,14 +7,7 @@ import {
   sampleJobSpec,
   sampleTailored,
 } from './testing/fake-llm.js';
-import type { ModelRouting } from './routing.js';
 import type { PipelineDeps } from './state.js';
-
-const routing: ModelRouting = {
-  writerModel: 'writer-tier',
-  analystModel: 'analyst-tier',
-  extractorModel: 'extractor-tier',
-};
 
 /**
  * The writer places answered experience, and `profile-ingestion` folds what it
@@ -64,13 +57,16 @@ function output(
 ) {
   return {
     ...sampleTailored,
-    resume_object: { ...grounding, name: 'Ada Lovelace' },
+    resume_object: {
+      ...grounding,
+      summary: 'SRE who runs Kubernetes with Terraform',
+    },
     answer_placements: placements,
   };
 }
 
 function deps(llm: FakeLlm): PipelineDeps {
-  return { llm, routing, repairAttempts: 2 };
+  return { llm, repairAttempts: 2 };
 }
 
 const answers = [
@@ -143,6 +139,19 @@ describe('writer placement enforcement', () => {
     );
     // Bounded: the repair budget is spent, not looped through at writer prices.
     expect(llm.calls).toHaveLength(3);
+  });
+
+  it('asks once for an answer no bullet uses, and accepts that it has none', async () => {
+    const without = { value: output([]) };
+    const llm = new FakeLlm([without, without]);
+    const { result } = await makeWriter(deps(llm))({
+      ...input,
+      answers: [{ ...answers[0], answer: 'No, never used it there.' }],
+    });
+
+    expect(llm.calls).toHaveLength(2);
+    expect(llm.calls[1].messages.at(-1)?.content).toContain('terraform');
+    expect(result.answer_placements).toEqual([]);
   });
 
   it('refuses to place an answer the candidate tied to no role', async () => {

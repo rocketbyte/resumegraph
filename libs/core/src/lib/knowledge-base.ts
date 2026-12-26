@@ -64,9 +64,17 @@ const RULES: readonly Rule[] = [
     id: 'summary-tailored',
     dimension: 'content-sections',
     statement:
-      "Write the summary as 3-4 lines (40-70 words) in three moves: (1) who the candidate is professionally, in the target title's terms, with years of experience only when the dates support them; (2) the two or three strongest proofs for this role's must-haves, with a result where the candidate gave one; (3) what they bring to this team. No first person, no objective statement, no list of soft skills without evidence.",
+      'Write the summary in two to four sentences (35-60 words): (1) who the candidate is professionally and in what setting, with years of experience only when the resume states them; (2) the two or three strongest proofs for this role\'s must-haves, and any licence it requires; (3) for a change of field, what carries over. Say it in fresh words: a reader finds the bullets just below, so never copy one. No first person, no "seeking", no list of soft skills without evidence.',
     rationale:
       'The summary is the first thing read; a structured, specific one tells the recruiter in seconds why this person fits this job.',
+  },
+  {
+    id: 'strengths-only',
+    dimension: 'content-sections',
+    statement:
+      'State what the candidate did, never what they lack: no missing skill, no area to improve, no "without direct reports", no note of who checked or approved the work. Leave the limit out and keep the claim at its true size: someone who trains two colleagues "trains two colleagues", and does not "manage" them.',
+    rationale:
+      'A resume has seconds to show a fit; a limit the reader did not ask about spends them on a reason to say no.',
   },
   // --- format & ATS safety ---
   {
@@ -170,7 +178,7 @@ const RULES: readonly Rule[] = [
     id: 'no-keyword-stuffing',
     dimension: 'skills-keywords',
     statement:
-      'Do not stuff keywords. Keep skills a flat list grouped by type, with no rating bars or years-per-skill.',
+      'Do not stuff keywords. Keep skills a flat list grouped by type, with no rating bars or years-per-skill. List each skill once, as a skill and not a phrase of the posting, and a certification only under certifications.',
     rationale:
       'Stuffing and skill ratings read as padding and are ignored or penalized by reviewers.',
   },
@@ -227,7 +235,7 @@ const RULES: readonly Rule[] = [
     id: 'six-second-scan',
     dimension: 'recruiter-attractiveness',
     statement:
-      'Make the top third prove the target title; the headline mirrors the job title.',
+      'Make the top third prove the fit for the target title. The headline is the title the candidate holds or last held, exactly as the resume states it, then the two or three proven strengths this job asks for; never the posting’s title unless the candidate held it. When the job is in another field, name the move after the title: "Science Teacher moving into Customer Education".',
     rationale:
       'Recruiters triage in about six seconds; the top of the page decides the first cut.',
   },
@@ -250,6 +258,6 @@ const RULES: readonly Rule[] = [
 ];
 
 export const KNOWLEDGE_BASE: KnowledgeBase = KnowledgeBaseSchema.parse({
-  version: '2026.2',
+  version: '2026.5',
   rules: RULES,
 });

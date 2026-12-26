@@ -18,15 +18,24 @@ import {
  * The stream read at most once a frame: deltas arrive far faster than the eye
  * and each re-parse reads the whole text so far, so the newest text wins and
  * the frames in between are skipped.
+ *
+ * Text that does not go on from what was read is a second draft: the first is
+ * cleared at once, before the second has anything to show.
  */
 function useStreamed(text: string): StreamedResume {
   const [resume, setResume] = useState(EMPTY_STREAMED);
   const latest = useRef(text);
   latest.current = text;
+  const read = useRef('');
   useEffect(() => {
-    const frame = requestAnimationFrame(() =>
-      setResume((previous) => streamedResume(latest.current, previous)),
-    );
+    const frame = requestAnimationFrame(() => {
+      const now = latest.current;
+      const goesOn = now.startsWith(read.current);
+      read.current = now;
+      setResume((previous) =>
+        streamedResume(now, goesOn ? previous : EMPTY_STREAMED),
+      );
+    });
     return () => cancelAnimationFrame(frame);
   }, [text]);
   return resume;
@@ -113,7 +122,7 @@ const SectionTitle = ({ children }: { children: ReactNode }) => (
  * this order (its prompt says so) but reports none of it, so these are paced
  * for a typical run, and the last waits for the result however long it takes.
  */
-const PHASE_AT_MS = [0, 7000, 18000, 32000, 48000];
+const PHASE_AT_MS = [0, 900, 1800, 2700, 3600];
 
 /**
  * The tailored resume, written in view (#139, #152). A whole page beside a

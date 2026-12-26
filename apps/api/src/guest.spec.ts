@@ -18,8 +18,6 @@ import {
 import { makeGuestExpiry } from './account/guest-expiry.js';
 import { addressKey } from './metering/guest-limit.js';
 
-const routing = { writerModel: 'w', analystModel: 'a', extractorModel: 'e' };
-
 /*
  * The caller comes from test headers: `x-test-uid`, and `x-test-provider`,
  * which defaults to `anonymous` — a guest. The real guest gate runs around it.
@@ -41,7 +39,6 @@ function setup(
   const deps = buildDeps({
     llm: new FakeLlm(responses),
     runStore,
-    routing,
     meter: metering.meter,
     usageView: metering.usageView,
     identity,

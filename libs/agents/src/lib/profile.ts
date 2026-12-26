@@ -9,76 +9,40 @@ import {
   type MergePlan,
   type ResumeObject,
 } from '@resumegraph/core';
+import { aiStep, stepMessages, type AiSteps } from './ai-steps.js';
 import { callWithRepair } from './structured.js';
 import { nodeSpan, usageAttributes } from './node-span.js';
-import type { NodeUsage, PipelineDeps } from './state.js';
-
-/** Usage for a profile call (same shape as a node, without the node tag). */
-export type ProfileUsage = Omit<NodeUsage, 'node'>;
+import type { PipelineDeps } from './state.js';
+import { withStepUsage, type StepUsage } from './step-usage.js';
 
 /* ------------------------------------------------------------------ *
  * profile_structurer — resume text → a structured resume
  * ------------------------------------------------------------------ */
 
-/**
- * Deliberately NOT the writer's prompt with the job removed.
- *
- * The writer's job is to REWRITE toward a target using the candidate's answers.
- * This one has no target and no answers: it re-shapes one document into the
- * product's structure and adds nothing. So it says so in the strongest terms
- * available, and the `GUIDE` is **not** injected — the guide is a rulebook about
- * how a tailored resume should READ (quantify, use posting keywords, cut the
- * weak verbs), and applying it here would be an instruction to improve the text,
- * which is an instruction to write.
- */
-export const PROFILE_STRUCTURER_SYSTEM =
-  'You convert one resume document into a structured object. This is a ' +
-  'TRANSCRIPTION task, not a writing task.\n\n' +
-  'Copy what the document says. Do NOT rewrite, improve, summarize, expand, ' +
-  'or re-word any bullet, title, or summary — reproduce the wording as it ' +
-  'appears. Do NOT add a role, a bullet, a date, a degree, a skill, or a ' +
-  'metric the document does not contain. If a field is absent from the ' +
-  'document, leave it absent: an empty summary is correct when the document ' +
-  'has none, and a missing email is correct when the document shows none. ' +
-  'Never guess a date; if a document gives only a year, use that year.\n\n' +
-  'Output the structured resume object (name, contact, links, headline, ' +
-  'summary, skills grouped by category, experience entries with ' +
-  'company/title/location/start/end/bullets/tech, education entries with ' +
-  'school/degree/field/location/start/end, certifications).';
-
-export function profileStructurerMessages(resumeText: string): LlmMessage[] {
-  return [
-    { role: 'system', content: PROFILE_STRUCTURER_SYSTEM },
-    { role: 'user', content: `RESUME DOCUMENT:\n${resumeText}` },
-  ];
-}
-
 export interface StructureOutput {
   resume: ResumeObject;
-  usage: ProfileUsage;
+  usage: StepUsage;
 }
 
 /**
  * `profile_structurer`: one document, one grounded call, one structured resume.
  *
- * Routed to the **extractor** tier. This is the same class of work
- * `resume-extractor` already does one level down — not "what does this PDF say"
- * but "what shape does what it says have" — and routing it to the writer tier
- * would pay writer prices for extraction.
+ * The same class of work `resume-extractor` does one level down: not "what does
+ * this PDF say" but "what shape does what it says have".
  */
 export function makeProfileStructurer(deps: PipelineDeps) {
   return async (resumeText: string): Promise<StructureOutput> => {
-    const model = deps.routing.extractorModel;
-    return nodeSpan(deps, 'profile_structurer', model, async (span) => {
-      const { value, usage, attempts } = await callWithRepair(
+    const step = aiStep('profile_structurer', deps.steps);
+    return nodeSpan(deps, 'profile_structurer', step.model, async (span) => {
+      const { value, usage } = await callWithRepair(
         deps.llm,
         ResumeObjectSchema,
-        profileStructurerMessages(resumeText),
-        { model },
-        deps.repairAttempts,
+        stepMessages(step, { resume: resumeText }),
+        step,
+        { maxRepairs: deps.repairAttempts },
       );
       span.setAttributes({
-        ...usageAttributes(usage, attempts),
+        ...usageAttributes(usage),
         // Counts only. Never a title, an employer, or a bullet.
         'cvgs.entries': value.experience.length,
       });
@@ -91,25 +55,6 @@ export function makeProfileStructurer(deps: PipelineDeps) {
  * profile_merger — which incoming entry is which existing one
  * ------------------------------------------------------------------ */
 
-export const PROFILE_MERGER_SYSTEM =
-  'You decide which roles in an INCOMING resume are the same roles already in ' +
-  'an EXISTING career record.\n\n' +
-  'You do not write anything. Your entire output is a set of decisions over ' +
-  'the identifiers you were given:\n' +
-  '- For each incoming entry you are asked about: either it is the same role ' +
-  'as one existing entry (give that entry’s identifier), or it is a role ' +
-  'the record does not hold (give no identifier).\n' +
-  '- For each incoming bullet: either an existing bullet already states the ' +
-  'same thing (give that bullet’s identifier), or it does not.\n\n' +
-  'Two entries are the SAME role when they are one continuous job at one ' +
-  'employer. A promotion at the same employer is a DIFFERENT entry. Two ' +
-  'separate stints at the same employer are DIFFERENT entries. Differing ' +
-  'dates or a differing job title do NOT stop two entries being the same role ' +
-  'if they plainly describe one job — the disagreement is recorded and the ' +
-  'candidate resolves it.\n\n' +
-  'Only use identifiers that appear in the input. Never output an identifier ' +
-  'you were not given.';
-
 /**
  * The two sides, rendered as addressable text.
  *
@@ -117,7 +62,7 @@ export const PROFILE_MERGER_SYSTEM =
  * bullets. Contact details, links and education are not part of the question and
  * would be tokens spent to no purpose — and PII sent for no reason.
  */
-function renderSide(label: string, resume: ResumeObject): string {
+function renderSide(resume: ResumeObject): string {
   const entries = resume.experience.map((exp, i) => {
     const bullets = exp.bullets
       .map((b, bi) => `    ${bulletRef(i, bi)}: ${b}`)
@@ -127,34 +72,24 @@ function renderSide(label: string, resume: ResumeObject): string {
       (bullets ? `\n${bullets}` : '')
     );
   });
-  return `${label}:\n${entries.join('\n') || '  (none)'}`;
+  return entries.join('\n') || '  (none)';
 }
 
+/**
+ * The existing record leads: one candidate folds MANY documents into ONE
+ * record, so the record is the part that repeats across calls.
+ */
 export function profileMergerMessages(
   existing: ResumeObject,
   incoming: ResumeObject,
   residue: readonly string[],
+  steps?: AiSteps,
 ): LlmMessage[] {
-  return [
-    { role: 'system', content: PROFILE_MERGER_SYSTEM },
-    {
-      /*
-       * The existing record leads and carries the cache breakpoint, the same
-       * stable-prefix-first ordering the writer and the cover letter use: one
-       * candidate folds MANY documents into ONE record, so the record is the
-       * part that repeats across calls.
-       */
-      role: 'user',
-      content: renderSide('EXISTING CAREER RECORD', existing),
-      cacheBreakpoint: true,
-    },
-    {
-      role: 'user',
-      content:
-        `${renderSide('INCOMING RESUME', incoming)}\n\n` +
-        `DECIDE ONLY THESE INCOMING ENTRIES: ${residue.join(', ')}`,
-    },
-  ];
+  return stepMessages(aiStep('profile_merger', steps), {
+    existing: renderSide(existing),
+    incoming: renderSide(incoming),
+    undecided: residue.join(', '),
+  });
 }
 
 export interface MergeDecisionInput {
@@ -165,7 +100,7 @@ export interface MergeDecisionInput {
 export interface MergeDecisionOutput {
   plan: MergePlan;
   /** Absent when the deterministic rules settled everything — no call was made. */
-  usage?: ProfileUsage;
+  usage?: StepUsage;
 }
 
 /**
@@ -188,14 +123,14 @@ export function makeProfileMerger(deps: PipelineDeps) {
     const { plan, residue } = matchDeterministically(existing, incoming);
     if (residue.length === 0) return { plan };
 
-    const model = deps.routing.analystModel;
-    return nodeSpan(deps, 'profile_merger', model, async (span) => {
-      const { value, usage, attempts } = await callWithRepair(
+    const step = aiStep('profile_merger', deps.steps);
+    return nodeSpan(deps, 'profile_merger', step.model, async (span) => {
+      const { value, usage } = await callWithRepair(
         deps.llm,
         MergePlanSchema,
-        profileMergerMessages(existing, incoming, residue),
-        { model },
-        deps.repairAttempts,
+        profileMergerMessages(existing, incoming, residue, deps.steps),
+        step,
+        { maxRepairs: deps.repairAttempts },
       );
 
       /*
@@ -221,10 +156,12 @@ export function makeProfileMerger(deps: PipelineDeps) {
       };
 
       const check = validatePlan(merged, existing, incoming);
-      if (!check.ok) throw new InvalidMergePlanError(check.reason);
+      if (!check.ok) {
+        throw withStepUsage(new InvalidMergePlanError(check.reason), usage);
+      }
 
       span.setAttributes({
-        ...usageAttributes(usage, attempts),
+        ...usageAttributes(usage),
         'cvgs.residue': residue.length,
         'cvgs.matched': merged.entries.filter((e) => e.same_as).length,
       });

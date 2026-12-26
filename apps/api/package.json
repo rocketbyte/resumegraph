@@ -173,6 +173,26 @@
           ]
         }
       },
+      "ai-benchmark": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "options": {
+          "cwd": "{workspaceRoot}",
+          "command": "npx jiti apps/api/src/dev/ai-benchmark.ts"
+        }
+      },
+      "ai-prompts": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "options": {
+          "cwd": "{workspaceRoot}",
+          "command": "npx jiti apps/api/src/dev/ai-prompts.ts"
+        }
+      },
       "test-firestore": {
         "executor": "nx:run-commands",
         "options": {

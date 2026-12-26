@@ -59,7 +59,10 @@ export interface UseRun {
    * `null` when tailoring from the career record.
    */
   sourceText: string | null;
-  /** The writer's output so far, as streamed: the resume's JSON, growing. */
+  /**
+   * The writer's output so far, as streamed: the resume's JSON, growing. Starts
+   * over when the writer does.
+   */
   progress: string;
   /** The ORIGINAL resume's match, from `gap_analyst`. */
   matchScore: number | null;
@@ -191,6 +194,7 @@ export function useRun(client: TailorClient): UseRun {
           },
           (delta) => setProgress((p) => p + delta),
           setMatchScoreAfter,
+          () => setProgress(''),
         );
         setResult(tailored);
         setPhase('review');
@@ -286,6 +290,7 @@ export function useRun(client: TailorClient): UseRun {
             id,
             (delta) => setProgress((p) => p + delta),
             setMatchScoreAfter,
+            () => setProgress(''),
           );
           setResult(tailored);
           setPhase('review');

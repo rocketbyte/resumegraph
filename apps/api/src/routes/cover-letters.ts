@@ -23,7 +23,8 @@ import {
 import { exportSubjectPrefix } from '../export/cache.js';
 import { invalidRequest, readBody, notFound } from './http.js';
 import { releaseReservation } from '../metering/release.js';
-import { logUsage } from '../usage-log.js';
+import { logFailedUsage, logUsage } from '../usage-log.js';
+import { sendDraft } from './draft-stream.js';
 import { devDetail } from '../runtime.js';
 
 /**
@@ -68,6 +69,7 @@ export function coverLetterRoutes(deps: ApiDeps): Hono {
        * is the app sending it again.
        */
       const fail = async (err: unknown, code: string) => {
+        logFailedUsage({ run_id: subjectId ?? 'posting' }, err);
         await deps.reportFailure(err, {
           process: 'cover_letter.generate',
           ownerId: owner,
@@ -88,8 +90,8 @@ export function coverLetterRoutes(deps: ApiDeps): Hono {
         subjectId = run_id;
         let letter;
         for await (const ev of deps.pipeline.coverLetter(input)) {
-          if (ev.type === 'delta') {
-            await stream.writeSSE({ event: 'delta', data: ev.text });
+          if (ev.type !== 'result') {
+            await sendDraft(stream, ev);
           } else {
             letter = ev.letter;
             logUsage(

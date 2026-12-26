@@ -1,22 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { ResumeObject } from '@resumegraph/core';
+import { aiStep } from './ai-steps.js';
 import { FakeLlm } from './testing/fake-llm.js';
 import {
   InvalidMergePlanError,
   makeProfileMerger,
   makeProfileStructurer,
-  PROFILE_STRUCTURER_SYSTEM,
   profileMergerMessages,
 } from './profile.js';
 import type { PipelineDeps } from './state.js';
 
-const routing = {
-  writerModel: 'writer-x',
-  analystModel: 'analyst-x',
-  extractorModel: 'extractor-x',
-};
-
-const deps = (llm: FakeLlm): PipelineDeps => ({ llm, routing });
+const deps = (llm: FakeLlm): PipelineDeps => ({ llm });
 
 function resume(over: Partial<ResumeObject> = {}): ResumeObject {
   return {
@@ -49,19 +43,14 @@ const role = (over = {}) => ({
 });
 
 describe('profile_structurer', () => {
-  it('runs on the extractor tier — this is extraction, not writing', async () => {
-    const llm = new FakeLlm([{ value: resume() }]);
-    await makeProfileStructurer(deps(llm))('Ada Lovelace\nSRE at Acme');
-    expect(llm.calls[0].model).toBe('extractor-x');
-  });
-
-  it('is instructed to transcribe, not improve', async () => {
+  it('is instructed to transcribe, not improve', () => {
+    const { system } = aiStep('profile_structurer');
     // The GUIDE is a rulebook about how a TAILORED resume should read. Injecting
     // it here would be an instruction to improve the text, which is an
     // instruction to write.
-    expect(PROFILE_STRUCTURER_SYSTEM).toMatch(/TRANSCRIPTION task/);
-    expect(PROFILE_STRUCTURER_SYSTEM).toMatch(/Do NOT rewrite/);
-    expect(PROFILE_STRUCTURER_SYSTEM).not.toMatch(/quantif/i);
+    expect(system).toMatch(/TRANSCRIPTION task/);
+    expect(system).toMatch(/Do NOT rewrite/);
+    expect(system).not.toMatch(/quantif/i);
   });
 
   it('reports counts on its span and never resume content', async () => {
@@ -129,7 +118,6 @@ describe('profile_merger', () => {
     const sent = llm.calls[0].messages.map((m) => m.content).join('\n');
     // Globex was decided by the rules — it is not in the question.
     expect(sent).toMatch(/DECIDE ONLY THESE INCOMING ENTRIES: experience\.0$/m);
-    expect(llm.calls[0].model).toBe('analyst-x');
   });
 
   it('rejects a plan naming an identifier that was not in its input', async () => {
@@ -195,18 +183,5 @@ describe('profile_merger', () => {
     expect(sent).not.toContain('ada@example.com');
     expect(sent).not.toContain('UCL');
     expect(sent).toContain('experience.0');
-  });
-
-  it('puts the cache breakpoint on the record, which is what repeats', async () => {
-    // One candidate folds MANY documents into ONE record, so the record is the
-    // stable prefix — the same ordering the writer and the cover letter use.
-    const messages = profileMergerMessages(
-      resume({ experience: [role()] }),
-      resume({ experience: [role({ company: 'Globex' })] }),
-      ['experience.0'],
-    );
-    const marked = messages.filter((m) => m.cacheBreakpoint);
-    expect(marked).toHaveLength(1);
-    expect(marked[0].content).toContain('EXISTING CAREER RECORD');
   });
 });

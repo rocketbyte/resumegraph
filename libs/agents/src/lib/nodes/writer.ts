@@ -1,12 +1,19 @@
 import {
   TailoredResumeSchema,
-  describeUnsupported,
-  describeViolations,
   asResumeObject,
   enforceBulletBudget,
+  groundLocations,
   groundSkills,
+  keepTitles,
+  leadWithProof,
+  ownHeadline,
   placementViolations,
   qualitySignals,
+  rolesLeftOut,
+  roomForMore,
+  dropOversight,
+  tidySkills,
+  unplacedAnswers,
   unsupportedClaims,
   type AnswerAttribution,
   type GapReport,
@@ -14,10 +21,12 @@ import {
   type ResumeObject,
   type TailoredResume,
 } from '@resumegraph/core';
-import { callWithRepair } from '../structured.js';
+import { callWithRepair, type DraftEvent } from '../structured.js';
+import { aiStep, CORRECTIONS } from '../ai-steps.js';
 import { writerMessages, type WriterAnswer } from '../prompts.js';
 import { nodeSpan, usageAttributes } from '../node-span.js';
-import type { NodeUsage, PipelineDeps } from '../state.js';
+import type { PipelineDeps } from '../state.js';
+import type { NodeUsage } from '../step-usage.js';
 
 export interface WriterInput {
   resume_text: string;
@@ -41,8 +50,8 @@ export interface WriterOutput {
 
 /**
  * `writer`: rewrite grounded only in the resume + answers, emitting the structured
- * `TailoredResume`. When `onDelta` is supplied it streams incremental text during
- * the 60-120s rewrite (the final validated value is still returned).
+ * `TailoredResume`. When `onDraft` is supplied it streams incremental text during
+ * the rewrite (the final validated value is still returned).
  *
  * The reported unit of work encloses the WHOLE call, not just its start. This is
  * the longest and most expensive step in the product, and a span that ended when
@@ -58,9 +67,9 @@ export interface WriterOutput {
 export function makeWriter(deps: PipelineDeps) {
   return async (
     input: WriterInput,
-    onDelta?: (text: string) => void,
+    onDraft?: (event: DraftEvent) => void,
   ): Promise<WriterOutput> => {
-    const model = deps.routing.writerModel;
+    const step = aiStep('writer', deps.steps);
     const grounding = input.grounding;
     const attributions = new Map<string, AnswerAttribution | undefined>(
       input.answers.map((a) => [a.requirement_id, a.attribution]),
@@ -74,11 +83,25 @@ export function makeWriter(deps: PipelineDeps) {
       keywords: input.job_spec.requirements.flatMap((r) => r.keywords),
     };
 
-    return nodeSpan(deps, 'writer', model, async (span) => {
+    const answered = new Set(input.answers.map((a) => a.requirement_id));
+    const proven = input.job_spec.requirements.filter(
+      (r) =>
+        r.priority === 'must_have' &&
+        (answered.has(r.id) ||
+          input.gap_report.matches.some(
+            (m) => m.requirement_id === r.id && m.evidence !== 'none',
+          )),
+    );
+
+    return nodeSpan(deps, 'writer', step.model, async (span) => {
+      let drafts = 0;
       let rejected = 0;
+      let rolesAskedFor = 0;
+      /* Once each: an answer that only says "never" has no bullet to become. */
+      const askedToPlace = new Set<string>();
       /* Per kind, summed across attempts — what the model tried to invent. */
       const unsupported: Record<string, number> = {};
-      const { value, usage, attempts } = await callWithRepair(
+      const { value, usage } = await callWithRepair(
         deps.llm,
         TailoredResumeSchema,
         writerMessages(
@@ -86,60 +109,119 @@ export function makeWriter(deps: PipelineDeps) {
           input.gap_report,
           input.answers,
           input.resume_text,
+          deps.steps,
         ),
-        { model, stream: Boolean(onDelta), onDelta },
-        deps.repairAttempts,
-        /*
-         * ONE correction for every honesty rule, so a response with a
-         * misplaced answer AND an invented figure costs one repair, not two.
-         * Style is never repaired here — it is measured below.
-         */
-        (tailored) => {
-          const complaints: string[] = [];
-          if (grounding) {
-            const violations = placementViolations(
-              /*
-               * Widened: the writer's schema omits `custom_sections` so the
-               * model cannot emit a section it did not ground, while every
-               * consumer takes the full resume. A written resume has none.
-               */
-              asResumeObject(tailored.resume_object),
-              tailored.answer_placements,
-              attributions,
-              grounding,
+        step,
+        {
+          maxRepairs: deps.repairAttempts,
+          onDraft,
+          verify:
+            /*
+             * ONE correction for every honesty rule, so a response with a
+             * misplaced answer AND an invented figure costs one repair, not two.
+             * Style alone is measured below, except a first-person word.
+             */
+            (tailored) => {
+              const complaints: string[] = [];
+              if (grounding) {
+                const violations = placementViolations(
+                  /*
+                   * Widened: the writer's schema omits `custom_sections` so the
+                   * model cannot emit a section it did not ground, while every
+                   * consumer takes the full resume. A written resume has none.
+                   */
+                  asResumeObject(tailored.resume_object),
+                  tailored.answer_placements,
+                  attributions,
+                  grounding,
+                );
+                rejected += violations.length;
+                if (violations.length > 0)
+                  complaints.push(CORRECTIONS.misplaced(violations));
+              }
+              const claims = unsupportedClaims(
+                tailored.resume_object,
+                claimSources,
+              );
+              for (const [kind, where] of Object.entries(claims)) {
+                unsupported[kind] = (unsupported[kind] ?? 0) + where.length;
+              }
+              const correction = CORRECTIONS.unsupported(claims);
+              if (correction) complaints.push(correction);
+              return complaints.length > 0 ? complaints.join('\n\n') : null;
+            },
+          /*
+           * A resume without an old internship, or with a stray "my", is worth
+           * having: these are asked for, and never fail the run.
+           */
+          improve: (tailored) => {
+            const requests: string[] = [];
+            if (grounding) {
+              const leftOut = rolesLeftOut(
+                tailored.resume_object,
+                input.resume_text,
+                grounding,
+              );
+              rolesAskedFor += leftOut;
+              if (leftOut > 0) requests.push(CORRECTIONS.rolesLeftOut(leftOut));
+              const unplaced = unplacedAnswers(
+                asResumeObject(tailored.resume_object),
+                tailored.answer_placements,
+                attributions,
+                grounding,
+              ).filter((id) => !askedToPlace.has(id));
+              unplaced.forEach((id) => askedToPlace.add(id));
+              if (unplaced.length > 0)
+                requests.push(CORRECTIONS.unplaced(unplaced));
+            }
+            const { first_person } = qualitySignals(
+              tailored.resume_object,
+              input.job_spec,
             );
-            rejected += violations.length;
-            if (violations.length > 0)
-              complaints.push(describeViolations(violations));
-          }
-          const claims = unsupportedClaims(
-            tailored.resume_object,
-            claimSources,
-          );
-          for (const [kind, where] of Object.entries(claims)) {
-            unsupported[kind] = (unsupported[kind] ?? 0) + where.length;
-          }
-          const correction = describeUnsupported(claims);
-          if (correction) complaints.push(correction);
-          return complaints.length > 0 ? complaints.join('\n\n') : null;
+            if (first_person > 0) requests.push(CORRECTIONS.firstPerson);
+            // The first draft only: a later one would go to the dearer model.
+            if (++drafts === 1) {
+              const { roles, unproven } = roomForMore(
+                tailored.resume_object,
+                input.resume_text,
+                proven,
+              );
+              if (roles.length + unproven.length > 0)
+                requests.push(CORRECTIONS.thin(roles, unproven));
+            }
+            return requests.length > 0 ? requests.join('\n\n') : null;
+          },
         },
       );
 
-      const { tailored: budgeted, trimmed } = enforceBulletBudget(value);
+      const { tailored: budgeted, trimmed } = enforceBulletBudget(
+        leadWithProof(value, input.job_spec),
+      );
       const { resume: grounded, dropped } = groundSkills(
-        budgeted.resume_object,
+        groundLocations(
+          grounding
+            ? keepTitles(budgeted.resume_object, input.resume_text, grounding)
+            : budgeted.resume_object,
+          input.resume_text,
+        ),
         claimSources,
       );
-      const result = { ...budgeted, resume_object: grounded };
+      const result = {
+        ...budgeted,
+        resume_object: dropOversight(
+          tidySkills(ownHeadline(grounded, input.job_spec.title)),
+        ),
+      };
       const signals = qualitySignals(result.resume_object, input.job_spec);
 
       span.setAttributes({
-        ...usageAttributes(usage, attempts),
+        ...usageAttributes(usage),
         'cvgs.answers': input.answers.length,
         'cvgs.still_missing': result.still_missing.length,
         // Counts only — never an employer, a requirement, or a bullet.
         'cvgs.placements': result.answer_placements.length,
         'cvgs.placements_rejected': rejected,
+        'cvgs.roles_asked_for': rolesAskedFor,
         'cvgs.unsourced_figures': unsupported['figures'] ?? 0,
         'cvgs.unknown_employers': unsupported['employers'] ?? 0,
         'cvgs.unsupported_titles': unsupported['titles'] ?? 0,

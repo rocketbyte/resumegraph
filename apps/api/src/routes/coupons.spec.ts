@@ -23,7 +23,6 @@ async function build() {
     buildDeps({
       llm: new FakeLlm([]),
       runStore: createInMemoryRunStore(),
-      routing: { writerModel: 'w', analystModel: 'a', extractorModel: 'e' },
       subscriptionStore,
       couponStore,
       meter: createMeter(counters, subscriptionStore),

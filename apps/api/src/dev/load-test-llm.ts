@@ -30,8 +30,7 @@ const jittered = (ms: number) => ms * (0.75 + Math.random() * 0.5);
 /**
  * A stand-in model for load testing a staging deployment
  * (`production-capacity`, #98): every call answers with the canned sample that
- * fits its schema, after a realistic wait, streaming a delta every second like
- * the writer does. It exercises instances, concurrency, Firestore and the
+ * fits its schema, after a realistic wait, streaming a delta every second. It exercises instances, concurrency, Firestore and the
  * stream — everything but the provider's bill.
  *
  * Selected by `CVGS_LLM=fake`, which a deployed runtime refuses unless

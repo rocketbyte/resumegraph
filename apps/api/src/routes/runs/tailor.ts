@@ -15,9 +15,9 @@ import { linkDocumentTo } from '../application-links.js';
 import { modelBusyResponse } from '../model-busy.js';
 import { invalidRequest, readBody, notFound } from '../http.js';
 import { releaseReservation } from '../../metering/release.js';
-import { logUsage } from '../../usage-log.js';
+import { logFailedUsage, logUsage } from '../../usage-log.js';
 import { devDetail } from '../../runtime.js';
-import type { RunContext } from './context.js';
+import { hasRoles, type RunContext } from './context.js';
 import { runWriter } from './write.js';
 
 /**
@@ -30,7 +30,7 @@ export function registerTailorRoutes(
   deps: ApiDeps,
   ctx: RunContext,
 ): void {
-  const { reserveRun, markFailed, grounding, runGrounding } = ctx;
+  const { reserveRun, markFailed, grounding, rolesInReport } = ctx;
   const { rewrite, writeUnattended } = runWriter(deps, ctx);
 
   /**
@@ -47,9 +47,11 @@ export function registerTailorRoutes(
     reservation: Reservation,
   ): Promise<Response> {
     try {
+      const record = await grounding(owner);
       const { job_spec, gap_report, usage } = await deps.pipeline.analyze(
         resumeText,
         jobText,
+        { rolesKnown: hasRoles(record) },
       );
       for (const u of usage) logUsage({ run_id: run.run_id }, u.node, u);
       await deps.runStore.update(run.run_id, owner, {
@@ -64,7 +66,7 @@ export function registerTailorRoutes(
         questions: deriveQuestions(
           gap_report,
           job_spec,
-          await runGrounding(owner, { gap_report }),
+          hasRoles(record) ? record : rolesInReport(gap_report),
         ),
         // Projection of the spec analyze already produced — no extra LLM call.
         job: summarizeJob(job_spec),
@@ -88,6 +90,7 @@ export function registerTailorRoutes(
     reservation: Reservation,
     err: unknown,
   ): Promise<Response> {
+    logFailedUsage({ run_id: run.run_id }, err);
     const reference = await deps.reportFailure(err, {
       process: 'run.analyze',
       subjectId: run.run_id,
@@ -148,7 +151,7 @@ export function registerTailorRoutes(
     if (!jobText?.trim()) return c.json({ error: 'no_posting' }, 400);
 
     /* The record is read only when it is the source: a supplied document
-       never needed it, and analysis reads it again for the questions. */
+       never needs it, and analysis reads it again for the questions. */
     let resumeText = parsed.data.resume_text;
     if (resumeText === undefined) {
       const record = await grounding(owner);
@@ -273,6 +276,7 @@ export function registerTailorRoutes(
       const { job_spec, gap_report, usage } = await deps.pipeline.analyze(
         resumeText,
         jobText,
+        { rolesKnown: true },
       );
       for (const u of usage) logUsage({ run_id: run.run_id }, u.node, u);
       analyzed = await deps.runStore.update(run.run_id, owner, {

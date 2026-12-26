@@ -24,7 +24,6 @@ function app(
       llm: new FakeLlm([sampleJobSpec, sampleGapReport]),
       runStore: createInMemoryRunStore(),
       profileStore,
-      routing: { writerModel: 'w', analystModel: 'a', extractorModel: 'e' },
       owner,
     }),
   );
@@ -72,7 +71,6 @@ describe('GET /me', () => {
           llm: new FakeLlm([]),
           runStore: createInMemoryRunStore(),
           profileStore: store,
-          routing: { writerModel: 'w', analystModel: 'a', extractorModel: 'e' },
           identity: () => ({ uid: 'user-7', email }),
         }),
       );

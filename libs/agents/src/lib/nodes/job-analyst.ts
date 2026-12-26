@@ -1,6 +1,6 @@
 import { JobSpecSchema } from '@resumegraph/core';
 import { callWithRepair } from '../structured.js';
-import { jobAnalystMessages } from '../prompts.js';
+import { aiStep, stepMessages } from '../ai-steps.js';
 import { nodeSpan, usageAttributes } from '../node-span.js';
 import type { AnalyzeStateType, PipelineDeps } from '../state.js';
 
@@ -9,17 +9,17 @@ export function makeJobAnalyst(deps: PipelineDeps) {
   return async (
     state: AnalyzeStateType,
   ): Promise<Partial<AnalyzeStateType>> => {
-    const model = deps.routing.extractorModel;
-    return nodeSpan(deps, 'job_analyst', model, async (span) => {
-      const { value, usage, attempts } = await callWithRepair(
+    const step = aiStep('job_analyst', deps.steps);
+    return nodeSpan(deps, 'job_analyst', step.model, async (span) => {
+      const { value, usage } = await callWithRepair(
         deps.llm,
         JobSpecSchema,
-        jobAnalystMessages(state.job_text),
-        { model },
-        deps.repairAttempts,
+        stepMessages(step, { posting: state.job_text }),
+        step,
+        { maxRepairs: deps.repairAttempts },
       );
       span.setAttributes({
-        ...usageAttributes(usage, attempts),
+        ...usageAttributes(usage),
         'cvgs.requirements': value.requirements.length,
       });
       return {

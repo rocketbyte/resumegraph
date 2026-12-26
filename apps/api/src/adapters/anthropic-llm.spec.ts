@@ -84,7 +84,7 @@ const call = async (response: unknown = message({ ok: true })) => {
       { role: 'system', content: 'SYSTEM' },
       { role: 'user', content: 'USER' },
     ],
-    { model: 'claude-opus-4-8' },
+    { model: 'claude-haiku-5-5', thinking: 'off', effort: 'medium' },
   );
 };
 
@@ -103,25 +103,26 @@ describe('request shape', () => {
     });
   });
 
-  it('states whether the model reasons instead of inheriting its default', async () => {
+  it('states whether the model reasons, and how hard it works', async () => {
     await call();
-    expect(constructed[0]['thinking']).toEqual({ type: 'disabled' });
+    expect(constructed[0]).toMatchObject({
+      thinking: { type: 'disabled' },
+      outputConfig: { effort: 'medium' },
+    });
   });
 });
 
 describe('prompt cache breakpoints', () => {
-  it('marks the system block, shared by every user, and the last block', async () => {
+  it('marks the system block, shared by every user, and nothing else', async () => {
     await call();
 
     const sent = sentMessages();
 
-    // The system block carries the system prompt and the schema — the same for
-    // every candidate — so it is its own entry; the last block serves repairs.
+    // The system block carries the system prompt and the schema, the same for
+    // every candidate. Marking more is paid for on every call, so a step asks.
     expect(sent[0].role).toBe('system');
     expect(sent[0].content[0].cache_control).toEqual({ type: 'ephemeral' });
-    expect(sent.at(-1)?.content.at(-1)?.cache_control).toEqual({
-      type: 'ephemeral',
-    });
+    expect(sent.at(-1)?.content.at(-1)?.cache_control).toBeUndefined();
   });
 
   it('also marks a caller-declared stable-prefix boundary', async () => {
@@ -134,24 +135,47 @@ describe('prompt cache breakpoints', () => {
         { role: 'user', content: 'RESUME', cacheBreakpoint: true },
         { role: 'user', content: 'THIS POSTING' },
       ],
-      { model: 'claude-sonnet-5' },
+      { model: 'claude-sonnet-5', thinking: 'off' },
     );
 
     const marked = sentMessages().map((m) => m.content[0].cache_control);
-    // Three of the four allowed: shared head, this candidate's resume, the tail.
     expect(marked).toEqual([
       { type: 'ephemeral' },
       { type: 'ephemeral' },
-      { type: 'ephemeral' },
+      undefined,
     ]);
   });
+});
 
-  it('does not request an extended TTL for a prefix holding resume text', async () => {
-    await call();
-    const sent = sentMessages();
-    expect(sent.at(-1)?.content.at(-1)?.cache_control).not.toHaveProperty(
-      'ttl',
+describe('streaming', () => {
+  it('hands on text while the answer is still being written', async () => {
+    let finish = () => undefined as void;
+    invokeSpy.mockImplementationOnce(async (...args: unknown[]) => {
+      const { callbacks } = args[1] as {
+        callbacks: { handleLLMNewToken: (text: string) => void }[];
+      };
+      callbacks[0].handleLLMNewToken('{"ok":');
+      await new Promise<void>((resolve) => (finish = resolve));
+      callbacks[0].handleLLMNewToken('true}');
+      return message({ ok: true });
+    });
+    const { createAnthropicLlm } = await import('./anthropic-llm.js');
+    const received: string[] = [];
+    const answer = createAnthropicLlm('test-key').structured(
+      Schema,
+      [{ role: 'user', content: 'USER' }],
+      {
+        model: 'claude-haiku-5-5',
+        thinking: 'off',
+        stream: true,
+        onDelta: (text) => received.push(text),
+      },
     );
+
+    await vi.waitFor(() => expect(received).toEqual(['{"ok":']));
+    finish();
+    expect((await answer).value).toEqual({ ok: true });
+    expect(received.join('')).toBe('{"ok":true}');
   });
 });
 
@@ -193,6 +217,7 @@ describe('validation failures feed the repair loop', () => {
     expect(error).toBeInstanceOf(ValidationError);
     expect((error as ValidationError).output).toEqual(rejected);
     expect((error as ValidationError).issues.length).toBeGreaterThan(0);
+    expect((error as ValidationError).usage?.outputTokens).toBe(700);
   });
 
   it('carries text that is not JSON as-is', async () => {
@@ -209,6 +234,17 @@ describe('validation failures feed the repair loop', () => {
   });
 });
 
+describe('an answer the provider says does not match the schema', () => {
+  it('is discarded and counts as a rejected attempt', async () => {
+    const error = await call(
+      message({ ok: true }, {}, 'schema_enforcement_failed'),
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ValidationError);
+    expect((error as ValidationError).output).toBeUndefined();
+    expect((error as ValidationError).usage?.outputTokens).toBe(700);
+  });
+});
+
 describe('an incomplete response is not a repair candidate', () => {
   it.each(['max_tokens', 'refusal'] as const)(
     'raises a typed error when the provider stopped for %s',
@@ -219,6 +255,15 @@ describe('an incomplete response is not a repair candidate', () => {
       expect(error).toBeInstanceOf(LlmIncompleteOutputError);
       expect(error).not.toBeInstanceOf(ValidationError);
       expect((error as LlmIncompleteOutputError).stopReason).toBe(stopReason);
+      // Billed all the same.
+      expect((error as LlmIncompleteOutputError).usage?.outputTokens).toBe(700);
+
+      // LangChain names the reason differently when the answer was streamed.
+      const streamed = message({ ok: true });
+      Object.assign(streamed.raw, {
+        response_metadata: { finish_reason: stopReason },
+      });
+      await expect(call(streamed)).rejects.toMatchObject({ stopReason });
     },
   );
 });

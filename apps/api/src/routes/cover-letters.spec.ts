@@ -22,12 +22,6 @@ import {
   sampleJobSpec,
 } from '../testing/fake-llm.js';
 
-const routing = {
-  writerModel: 'writer-x',
-  analystModel: 'analyst-x',
-  extractorModel: 'extractor-x',
-};
-
 const jsonOf = async <T>(res: Response): Promise<T> => (await res.json()) as T;
 
 /** A run that has completed the interview (has job_spec + answers), ready for a letter. */
@@ -74,7 +68,6 @@ function makeApp(opts: Opts = {}) {
       ...(opts.careerProfileStore && {
         careerProfileStore: opts.careerProfileStore,
       }),
-      routing,
       meter: opts.meter ?? createTestMetering().meter,
       usageView: async () => ({
         plan: 'free',

@@ -3,7 +3,6 @@ import {
   makeProfileMerger,
   makeProfileStructurer,
   makeResumeTranslator,
-  type ModelRouting,
   type Pipeline,
 } from '@resumegraph/agents';
 import type { Context } from 'hono';
@@ -180,25 +179,6 @@ import { makeRateLimit, type RateLimit } from './metering/rate-limit.js';
 import { Sentry, sentryTracer, setOwner, traceStore } from './telemetry.js';
 
 /**
- * Per-node model routing from env (concrete ids resolved here, not in the graph).
- *
- * Defaults chosen from measurement, not habit — see `llm-cost-optimization`.
- * Output tokens are ~71% of a run's cost, so the tier per node dominates the
- * bill: `job_analyst` does mechanical extraction and runs on the cheapest tier,
- * `gap_analyst` makes the strong/partial/none judgement, and `writer` produces
- * the largest output. Every tier stays overridable per environment.
- */
-export function routingFromEnv(): ModelRouting {
-  return {
-    writerModel: process.env['CVGS_WRITER_MODEL'] ?? 'claude-sonnet-5',
-    analystModel: process.env['CVGS_ANALYST_MODEL'] ?? 'claude-sonnet-5',
-    extractorModel: process.env['CVGS_EXTRACTOR_MODEL'] ?? 'claude-haiku-4-5',
-    // Translation is transcription into another language: the cheapest tier.
-    translatorModel: process.env['CVGS_TRANSLATOR_MODEL'] ?? 'claude-haiku-4-5',
-  };
-}
-
-/**
  * The payment stack, or absent.
  *
  * Absent is a supported state, not a broken one: with no provider credentials
@@ -349,7 +329,6 @@ export interface DepOverrides {
   mintCustomToken?: CustomTokenMinter;
   rateLimiter?: RateLimiter;
   failureLog?: FailureLog;
-  routing?: ModelRouting;
   documentRenderer?: DocumentRenderer;
   rendererVersion?: string;
   identityDirectory?: IdentityDirectory;
@@ -997,7 +976,6 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
 
   const profileDeps = {
     llm,
-    routing: overrides.routing ?? routingFromEnv(),
     tracer: sentryTracer,
   };
 
@@ -1039,7 +1017,6 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
   return {
     pipeline: createPipeline({
       llm,
-      routing: overrides.routing ?? routingFromEnv(),
       // Reports LangGraph node boundaries. The SDK's own LangGraph
       // instrumentation traces the compiled graph as a single span and cannot
       // see `writer` at all, since it is called directly so its output can
@@ -1058,7 +1035,7 @@ export function buildDeps(overrides: DepOverrides = {}): ApiDeps {
     careerProfileStore,
     pendingMergeStore,
     /*
-     * The two ingestion steps, built from the same injected LLM and routing the
+     * The two ingestion steps, built from the same injected LLM the
      * pipeline uses — so a test that supplies a fake LLM gets a fake here too,
      * and the offline suite covers the cost-shaped decisions (no call for a run
      * source, no call when the rules settle everything) rather than mocking them.

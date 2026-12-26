@@ -64,6 +64,7 @@ export class FakeLlm implements LlmPort {
         'fake output failed validation',
         parsed.error.issues,
         next.value,
+        next.usage ?? { inputTokens: 5, outputTokens: 7 },
       );
     }
     return {
@@ -124,7 +125,7 @@ export const sampleTailored: TailoredResume = {
     name: 'Ada Lovelace',
     contact: { email: 'ada@example.com' },
     links: [],
-    summary: 'Site Reliability Engineer',
+    summary: 'Site Reliability Engineer who runs Kubernetes with Terraform',
     skills: [{ category: 'Infrastructure', items: ['Kubernetes'] }],
     experience: [
       {

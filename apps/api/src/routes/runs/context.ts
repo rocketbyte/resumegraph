@@ -11,6 +11,10 @@ import {
 import type { ApiDeps } from '../../composition.js';
 import { callerIsGuest } from '../../auth.js';
 
+/** A career record may hold only a summary or skills: it then names no role. */
+export const hasRoles = (record: ResumeObject | undefined): boolean =>
+  (record?.experience.length ?? 0) > 0;
+
 /**
  * What every runs route shares (#156): the allowance a run draws, how a failed
  * run is marked, how a read the route can do without degrades, the record an
@@ -77,6 +81,14 @@ export function runContext(deps: ApiDeps) {
     return profile.resume;
   }
 
+  /** The roles the analyst read in the resume; none when a record names them. */
+  function rolesInReport(
+    report: RunRecord['gap_report'],
+  ): ResumeObject | undefined {
+    const roles = report?.roles ?? [];
+    return roles.length > 0 ? rolesAsGrounding(roles) : undefined;
+  }
+
   /**
    * The roles THIS run's answers can be attributed to.
    *
@@ -92,9 +104,7 @@ export function runContext(deps: ApiDeps) {
     run: Pick<RunRecord, 'gap_report'>,
   ): Promise<ResumeObject | undefined> {
     const record = await grounding(owner);
-    if (record) return record;
-    const roles = run.gap_report?.roles ?? [];
-    return roles.length > 0 ? rolesAsGrounding(roles) : undefined;
+    return hasRoles(record) ? record : rolesInReport(run.gap_report);
   }
 
   /**
@@ -120,6 +130,7 @@ export function runContext(deps: ApiDeps) {
     markFailed,
     degraded,
     grounding,
+    rolesInReport,
     runGrounding,
     failureOf,
   };

@@ -68,7 +68,7 @@ is refused there, and set the `CVGS_CORS_ORIGIN` GitHub variable to match `.env.
 
 ## Streaming note
 
-The 60–120s writer streams over SSE. The SPA calls that endpoint on this function's
+The writer streams over SSE. The SPA calls that endpoint on this function's
 **direct URL** (`VITE_API_BASE_URL`), never through a Firebase Hosting rewrite —
 Hosting caps proxied requests at 60s. `firebase.json` deliberately has no rewrite
 proxying the API through Hosting.
@@ -224,8 +224,7 @@ the preview, editor and export show — keeping template, style and spacing.
 - **Cost.** Only translatable text is sent — never names, contact details, URLs, employers,
   schools, dates or technologies — deduplicated, as a flat list; the output is the translations
   alone. Translation memory reuses every earlier string in either direction, so after one edited
-  bullet only that bullet is sent. `resume_translator` runs on `CVGS_TRANSLATOR_MODEL`
-  (default `claude-haiku-4-5`).
+  bullet only that bullet is sent.
 - **Metered** on its own allowance, `translation` (Free 5, Starter 50, Pro 200 a month), never
   the tailoring one or credits; refunded when the call fails. `402` with
   `allowance: "translations"` when spent; `503 model_busy` when the provider is at capacity.
@@ -283,26 +282,45 @@ A new store that holds account data is added to the inventory first; the eraser 
 
 ## Model calls
 
+**What each step sends is in one file**, `libs/agents/src/lib/ai-steps.ts`: its prompt, model,
+reasoning, effort, output limit, fallback and correction messages. No environment variable changes
+any of it. Why each step has the model it has is in
+[`docs/ai-efficiency.md`](../../docs/ai-efficiency.md).
+
+```bash
+pnpm nx run api:ai-prompts                 # exactly what every step sends; free
+pnpm nx run api:ai-prompts -- writer       # one step
+```
+
 All model calls go through one adapter, `adapters/anthropic-llm.ts` (`LlmPort`). Rules it keeps
-(`llm-call-hygiene` #92, `shared-prompt-cache` #93):
+(`llm-call-hygiene` #92, `shared-prompt-cache` #93, `ai-cost-and-speed` #180):
 
 - **Native structured outputs** (`withStructuredOutput(schema, { method: 'jsonSchema' })`), so a
   malformed shape is prevented, not repaired at full price. Constraints JSON schema cannot carry
   reach the model as field descriptions and are still enforced by Zod.
 - **The adapter parses the raw response itself.** LangChain replaces a value that fails Zod with
   `null`, which would hand the repair loop nothing to show the model.
-- **Thinking is always set explicitly** (`disabled`). Sonnet 5 thinks when it is omitted, so a
-  tier swap through env must never silently add reasoning tokens. Turning it on per node is an
-  eval-gated decision.
-- **A response stopped at `max_tokens` or refused** raises `LlmIncompleteOutputError` and is not
-  repaired: a retry at the same cap pays for the same truncation.
-- **Three cache breakpoints:** the system block (system prompt + output schema — the same for every
-  user, so one user's call warms the next), the resume, and the last block (for repairs). 5-minute
-  TTL throughout. Sonnet 5 caches from 1,024 tokens; Haiku 4.5 from 4,096, so the Haiku nodes do
-  not cache.
+- **Reasoning and effort are always sent**, from the step's configuration. Haiku 5.5 and Sonnet 5
+  reason when it is left out, so a model's default would silently add reasoning tokens.
+- **Three attempts, the last on the step's fallback model.** A refusal goes to the fallback at
+  once. A response stopped at `max_tokens` raises `LlmIncompleteOutputError` and is never repeated:
+  a retry at the same limit pays for the same truncation.
+- **The writer and the letter stream.** Text is sent on about ten times a second and the complete
+  answer is validated as before. When a draft is rejected, the stream sends `restart` and the app
+  clears what it showed.
+- **Two cache breakpoints, 5-minute lifetime:** the system block (system prompt and output schema,
+  the same for every user, so one user's call warms the next), and the resume in the steps with
+  `cacheInput: true`. The end of the request is not cached: that pays only when about one call in
+  four is corrected. Haiku 5.5 caches from 512 tokens, Sonnet 5 from 1,024.
 
-Measured with `count_tokens`, the shared system + schema head is most of each request (5.0k of
-~5.7k tokens on the writer), so a warm cache takes roughly 40% off a run.
+**What a step cost is logged as `[usage]`** (`usage-log.ts`), one line per step: the run (or the
+account when there is no run), `node`, `outcome` (`ok` or `failed`), `model`, `attempts`,
+`duration_ms`, and the input, output, cache-read and cache-write tokens. The tokens are the sum of
+every attempt. A step that fails is logged too, because the provider billed it.
+
+**Before changing a prompt, a model or a setting, measure it** with `pnpm nx run api:ai-benchmark`.
+It calls paid models, so start with `--dry-run`: see
+[`docs/ai-benchmark/README.md`](../../docs/ai-benchmark/README.md).
 
 ## Payment notifications
 
@@ -430,7 +448,7 @@ channel of a listed Hosting site; anything else gets no allow-origin.
 Settings → Authorized domains**, or sign-in is refused there. The list takes no wildcards.
 
 Point the SPA at the function's **direct URL** (`VITE_API_BASE_URL`), never a Hosting rewrite —
-Hosting caps proxied requests at 60s and the writer call runs 60–120s.
+Hosting caps proxied requests at 60s and a rewrite that needs its fallback can come close.
 
 ### Continuous deployment (GitHub Actions)
 

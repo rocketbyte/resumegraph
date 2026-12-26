@@ -136,16 +136,22 @@ Full reference: `apps/api/README.md` ("Errors and Sentry", "Failed processes and
 
 ## Model calls
 
+- **One configuration file** (`libs/agents/src/lib/ai-steps.ts`): every step's prompt, model,
+  reasoning, effort, output limit, fallback and correction messages. Nothing else decides them, not
+  even an environment variable. `pnpm nx run api:ai-prompts` prints what each step sends (free).
 - **One adapter** (`apps/api/src/adapters/anthropic-llm.ts`). It uses native structured outputs
-  (`method: 'jsonSchema'`), parses the raw response itself, and **sets `thinking` explicitly** — a
-  model's default must never decide whether a node pays for reasoning tokens.
-- **Truncated or refused responses are not repaired** (`LlmIncompleteOutputError`).
-- **Cache breakpoints: system block, declared stable boundary (the resume), last block.** Keep
+  (`method: 'jsonSchema'`), parses the raw response itself, and **sends `thinking` and `effort`
+  explicitly** — a model's default must never decide whether a node pays for reasoning tokens.
+- **The third attempt, and any refusal, goes to the step's fallback model.** A truncated response is
+  not repeated (`LlmIncompleteOutputError`).
+- **A streamed step that starts again sends `restart`**, and the app clears the draft it showed.
+- **Cache breakpoints: system block, and the resume where the step sets `cacheInput`.** Keep
   prompts' system text and schemas byte-stable — no dates, ids or per-user text above the
   resume — or every user's cache entry misses. Verify cache changes with `count_tokens` and a
   live read of `cache_read_input_tokens`, not by reading code.
-- Tier, effort or thinking changes trade quality for cost: measure them against the gated smoke
-  test and the writer's quality signals before changing a default.
+- **Changing a prompt, model, effort or reasoning trades quality for cost.** Run the benchmark first
+  (`docs/ai-benchmark/README.md`) and keep the change only if its step passes the gate. It is paid:
+  the owner approves the budget. What was tried and rejected is in `docs/ai-efficiency.md`.
 
 ## Spelling: "resume", never "résumé"
 

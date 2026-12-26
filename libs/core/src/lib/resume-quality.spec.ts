@@ -2,9 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   bulletBudget,
   careerYears,
+  groundLocations,
   groundSkills,
+  keepTitles,
+  leadWithProof,
+  dropOversight,
+  ownHeadline,
+  tidySkills,
+  rolesLeftOut,
+  roomForMore,
   unsupportedClaims,
-  describeUnsupported,
   enforceBulletBudget,
   qualitySignals,
   unknownEmployers,
@@ -78,6 +85,211 @@ describe('bullet budget', () => {
   });
 });
 
+describe('proof first', () => {
+  const job = {
+    requirements: [
+      {
+        id: 'go',
+        text: 'Go',
+        priority: 'must_have' as const,
+        keywords: ['Go'],
+      },
+    ],
+  };
+
+  it('opens a role with the bullet that proves a must-have, answers following it', () => {
+    const input = tailored(
+      [
+        entry('A', 'Present', [
+          'Used Google Docs',
+          'Ran on-call',
+          'Built it in Go',
+        ]),
+      ],
+      [
+        { entry_index: 0, bullet_index: 2, requirement_ids: ['go'] },
+        { entry_index: 0, bullet_index: 0, requirement_ids: ['docs'] },
+      ],
+    );
+    const out = leadWithProof(input, job);
+    expect(out.resume_object.experience[0].bullets).toEqual([
+      'Built it in Go',
+      'Used Google Docs',
+      'Ran on-call',
+    ]);
+    expect(out.answer_placements.map((p) => p.bullet_index)).toEqual([0, 1]);
+  });
+});
+
+describe('the skills list', () => {
+  it('names each skill once and leaves certifications to their own section', () => {
+    const { skills } = tidySkills({
+      certifications: ['Certified Public Accountant (CPA)', 'Python Associate'],
+      skills: [
+        { category: 'Tools', items: ['Excel', 'Python', 'excel'] },
+        { category: 'Certifications', items: ['CPA'] },
+      ],
+    });
+    expect(skills).toEqual([{ category: 'Tools', items: ['Excel', 'Python'] }]);
+  });
+});
+
+describe('work that someone else signed off', () => {
+  it('drops a boss from the end of a line and keeps every other clause', () => {
+    const bullets = (...lines: string[]) =>
+      dropOversight({
+        summary: '',
+        experience: [entry('A', 'Present', lines)],
+      }).experience[0].bullets;
+    expect(
+      bullets(
+        'Prepare the accounts; the controller reviews them.',
+        'Prepare the accounts in Excel, reviewed by the controller.',
+        'Found an error, reviewed by the controller within a day',
+        'Validated a test, approved by the FDA.',
+      ),
+    ).toEqual([
+      'Prepare the accounts.',
+      'Prepare the accounts in Excel.',
+      'Found an error, reviewed by the controller within a day',
+      'Validated a test, approved by the FDA.',
+    ]);
+  });
+});
+
+describe('the headline', () => {
+  const headline = (text: string, title = 'Data Engineer') =>
+    ownHeadline(
+      {
+        headline: text,
+        experience: [{ ...entry('A', 'Present', ['x']), title }],
+      },
+      'Lead Data Engineer',
+    ).headline;
+
+  it('claims no title from the posting that the candidate never held', () => {
+    expect(headline('Lead Data Engineer')).toBe('Data Engineer');
+    expect(headline('Lead Data Engineer | Airflow, dbt')).toBe(
+      'Data Engineer | Airflow, dbt',
+    );
+    expect(headline('Lead Data Engineer | Data Engineer, Airflow')).toBe(
+      'Data Engineer, Airflow',
+    );
+    expect(headline('Lead Data Engineer candidate | Airflow, dbt')).toBe(
+      'Data Engineer | Airflow, dbt',
+    );
+  });
+
+  it('leaves a longer title that opens like the posting’s', () => {
+    for (const title of ['Lead Data Engineer II', 'Lead Data Engineering']) {
+      expect(headline(`${title} | Airflow`, title)).toBe(`${title} | Airflow`);
+    }
+  });
+
+  it('keeps a title that was held, and a stated move', () => {
+    expect(headline('Lead Data Engineer', 'Lead Data Engineer')).toBe(
+      'Lead Data Engineer',
+    );
+    expect(headline('Data Engineer moving to Lead Data Engineer')).toBe(
+      'Data Engineer moving to Lead Data Engineer',
+    );
+  });
+});
+
+describe('roles of the resume', () => {
+  it('counts a role that was dropped, not one only the career record has', () => {
+    const [a, b, c] = ['Acme', 'Birch', 'Cedar'].map((name) =>
+      entry(name, '2020-01', ['x']),
+    );
+    const record = tailored([a, b, c]).resume_object as never;
+    const text = 'Engineer, Acme\nEngineer, Birch';
+    expect(rolesLeftOut({ experience: [a] }, text, record)).toBe(1);
+    expect(rolesLeftOut({ experience: [a, b] }, text, record)).toBe(0);
+  });
+
+  it('knows a role the career record spells or dates another way', () => {
+    const written = entry('Acme Inc.', '2020-01', ['x']);
+    for (const recorded of [{ start: '2010' }, { start: '2010-02' }]) {
+      const record = tailored([
+        { ...entry('Acme', '2020', ['x']), ...recorded },
+      ]).resume_object as never;
+      expect(
+        rolesLeftOut({ experience: [written] }, 'Engineer, Acme Inc.', record),
+      ).toBe(0);
+    }
+  });
+
+  it('neither asks for nor writes the title held before a promotion', () => {
+    const before = entry('Acme', '2019-12', ['x']);
+    const after = {
+      ...entry('Acme', 'Present', ['x']),
+      title: 'Senior Engineer',
+      start: '2020-01',
+    };
+    // The resume being rewritten gives both as one job.
+    const text = 'Senior Engineer, Acme, 2010 – Present';
+    const written = { experience: [{ ...after, start: before.start }] };
+    for (const record of [[before], [before, after]]) {
+      const grounding = tailored(record).resume_object as never;
+      expect(keepTitles(written, text, grounding)).toEqual(written);
+    }
+    const both = tailored([before, after]).resume_object as never;
+    expect(rolesLeftOut({ experience: [after] }, text, both)).toBe(0);
+  });
+});
+
+describe('a role whose employer the writer lost', () => {
+  it('gets it back from the record', () => {
+    const role = entry('Acme', 'Present', ['x']);
+    const grounding = tailored([role]).resume_object as never;
+    const written = { experience: [{ ...role, company: 'Engineer' }] };
+    expect(
+      keepTitles(written, 'Engineer, Acme, 2010-01', grounding).experience[0]
+        .company,
+    ).toBe('Acme');
+  });
+});
+
+describe('a draft that leaves out what it had room for', () => {
+  const text = `Ada, +44 20 7946 0000
+Acme, Engineer, 2010-01 – Present
+Cut costs by 30%. Supervised 12 people.
+Skills: Excel`;
+  const excel = { id: 'excel', keywords: ['Excel'] };
+  const draft = (summary: string, ...bullets: string[]) =>
+    roomForMore(
+      { summary, experience: [entry('Acme', 'Present', bullets)] },
+      text,
+      [excel],
+      NOW,
+    );
+
+  it('names the role with room and the must-have the summary skips', () => {
+    expect(draft('Engineer.', 'Cut costs by 30%')).toEqual({
+      roles: [0],
+      unproven: ['excel'],
+    });
+  });
+
+  it('asks for nothing when no figure is lost, whatever the dates say', () => {
+    expect(
+      draft('Engineer who uses Excel.', 'Cut costs by 30%', 'Supervised 12'),
+    ).toEqual({ roles: [], unproven: [] });
+  });
+});
+
+describe('a title and the headline', () => {
+  it('does not lend a role the longer title of the headline', () => {
+    const role = { ...entry('Acme', 'Present', ['x']), title: 'Engineer' };
+    const grounding = tailored([role]).resume_object as never;
+    const written = { experience: [{ ...role, title: 'Engineer, Payments' }] };
+    const text = 'Ada — Engineer, Payments. Engineer, Acme, 2010-01.';
+    expect(keepTitles(written, text, grounding).experience[0].title).toBe(
+      'Engineer',
+    );
+  });
+});
+
 describe('figures must come from the candidate', () => {
   const resume = (bulletsIn: string[], summary = 'Engineer.') => ({
     summary,
@@ -103,9 +315,35 @@ describe('figures must come from the candidate', () => {
     ).toEqual(['summary', 'experience[0].bullets[0]']);
   });
 
+  it('lets the summary count the employers it lists, and no more', () => {
+    // "In two companies" was refused on every attempt, and no resume came.
+    const out = (summary: string) => ({
+      ...resume([], summary),
+      experience: [entry('Acme', 'Present', []), entry('Globex', '2020', [])],
+    });
+    const text = 'Acme, Globex';
+    expect(
+      unsourcedFigures(out('Data work in two companies.'), [text]),
+    ).toEqual([]);
+    expect(
+      unsourcedFigures(out('Data work in six companies.'), [text]),
+    ).toEqual(['summary']);
+  });
+
   it('does not read names with digits as claims', () => {
     const out = resume(['Ran K8s on EC2 and S3 with 2FA; SOC 2 audit passed']);
     expect(unsourcedFigures(out, ['Kubernetes on AWS', 'SOC 2'])).toEqual([]);
+  });
+
+  it('takes "one" for a figure only when it measures something', () => {
+    // A letter that ranked "each one by risk" was refused on every attempt.
+    const out = resume(
+      ['Rank each one by risk, one of the main duties'],
+      'Saved one million euros.',
+    );
+    expect(unsourcedFigures(out, ['Ranks findings by risk.'])).toEqual([
+      'summary',
+    ]);
   });
 });
 
@@ -131,14 +369,6 @@ describe('employers must be the candidate’s', () => {
       }),
     ).toEqual([]);
   });
-
-  it('says what to fix without quoting the resume', () => {
-    const message = describeUnsupported({
-      figures: ['experience[0].bullets[1]'],
-    });
-    expect(message).toContain('experience[0].bullets[1]');
-    expect(describeUnsupported({ figures: [], titles: [] })).toBeNull();
-  });
 });
 
 describe('quality signals', () => {
@@ -148,6 +378,7 @@ describe('quality signals', () => {
         summary: 'I am a results-driven engineer who leveraged Go.',
         skills: [{ category: 'Backend', items: ['Go'] }],
         experience: [entry('A', 'Present', ['Built a robust API in Go'])],
+        certifications: [],
       },
       {
         requirements: [
@@ -174,6 +405,46 @@ describe('quality signals', () => {
       summary_words: 8,
       lead_bullet_relevance: 100,
     });
+  });
+});
+
+describe('first person', () => {
+  const count = (bullet: string) =>
+    qualitySignals(
+      {
+        summary: '',
+        skills: [],
+        experience: [entry('A', 'Present', [bullet])],
+        certifications: [],
+      },
+      { requirements: [] },
+    ).first_person;
+
+  // Each one counted wrongly sends an honest resume back, twice.
+  it.each([
+    'Coordinated Phase I and Phase II oncology trials',
+    'Educated patients with Type I diabetes',
+    'Taught Algebra I classes to ninth graders',
+    'Dispensed Schedule I controlled substances',
+    'Coordinó la Fase I del ensayo clínico',
+    'Trató la diabetes tipo I en consulta',
+    'Charge nurse at Our Lady of Lourdes Hospital',
+    'Tuned disk I/O on the I-95 toll servers',
+    'Opened the store in Portland, ME',
+    'Inspected a coal mine every week',
+  ])('is not a numeral, a name or a place: %s', (bullet) => {
+    expect(count(bullet)).toBe(0);
+  });
+
+  it.each([
+    'About half of the operators are ones I wrote',
+    'Repeated the control I added there',
+    'Cared for patients with an ICU nurse beside me',
+    'My team shipped it',
+    'Trained a colleague of mine.',
+    'Word is not demonstrated in the resume',
+  ])('is found wherever it stands: %s', (bullet) => {
+    expect(count(bullet)).toBe(1);
   });
 });
 
@@ -257,6 +528,30 @@ AWS Certified Solutions Architect – Associate`;
       NOW,
     );
     expect(inflated.figures).toEqual(['summary']);
+  });
+});
+
+describe('a job is not placed where the candidate lives', () => {
+  const written = {
+    contact: { location: 'Portland, OR' },
+    experience: [
+      { ...entry('Acme', 'Present', []), location: 'Portland, OR' },
+      { ...entry('Globex', '2019-02', []), location: 'Seattle, WA' },
+    ],
+  };
+  const locations = (resumeText: string) =>
+    groundLocations(written, resumeText).experience.map((e) => e.location);
+
+  it('drops the city beside the contact details, and keeps one the resume gives a job', () => {
+    expect(
+      locations('ada@example.com | Portland, OR\nAcme\nGlobex, Seattle, WA'),
+    ).toEqual([undefined, 'Seattle, WA']);
+    expect(
+      locations('ada@example.com | Portland, OR\nAcme, Portland\nGlobex'),
+    ).toEqual(['Portland, OR', 'Seattle, WA']);
+    expect(
+      locations('ada@example.com\nAcme, Portland, OR\nGlobex, Seattle, WA'),
+    ).toEqual(['Portland, OR', 'Seattle, WA']);
   });
 });
 

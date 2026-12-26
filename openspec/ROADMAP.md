@@ -2109,7 +2109,11 @@ search** (Applications · Calendar), above Workspace.
 | 178 | `editor-clean-of-watermarks`      | modifies `template-editing`                                                                                      | ✅     |
 | 179 | `follow-up-keeps-edits`           | modifies `template-editing`, `runs-api`, `failure-audit`                                                         | ✅     |
 | 180 | `ai-cost-and-speed`               | `ai-step-config`, `ai-benchmark` (modifies `tailoring-pipeline`, `runs-api`, `domain-ports`, `tailoring-ux`)     | ✅     |
+| 181 | `recruiter-ready-resumes`         | modifies `resume-knowledge-base`, `tailoring-pipeline`, `ai-benchmark`                                           | ✅     |
+| 182 | `fuller-resumes`                  | modifies `tailoring-pipeline`                                                                                    | ✅     |
 
+- `fuller-resumes`: **a first draft that leaves out figures it had room for, or a must-have its summary could name, is asked for once more**. Depends on #181. **Paid benchmark runs, with the owner's approval; no PII change.**
+- `recruiter-ready-resumes`: **the tailored resume follows recruiting practice, not only the benchmark**. Limits stay out of the resume, the summary stops copying the bullets, each skill is listed once, and a change of field is named. Three new measures. Depends on #180. **Paid benchmark runs, with the owner's approval; no PII change.**
 - `ai-cost-and-speed`: **every AI step measured, then made cheaper and faster**. A benchmark on made-up resumes records tokens, cost, time and quality per step before and after; one configuration file holds every prompt, model and setting; each step moves to the cheapest model that keeps its quality, with a stronger one for the last attempt; the writer really streams. Depends on #93, #100 and #179. **Paid benchmark runs capped at $10, with the owner's approval; less personal data returned by the model.**
 - `follow-up-keeps-edits`: answering a follow-up on a **finished resume keeps the candidate's edits on the entries they were made on**, instead of laying them over the new text by position, and always shows the new answer. The finished resume stays as it was until the rewrite succeeds, so a failure changes nothing. Depends on #140 and #166. **No new model call; no new personal data.**
 - `editor-clean-of-watermarks`: the **editor's page carries no watermark** on screen, neither Resume Graph's nor the candidate's own. The preview, shared links, the PDF and a print from the editor keep both. Depends on #169. **Web only; no API, model or PII change.**
@@ -2411,11 +2415,13 @@ accepted`, closed as `rejected | withdrawn | no_response`. One pure rule in `lib
   decorator applied in the composition root and a framework-free `Tracer` port — never an import
   inside `libs/core` or `libs/agents`. The same PII rule binds it: no payloads, no free-text span
   attributes, no Session Replay, and the account uid as the only identifier transmitted.
-- **Cost discipline** — model routing, three tiers, one per node (`extractorModel` Haiku /
-  `analystModel` Sonnet / `writerModel` Sonnet, all env-overridable), per-run cost
-  attribution, rate limiting, and prompt caching with breakpoints on the **system block**
-  (system prompt + schema, shared by every user — `shared-prompt-cache`, #93), the resume, and
-  the **last user block** (`llm-cost-optimization`, #11). The earlier "no caching — shared prefix below
+- **Cost discipline** — one configuration per AI step in `libs/agents/src/lib/ai-steps.ts` (prompt,
+  model, reasoning, effort, limit, fallback; no environment override), each chosen by a benchmark
+  with a quality gate (`ai-cost-and-speed`, #180: Haiku 5.5 everywhere, Sonnet 5 for a last
+  attempt), per-run cost attribution over every attempt, rate limiting, and prompt caching with
+  breakpoints on the **system block** (system prompt + schema, shared by every user —
+  `shared-prompt-cache`, #93) and, where a step reuses it, the resume
+  (`llm-cost-optimization`, #11). The earlier "no caching — shared prefix below
   Opus's 4,096-token minimum" note was measured wrong: it holds for a _system-block_
   breakpoint (~1.4k tokens) but not for the full request prefix (~4.1k on the writer).
   Constraints the provider cannot enforce belong in field descriptions, not only in Zod —

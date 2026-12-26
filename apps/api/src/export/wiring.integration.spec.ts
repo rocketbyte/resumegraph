@@ -136,11 +136,6 @@ describe.skipIf(!enabled)('the export is wired end to end', () => {
         llm: new FakeLlm([]),
         runStore: store,
         fileStore: createInMemoryFileStore(),
-        routing: {
-          writerModel: 'w',
-          analystModel: 'a',
-          extractorModel: 'e',
-        },
         meter: metering.meter,
         // A plan that grants `template_export`; everything else is real.
         usageView: async (uid): Promise<UsageView> => ({

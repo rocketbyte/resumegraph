@@ -22,7 +22,7 @@ import { modelBusyResponse } from './model-busy.js';
 import { invalidRequest, readBody, notFound } from './http.js';
 import { decodeUpload } from '../uploads.js';
 import { releaseReservation } from '../metering/release.js';
-import { logUsage } from '../usage-log.js';
+import { logFailedUsage, logUsage } from '../usage-log.js';
 
 /** The proposal, as the candidate sees it — counts and conflicts, no resumes. */
 function toProposal(merge: PendingMerge): MergeProposal {
@@ -223,6 +223,7 @@ export function profileSourceRoutes(deps: ApiDeps): Hono {
       // Proposed, not applied. The record is unchanged until the candidate says so.
       return c.json(toProposal(merge));
     } catch (err) {
+      logFailedUsage({ owner }, err);
       /*
        * Reported with the step, never with what the model said: an
        * `InvalidMergePlanError` names an identifier it was not given.
