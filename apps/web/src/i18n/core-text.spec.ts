@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   PLANS,
   TEMPLATES,
-  UNLIMITED_NOTE,
   hasFalseUnlimitedClaim,
   type PlanId,
   type TemplateId,
@@ -13,7 +12,6 @@ import {
   planTagline,
   templateAtsLine,
   templateDescription,
-  unlimitedNote,
 } from './core-text.js';
 
 const plans = Object.keys(PLANS) as PlanId[];
@@ -53,7 +51,6 @@ describe('plan text follows core', () => {
     setLocale('en', { reload: false });
     expect(planIncludes('pro')).toEqual([...PLANS.pro.includes]);
     expect(planTagline('pro')).toBe(PLANS.pro.tagline);
-    expect(unlimitedNote('pro')).toBe(UNLIMITED_NOTE);
   });
 });
 

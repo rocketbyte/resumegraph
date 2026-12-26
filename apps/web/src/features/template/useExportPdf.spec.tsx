@@ -1,7 +1,12 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { RunView } from '@resumegraph/core';
-import { ExportError, type ResumeClient } from '../../api.js';
+import { Toaster } from 'sonner';
+import {
+  ExportError,
+  TooManyAttemptsError,
+  type ResumeClient,
+} from '../../api.js';
 import { useExportPdf } from './useExportPdf.js';
 
 /**
@@ -80,6 +85,28 @@ describe('useExportPdf', () => {
     await waitFor(() => expect(window.print).toHaveBeenCalledOnce());
     expect(screen.getByTestId('state').textContent).toContain('fell-back');
     expect(screen.getByTestId('message').textContent).toContain('print');
+  });
+
+  it('says when to download again at the limit, and blames no fault', async () => {
+    render(
+      <>
+        <Toaster />
+        <Harness
+          client={clientWith(async () => {
+            throw new TooManyAttemptsError(20 * 60);
+          })}
+        />
+      </>,
+    );
+
+    fireEvent.click(screen.getByText('Export'));
+
+    expect(
+      await screen.findByText(
+        'You’ve been busy! You can download more files in 20 minutes.',
+      ),
+    ).toBeTruthy();
+    expect(window.print).not.toHaveBeenCalled();
   });
 
   /*

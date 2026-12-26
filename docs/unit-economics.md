@@ -79,7 +79,7 @@ after PayPal's domestic fee:
 
 - **Pro limits one thing: 300 matched resumes a month.** Cover letters, translations, career profile
   additions, assessments and downloads have no monthly limit.
-- **Daily safety limits** keep a script from making that expensive: 40 cover letters, 25 translations,
+- **Private daily safety limits** keep a script from making that expensive (never stated to customers): 40 cover letters, 25 translations,
   25 career profile additions, 25 rewrites of a resume and 10 assessments a day.
 - **Heavy real use ($3.81):** 300 resumes, 100 letters, 100 translations, 150 additions, 100 rewrites
   and 20 assessments with new questions.

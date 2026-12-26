@@ -5,7 +5,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import {
   BILLING_TERMS,
   CREDITS,
-  DAILY_SAFETY_LIMITS,
   defaultTerm,
   formatPrice,
   hasFalseUnlimitedClaim,
@@ -15,8 +14,6 @@ import {
   planTerms,
   PROCESSORS,
   termSaving,
-  UNLIMITED_NOTE,
-  unlimitedWork,
   type PlanId,
   KNOWLEDGE_BASE,
   TEMPLATES,
@@ -29,7 +26,6 @@ import {
   PROBLEM,
   SHOWCASE,
   SITE_URL,
-  type SafetyLimits,
 } from './content.js';
 import { resolveSubscribeUrl, templateUrl } from './app-url.js';
 import {
@@ -37,6 +33,7 @@ import {
   articlePath,
   canonicalFor,
   esc,
+  renderAreas,
   renderArticle,
   renderArticleLd,
   renderBlogIndex,
@@ -93,8 +90,6 @@ const catalog = {
   TRANSLATION_LANGUAGES,
   PLANS,
   CREDITS,
-  DAILY_SAFETY_LIMITS,
-  unlimitedWork,
   formatPrice,
   offeredPlans,
   orderedTerms,
@@ -110,7 +105,6 @@ const APP = 'https://app.resumegraph.io';
 const FIGURES = {
   freeLimit: PLANS.free.limit,
   proLimit: PLANS.pro.limit,
-  safety: DAILY_SAFETY_LIMITS,
 };
 const FAQ = faqEntries(FIGURES);
 
@@ -331,38 +325,19 @@ describe('pricing section', () => {
   });
 
   it.each(['en', 'es'] as const)(
-    'says beside Pro’s list what unlimited means, with the catalog’s limits (%s)',
+    'leads Pro with its 300 resumes, and hides none of its list (%s)',
     (lang) => {
       const copy = LOCALES[lang];
-      const card = (limits: SafetyLimits) =>
-        planArticle(
-          'pro',
-          renderPricing({ ...catalog, DAILY_SAFETY_LIMITS: limits }, APP, copy),
-        );
       expect(cardLines('pro', copy)[1]).toMatch(/^300 /);
-      expect(card(FIGURES.safety)).toContain(
-        copy.ui.unlimitedNote(FIGURES.safety),
-      );
       // Nothing on Pro is behind the phone's "see all" toggle.
-      expect(card(FIGURES.safety)).not.toContain('plan__more');
-
-      // Another limit in the catalog is another figure, on the card and the FAQ.
-      const changed = {
-        feature: 77,
-        cover_letter: 66,
-        assessment: 12,
-        rewrite: 33,
-      };
-      expect(card(changed)).toMatch(/77[^<]*66[^<]*12/);
-      const faq = copy.faqEntries({ ...FIGURES, safety: changed });
-      expect(faq.some(({ a }) => /66[^<]*77[^<]*12[^<]*33/.test(a))).toBe(true);
-      expect(faq.some(({ q }) => q.includes('300'))).toBe(true);
+      expect(
+        planArticle('pro', renderPricing(catalog, APP, copy)),
+      ).not.toContain('plan__more');
+      expect(copy.faqEntries(FIGURES).some(({ q }) => q.includes('300'))).toBe(
+        true,
+      );
     },
   );
-
-  it('defines unlimited in the app’s own words', () => {
-    expect(EN.ui.unlimitedNote(DAILY_SAFETY_LIMITS)).toBe(UNLIMITED_NOTE);
-  });
 
   it('states the unit price, the cheaper volume prices, and what one credit grants', () => {
     expect(html).toContain(CREDITS.name);
@@ -962,26 +937,27 @@ describe('the legal documents', () => {
    * is what fails when the catalog moves and the terms do not.
    */
   it('states the plan limits the catalog enforces, in both languages', () => {
-    const { feature, cover_letter, assessment, rewrite } = DAILY_SAFETY_LIMITS;
     const text = (name: string) => pageHtml(name).replace(/\s+/g, ' ');
     const en = text('terms');
     expect(en).toContain(`Pro includes ${PLANS.pro.limit} matched resumes`);
-    expect(en).toContain(
-      `up to ${cover_letter} cover letters, ${feature} translations, ${feature} additions to your career profile and ${assessment} skills assessments a day`,
-    );
-    expect(en).toContain(`limited to ${rewrite} times a day`);
+    expect(en).toMatch(/scripts, or shared.*slowed, paused or closed/);
     const es = text('es/terminos');
     expect(es).toContain(`Pro incluye ${PLANS.pro.limit} currículums`);
-    expect(es).toContain(
-      `hasta ${cover_letter} cartas de presentación, ${feature} traducciones, ${feature} incorporaciones a tu perfil profesional y ${assessment} evaluaciones de habilidades al día`,
+    expect(es).toMatch(
+      /scripts, o compartida.*ralentizarse, pausarse o cerrarse/,
     );
-    expect(es).toContain(`se limita a ${rewrite} veces al día`);
   });
 
-  it('never calls matched resumes unlimited', () => {
+  /*
+   * Daily safety limits are private (#183), and private is not denied: no page
+   * states one, and none says there are no limits at all.
+   */
+  it('never calls matched resumes unlimited, and neither states nor denies a daily limit', () => {
     const rendered = [EN, LOCALES.es].flatMap((copy) => [
       renderPricing(catalog, APP, copy),
       renderFaq(catalog, copy),
+      renderStory(copy),
+      renderAreas(copy),
     ]);
     /* Every page's own markup, and what is rendered into it. */
     const root = new URL('..', import.meta.url);
@@ -992,6 +968,12 @@ describe('the legal documents', () => {
     for (const html of [...pages, ...rendered]) {
       expect(html).not.toMatch(
         /unlimited\s+((matched|tailored)\s+)?resumes\b|currículums(\s+adaptados)?\s+ilimitados/i,
+      );
+      expect(html).not.toMatch(
+        /(daily|safety)\s+(safety\s+)?limits?\b|límites?\s+(diarios?|de\s+seguridad)/i,
+      );
+      expect(html).not.toMatch(
+        /\bno\s+(limits?|caps?)\b|truly\s+unlimited|without\s+(any\s+)?limits\b|\bsin\s+(ningún\s+)?límites?\b(?!\s+mensual)/i,
       );
     }
   });

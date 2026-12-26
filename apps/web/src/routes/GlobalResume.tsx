@@ -222,7 +222,9 @@ export function GlobalResume({
       )}
 
       {p.ingestError === 'rate_limited' && (
-        <Alert variant="warning">{limitReached(p.ingestRetryAfterS)}</Alert>
+        <Alert variant="warning">
+          {limitReached('profile', p.ingestRetryAfterS)}
+        </Alert>
       )}
 
       {p.ingestError === 'failed' && (

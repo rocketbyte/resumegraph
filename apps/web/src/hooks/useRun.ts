@@ -157,7 +157,7 @@ export function useRun(client: TailorClient): UseRun {
       e instanceof RunRefusal
         ? e.message
         : e instanceof TooManyAttemptsError
-          ? limitReached(e.retryAfterS)
+          ? limitReached(followUp.current ? 'rewrite' : 'resume', e.retryAfterS)
           : e instanceof ServiceBusyError ||
               (e instanceof RunFailedError && e.busy)
             ? m.run_err_busy()

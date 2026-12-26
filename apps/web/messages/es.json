@@ -527,8 +527,17 @@
   "gate_grant_spent_run": "Ya usaste tus currículums adaptados gratis.",
   "gate_grant_spent_translation": "Ya usaste tus traducciones gratis.",
   "gate_keeps_working": "Todo lo demás sigue funcionando: {list}.",
-  "limit_reached_until": "Llegaste al límite de seguridad de esta función. Vuelve a intentarlo {when}.",
-  "limit_reached": "Llegaste al límite de seguridad de esta función. Vuelve a intentarlo más tarde.",
+  "limit_busy": "¡Has avanzado mucho!",
+  "limit_busy_today": "¡Hoy has avanzado mucho!",
+  "limit_later": "más tarde",
+  "limit_cover_letter": "Podrás escribir más cartas de presentación {when}.",
+  "limit_translation": "Podrás volver a traducir tus currículums {when}.",
+  "limit_profile": "Podrás agregar más a tu perfil profesional {when}.",
+  "limit_import": "Podrás importar más currículums {when}.",
+  "limit_download": "Podrás descargar más archivos {when}.",
+  "limit_assessment": "Podrás hacer más evaluaciones {when}.",
+  "limit_resume": "Podrás terminar este currículum {when}.",
+  "limit_rewrite": "Podrás volver a reescribir tus currículums {when}.",
   "asm_free_left": "Te quedan {count} evaluaciones gratis.",
   "asm_quota_take": "Ya usaste tus evaluaciones gratis, así que esta no se puede calificar. {plans} para seguir.",
   "gate_grant_more_assessment": "{plans} para tener evaluaciones ilimitadas.",
@@ -814,8 +823,34 @@
   "plan_free_tagline": "Descubre lo que hace antes de pagar nada.",
   "plan_get_more": "Obtener más currículums",
   "plan_label": "Plan",
-  "plan_left_of": "Quedan {remaining} de {limit}",
-  "plan_left_sentence": "Quedan {remaining} de {limit} currículums este periodo",
+  "plan_left_of": [
+    {
+      "declarations": [
+        "input remaining",
+        "input limit",
+        "local remainingPlural = remaining: plural"
+      ],
+      "selectors": ["remainingPlural"],
+      "match": {
+        "remainingPlural=one": "Queda {remaining} de {limit}",
+        "remainingPlural=other": "Quedan {remaining} de {limit}"
+      }
+    }
+  ],
+  "plan_left_sentence": [
+    {
+      "declarations": [
+        "input remaining",
+        "input limit",
+        "local remainingPlural = remaining: plural"
+      ],
+      "selectors": ["remainingPlural"],
+      "match": {
+        "remainingPlural=one": "Queda {remaining} de {limit} currículums este periodo",
+        "remainingPlural=other": "Quedan {remaining} de {limit} currículums este periodo"
+      }
+    }
+  ],
   "plan_name": "Plan {plan}",
   "plan_pro_include_1": "{count} currículums adaptados al mes",
   "plan_pro_include_2": "Cartas de presentación ilimitadas",
@@ -844,7 +879,6 @@
   "plan_starter_tagline": "Ideal para una búsqueda de empleo enfocada.",
   "plan_summary_label": "Plan {plan}: {sentence}",
   "plan_upgrade": "Mejorar plan",
-  "plan_unlimited_note": "Ilimitado significa sin límite mensual. Para evitar el uso automatizado, cada función permite hasta {feature} al día, las cartas de presentación {cover_letter} y las evaluaciones {assessment}.",
   "plan_unlimited_list": "Ilimitado: {list}",
   "plan_unlimited_cover_letter": "cartas de presentación",
   "plan_unlimited_translation": "traducciones",

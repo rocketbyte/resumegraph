@@ -72,9 +72,29 @@ export function timeUntil(seconds: number): string {
     : format.format(Math.ceil(minutes / 60), 'hour');
 }
 
-/** A safety limit's refusal: when to try again, and never something to buy. */
-export function limitReached(retryAfterS?: number): string {
-  return retryAfterS
-    ? m.limit_reached_until({ when: timeUntil(retryAfterS) })
-    : m.limit_reached();
+const AGAIN = {
+  cover_letter: m.limit_cover_letter,
+  translation: m.limit_translation,
+  profile: m.limit_profile,
+  import: m.limit_import,
+  download: m.limit_download,
+  assessment: m.limit_assessment,
+  /** Writing one for the first time, or resuming it after a failure. */
+  resume: m.limit_resume,
+  rewrite: m.limit_rewrite,
+};
+
+/**
+ * A safety limit's refusal: when the work may go on, and never the limit
+ * itself, a fault or something to buy. A wait of more than an hour can only be
+ * the day's limit, so only that one speaks of today.
+ */
+export function limitReached(
+  work: keyof typeof AGAIN,
+  retryAfterS?: number,
+): string {
+  const busy =
+    retryAfterS && retryAfterS > 3600 ? m.limit_busy_today() : m.limit_busy();
+  const when = retryAfterS ? timeUntil(retryAfterS) : m.limit_later();
+  return `${busy} ${AGAIN[work]({ when })}`;
 }

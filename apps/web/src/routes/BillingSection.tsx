@@ -19,7 +19,6 @@ import {
   planTagline,
   purchaseLabel,
   unlimitedList,
-  unlimitedNote,
 } from '../i18n/core-text.js';
 import { IconCheck } from '@tabler/icons-react';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -85,8 +84,6 @@ export function BillingSection({
   const returnsOn = usage ? allowanceReturnsOn(usage) : null;
   const unlimited =
     usage && !usage.allowance_ended ? unlimitedList(usage.plan) : null;
-  const note =
-    usage && !usage.allowance_ended ? unlimitedNote(usage.plan) : null;
   /* A cancelled plan outlives its allowance: two dates, never one for both. */
   const allowanceEnds = usage ? allowanceEndsBeforePlan(usage) : null;
   const allowanceEndsOn = allowanceEnds && formatDay(allowanceEnds);
@@ -331,11 +328,6 @@ export function BillingSection({
                   </li>
                 ))}
               </ul>
-              {note && (
-                <p className="text-(length:--text-sm)/[1.5] text-(--color-text)">
-                  {note}
-                </p>
-              )}
             </div>
 
             <div className="-mx-(--space-5) -mb-(--space-5) flex flex-wrap items-center justify-end gap-(--space-3) rounded-b-(--radius-xl) border-t border-(--color-border) bg-(--color-canvas-sunken) px-(--space-5) py-(--space-3)">

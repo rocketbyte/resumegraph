@@ -111,9 +111,6 @@ describe('the link names the selection', () => {
         .map((line) => line.textContent);
       expect(lines).toContain('300 matched resumes each month');
       expect(lines).toContain('Unlimited cover letters');
-      expect(
-        screen.getByText(/no monthly limit.*up to 25 a day, cover letters 40/i),
-      ).toBeTruthy();
     },
   );
 

@@ -265,7 +265,7 @@ describe('taking an assessment (#146)', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /ReplicaSet/ }));
     fireEvent.click(screen.getByRole('button', { name: /Finish/ }));
 
-    const alert = await screen.findByText(/try again in 2 hours/i);
+    const alert = await screen.findByText(/more assessments in 2 hours/i);
     expect(alert.textContent).toMatch(/answers are still here/i);
     expect(screen.queryByRole('link', { name: /plans/i })).toBeNull();
     expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy();

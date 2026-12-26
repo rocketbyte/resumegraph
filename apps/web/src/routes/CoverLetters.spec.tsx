@@ -234,8 +234,8 @@ describe('CoverLetters — the composer', () => {
     await screen.findByRole('dialog');
     fireEvent.click(write());
 
-    expect((await screen.findByRole('alert')).textContent).toMatch(
-      /try again in 5 hours/i,
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'You’ve been busy today! You can write more cover letters in 5 hours.',
     );
     expect(screen.queryByRole('link', { name: /plans|get more/i })).toBeNull();
   });

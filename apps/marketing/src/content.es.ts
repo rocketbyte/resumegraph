@@ -25,7 +25,7 @@ import { PREVIEWS_ES } from './gallery/previews.es.js';
  * be something the product does. No testimonials, no customers, no counts.
  */
 
-function esFaq({ freeLimit, proLimit, safety }: FaqFigures): FaqEntry[] {
+function esFaq({ freeLimit, proLimit }: FaqFigures): FaqEntry[] {
   const allowance =
     freeLimit === 1
       ? 'un currículum adaptado o una carta de presentación'
@@ -61,7 +61,7 @@ function esFaq({ freeLimit, proLimit, safety }: FaqFigures): FaqEntry[] {
     },
     {
       q: '¿Qué significa “ilimitado” en Pro?',
-      a: `Significa sin límite mensual. En Pro incluye las cartas de presentación, las traducciones de currículum, las incorporaciones a tu perfil profesional, las evaluaciones de habilidades y las descargas. Para evitar el uso automatizado, hay límites diarios de seguridad: ${safety.cover_letter} cartas de presentación, ${safety.feature} traducciones, ${safety.feature} incorporaciones a tu perfil profesional y ${safety.assessment} evaluaciones. También puedes volver a escribir currículums hasta ${safety.rewrite} veces al día. Las descargas, y las solicitudes repetidas muy rápido de cualquier tipo, tienen un límite por hora. Es mucho más de lo que necesita una búsqueda de empleo.`,
+      a: `Significa sin límite mensual. En Pro incluye las cartas de presentación, las traducciones de currículum, las incorporaciones a tu perfil profesional, las evaluaciones de habilidades y las descargas. Los currículums adaptados sí lo tienen: ${proLimit} al mes, que puedes usar al ritmo que quieras.`,
     },
     {
       q: `¿Qué pasa si uso los ${proLimit} currículums del mes?`,
@@ -372,7 +372,7 @@ export const ES: SiteCopy = {
     sample: 'Datos de ejemplo',
     tabs: 'Explora el producto',
     freeLine: (resumes: number, assessments: number) =>
-      `Las postulaciones, el calendario y los recordatorios son gratis en todos los planes, sin límite. El plan gratis también incluye ${resumes} currículums adaptados o cartas de presentación y ${assessments} evaluaciones de habilidades.`,
+      `Las postulaciones, el calendario y los recordatorios son gratis en todos los planes. El plan gratis también incluye ${resumes} currículums adaptados o cartas de presentación y ${assessments} evaluaciones de habilidades.`,
     chapters: [
       {
         id: 'seguimiento',
@@ -381,7 +381,7 @@ export const ES: SiteCopy = {
         shot: 'board',
         area: 'Postulaciones',
         title: 'Cada postulación, de un vistazo',
-        body: 'Mueve cada tarjeta de Enviada a Aceptada, ve cada entrevista en un calendario y recibe un aviso antes de que se te pase un seguimiento. Gratis y sin límite.',
+        body: 'Mueve cada tarjeta de Enviada a Aceptada, ve cada entrevista en un calendario y recibe un aviso antes de que se te pase un seguimiento. Gratis en todos los planes.',
         alt: 'Un tablero de postulaciones de contabilidad, con una tarjeta en Aceptada',
         points: [
           'Cada puesto, por etapa',
@@ -970,8 +970,6 @@ export const ES: SiteCopy = {
     noSubscription: 'Sin suscripción',
     everythingIn: (plan) => `Todo lo de ${plan}, más`,
     allFeatures: (n) => `Ver las ${n} funciones`,
-    unlimitedNote: ({ feature, cover_letter, assessment }) =>
-      `Ilimitado significa sin límite mensual. Para evitar el uso automatizado, cada función permite hasta ${feature} al día, las cartas de presentación ${cover_letter} y las evaluaciones ${assessment}.`,
     startOn: (plan) => `Empezar con ${plan}`,
     creditsBilled: (min) =>
       `Compra los que necesites, desde ${min}. Pagas una sola vez.`,

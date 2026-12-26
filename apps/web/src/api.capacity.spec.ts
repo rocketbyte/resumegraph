@@ -83,6 +83,16 @@ describe('a safety limit is never read as a spent allowance', () => {
     );
   });
 
+  it('for a download, which the plan calls unlimited', async () => {
+    const api = await clientWith({});
+    const download = () => api.createResumeClient().exportPdf('r1');
+    vi.stubGlobal('fetch', async () => limited());
+    await expect(download()).rejects.toMatchObject({ retryAfterS: 7200 });
+    // The platform's own 429 is a renderer out of reach, so it still falls back.
+    vi.stubGlobal('fetch', async () => respond(429, '<html>', 'text/html'));
+    await expect(download()).rejects.toBeInstanceOf(api.ExportError);
+  });
+
   it('for a career profile addition and an import', async () => {
     const api = await clientWith({});
     const add = () =>

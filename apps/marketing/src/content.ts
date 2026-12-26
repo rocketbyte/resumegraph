@@ -82,7 +82,7 @@ export const STORY = {
   sample: 'Sample data',
   tabs: 'Explore the product',
   freeLine: (resumes: number, assessments: number) =>
-    `Applications, calendar and reminders are free on every plan, with no limit. Free also gives you ${resumes} matched resumes or cover letters and ${assessments} skills assessments.`,
+    `Applications, calendar and reminders are free on every plan. Free also gives you ${resumes} matched resumes or cover letters and ${assessments} skills assessments.`,
   chapters: [
     {
       id: 'tracker',
@@ -91,7 +91,7 @@ export const STORY = {
       shot: 'board',
       area: 'Applications',
       title: 'Every application, at a glance',
-      body: 'Drag a card from Applied to Accepted, see every interview on one calendar, and get reminded before a follow-up slips. It’s free, with no limit.',
+      body: 'Drag a card from Applied to Accepted, see every interview on one calendar, and get reminded before a follow-up slips. It’s free on every plan.',
       alt: 'A board of accounting applications, with one card in Accepted',
       points: [
         'See every role by stage',
@@ -162,21 +162,10 @@ export interface FaqEntry {
   a: string;
 }
 
-/** The daily limits behind "unlimited", as the catalog states them. */
-export interface SafetyLimits {
-  feature: number;
-  cover_letter: number;
-  assessment: number;
-  /** Writing a resume again, never its first writing. */
-  rewrite: number;
-}
-
 /** The catalog figures the FAQ quotes, handed in so no answer types a number. */
 export interface FaqFigures {
   freeLimit: number;
   proLimit: number;
-  /** The daily safety limits that stand beside "unlimited". */
-  safety: SafetyLimits;
 }
 
 /**
@@ -195,11 +184,7 @@ export interface FaqFigures {
  * from the catalog it was handed — so the answer cannot drift from the limit
  * the meter enforces.
  */
-export function faqEntries({
-  freeLimit,
-  proLimit,
-  safety,
-}: FaqFigures): FaqEntry[] {
+export function faqEntries({ freeLimit, proLimit }: FaqFigures): FaqEntry[] {
   return [
     {
       q: 'How is this different from asking a chatbot to rewrite my resume?',
@@ -231,7 +216,7 @@ export function faqEntries({
     },
     {
       q: 'What does “unlimited” mean on Pro?',
-      a: `It means no monthly limit. On Pro, that covers cover letters, resume translations, additions to your career profile, skills assessments and downloads. To stop automated use, there are daily safety limits: ${safety.cover_letter} cover letters, ${safety.feature} translations, ${safety.feature} additions to your career profile and ${safety.assessment} assessments. You can also write resumes again up to ${safety.rewrite} times a day. Downloads, and very fast repeated requests of any kind, are limited by the hour. That is far more than a job search needs.`,
+      a: `It means no monthly limit. On Pro, that covers cover letters, resume translations, additions to your career profile, skills assessments and downloads. Matched resumes do have one: ${proLimit} each month, which you can use at any pace.`,
     },
     {
       q: `What happens if I use all ${proLimit} resumes in a month?`,

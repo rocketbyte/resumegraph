@@ -215,7 +215,7 @@ export function TranslateMenu({
                 {failure === 'quota'
                   ? m.tr_err_quota()
                   : failure === 'limited'
-                    ? limitReached(retryAfterS)
+                    ? limitReached('translation', retryAfterS)
                     : failure === 'busy'
                       ? m.tr_err_busy()
                       : m.tr_err_failed()}

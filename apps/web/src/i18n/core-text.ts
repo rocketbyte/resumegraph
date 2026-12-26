@@ -1,5 +1,4 @@
 import {
-  DAILY_SAFETY_LIMITS,
   PLANS,
   TEMPLATES,
   planHasGrant,
@@ -163,13 +162,6 @@ export function unlimitedList(plan: PlanId): string | null {
   // rest of the copy is written.
   const locale = getLocale() === 'en' ? 'en-GB' : getLocale();
   return new Intl.ListFormat(locale).format(work);
-}
-
-/** What "unlimited" means, for a plan that says it; null for one that does not. */
-export function unlimitedNote(plan: PlanId): string | null {
-  return unlimitedWork(plan).length > 0
-    ? m.plan_unlimited_note(DAILY_SAFETY_LIMITS)
-    : null;
 }
 
 /** The one-time purchase's name: "Pay as you go", "Pago por uso". */

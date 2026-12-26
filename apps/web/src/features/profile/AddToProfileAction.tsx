@@ -136,7 +136,7 @@ export function AddToProfileAction({ runId, client }: AddToProfileActionProps) {
                 'bg-[color-mix(in_oklab,var(--color-warning),transparent_88%)] text-(--color-warning-ink)',
               )}
             >
-              {limitReached(retryAfterS)}
+              {limitReached('profile', retryAfterS)}
             </p>
           )}
           {state === 'failed' && (

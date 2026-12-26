@@ -57,7 +57,11 @@ describe('TranslateMenu', () => {
       failure: 'limited',
       retryAfterS: 3 * 3600 - 5,
     });
-    expect(within(menu).getByText(/try again in 3 hours/i)).toBeTruthy();
+    expect(
+      within(menu).getByText(
+        /busy today.*translate your resumes again in 3 hours/i,
+      ),
+    ).toBeTruthy();
     expect(menu.textContent).not.toMatch(/left|plan|uses one/i);
   });
 });

@@ -1,8 +1,4 @@
-import {
-  DAILY_SAFETY_LIMITS,
-  RateLimitedError,
-  type RateLimiter,
-} from '@resumegraph/core';
+import { RateLimitedError, type RateLimiter } from '@resumegraph/core';
 
 /** The window a moment falls in, aligned to the epoch so every instance agrees. */
 export function windowOf(
@@ -49,23 +45,26 @@ const DAY = 24 * HOUR;
  * Per account. Generous for a person — a few imports, a few rewrites, an export
  * after every edit — and far below what abuse needs.
  *
- * `day` is the safety limit stated beside every "unlimited", so it is read from
- * the catalog the copy reads. No route that calls a model is without either an
+ * `day` is what stops a script from abusing work a plan calls unlimited, far
+ * above what a person does. It is private: the figures live here and in the
+ * environment only, never in `libs/core` (which ships to the browser), a
+ * response or any copy. No route that calls a model is without either an
  * allowance or a daily limit. Making a resume has the allowance alone: 300 a
  * month may be used at any pace.
  */
 const DEFAULT_LIMITS: Record<RateLimitedWork, { hour?: number; day?: number }> =
   {
     extract: { hour: 30 },
-    source_add: { hour: 20, day: DAILY_SAFETY_LIMITS.feature },
-    cover_letter: { hour: 20, day: DAILY_SAFETY_LIMITS.cover_letter },
+    source_add: { hour: 20, day: 25 },
+    // More, because resumes have no daily limit and each may need a letter.
+    cover_letter: { hour: 20, day: 40 },
     // Only a translation that calls the model; a saved language is free.
-    translate: { hour: 20, day: DAILY_SAFETY_LIMITS.feature },
+    translate: { hour: 20, day: 25 },
     export: { hour: 120 },
     rewrite: { hour: 20 },
     // Every writing after a resume's first, a retry included: the first is what
     // the allowance paid for, and must never stand in the way of the 300.
-    rewrite_again: { day: DAILY_SAFETY_LIMITS.rewrite },
+    rewrite_again: { day: 25 },
     // Reads every document the account has; a person needs one, not dozens.
     data_export: { hour: 5 },
     // Connecting the browser extension: a handful a day is normal use.
@@ -75,11 +74,11 @@ const DEFAULT_LIMITS: Record<RateLimitedWork, { hour?: number; day?: number }> =
     // Asking for a paper, which may have questions written and draws nothing.
     // Waiting for one is not asking again; collecting it once written is, so a
     // new topic takes two, and the day's ten assessments fit with room to spare.
-    assessment_start: { day: DAILY_SAFETY_LIMITS.feature },
+    assessment_start: { day: 25 },
     // Every request to grade, a resent one included; grading is the costlier call.
     assessment_grade: { hour: 30 },
     // A new attempt sent to be graded. Resending a scored one is not another.
-    assessment_take: { day: DAILY_SAFETY_LIMITS.assessment },
+    assessment_take: { day: 10 },
     // Entering a referral code: one is normal, a few typos fine, guessing noise (#160).
     referral_claim: { hour: 20 },
     // Coupons are hand-delivered: one entry, maybe a typo (#164).

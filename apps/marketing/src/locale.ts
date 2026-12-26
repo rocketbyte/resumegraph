@@ -26,7 +26,6 @@ import {
   type Coverage,
   type FaqEntry,
   type FaqFigures,
-  type SafetyLimits,
   type TemplatePreview,
 } from './content.js';
 import { ES } from './content.es.js';
@@ -474,8 +473,6 @@ export interface SiteCopy {
     everythingIn: (plan: string) => string;
     /** Opens a long plan list on a phone, which shows its first four lines. */
     allFeatures: (n: number) => string;
-    /* What "unlimited" means, beside every plan that says it. */
-    unlimitedNote: (safety: SafetyLimits) => string;
     startOn: (plan: string) => string;
     creditsBilled: (min: number) => string;
     /** The cheaper unit prices for buying more, already listed. */
@@ -619,8 +616,6 @@ const EN_COPY: SiteCopy = {
     noSubscription: 'No subscription',
     everythingIn: (plan) => `Everything in ${plan}, plus`,
     allFeatures: (n) => `See all ${n} features`,
-    unlimitedNote: ({ feature, cover_letter, assessment }) =>
-      `Unlimited means no monthly limit. To stop automated use, each feature allows up to ${feature} a day, cover letters ${cover_letter} and assessments ${assessment}.`,
     startOn: (plan) => `Start on ${plan}`,
     creditsBilled: (min) =>
       `Buy as many as you need, from ${min} up. You pay once.`,

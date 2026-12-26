@@ -46,7 +46,7 @@ const FAILURE: Record<ImportError['reason'], (retryAfterS?: number) => string> =
      */
     unreadable: () => m.import_err_unreadable(),
     quota_exceeded: () => m.import_err_quota(),
-    rate_limited: limitReached,
+    rate_limited: (retryAfterS) => limitReached('import', retryAfterS),
     failed: () => m.import_err_failed(),
   };
 

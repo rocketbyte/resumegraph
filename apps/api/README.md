@@ -103,10 +103,11 @@ in UTC:
 | Assessment grading (`POST /assessments/grade`), every request                                                          |   30 |     | `CVGS_LIMIT_ASSESSMENT_GRADE_PER_HOUR`                                |
 | Assessment attempt sent for grading; resending a scored one is not one                                                 |      |  10 | `CVGS_LIMIT_ASSESSMENT_TAKE_PER_DAY`                                  |
 
-The daily limits are the safety limits the product states beside "unlimited" (`DAILY_SAFETY_LIMITS`
-in `libs/core`). They apply on every plan. Changing one by variable makes that statement wrong, so
-change the catalog instead unless it is an emergency. A limit answers `429` with `Retry-After`;
-`402` always means an allowance is spent.
+The daily limits keep a script from abusing work a plan calls unlimited. They apply on every plan and
+are **private** (`pro-300-unlimited`, #183): the figures live in `metering/rate-limit.ts` and these
+variables only, never in `libs/core` (it ships to the browser), a response, or any customer copy. No
+copy denies them either, and support answers truthfully if asked. A limit answers `429` with
+`Retry-After`; `402` always means an allowance is spent.
 
 **No route that calls a model is without an allowance or a daily limit.** A new one needs its limit
 before it ships. Today:

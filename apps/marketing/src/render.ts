@@ -29,7 +29,6 @@ import {
   SITE_URL,
   SOCIAL_LINKS,
   type FaqFigures,
-  type SafetyLimits,
 } from './content.js';
 import {
   ARTICLE_COPY,
@@ -60,10 +59,6 @@ import {
  */
 export interface PricingCatalog {
   PLANS: Record<PlanId, PlanDetails>;
-  /** Stated beside every "unlimited", and what the API enforces. */
-  DAILY_SAFETY_LIMITS: SafetyLimits;
-  /** What a plan includes with no monthly limit; empty when it limits all. */
-  unlimitedWork: (plan: PlanId) => readonly string[];
   /** The price of a credit by quantity band, plus the minimum a purchase may name. */
   CREDITS: {
     name: string;
@@ -276,12 +271,6 @@ function planCard(
             `
     : '';
 
-  /* Outside the list, so no toggle ever hides what "unlimited" means. */
-  const note = catalog.unlimitedWork(id).length
-    ? `<p class="plan__note">${esc(copy.ui.unlimitedNote(catalog.DAILY_SAFETY_LIMITS))}</p>
-          `
-    : '';
-
   /* A plan sold at one flat price has no term to choose. */
   if (!terms.length) {
     return `<article class="plan${featured ? ' plan--featured' : ''}" data-plan="${esc(id)}">
@@ -299,7 +288,7 @@ function planCard(
           ${longList(id, lines.length, copy, 'start')}<ul class="plan__includes">
             ${rollup}${includes(lines)}
           </ul>
-          ${longList(id, lines.length, copy, 'end')}${note}<a class="${btn}" href="${esc(planUrl(appUrl, id))}"
+          ${longList(id, lines.length, copy, 'end')}<a class="${btn}" href="${esc(planUrl(appUrl, id))}"
             >${esc(copy.ui.startOn(plan.name))}</a
           >
         </article>`;
@@ -354,7 +343,7 @@ function planCard(
           ${longList(id, lines.length, copy, 'start')}<ul class="plan__includes">
             ${rollup}${includes(lines)}
           </ul>
-          ${longList(id, lines.length, copy, 'end')}${note}${ctas}
+          ${longList(id, lines.length, copy, 'end')}${ctas}
         </article>`;
 }
 
@@ -455,7 +444,6 @@ function faqFigures(catalog: PricingCatalog): FaqFigures {
   return {
     freeLimit: catalog.PLANS.free.limit,
     proLimit: catalog.PLANS.pro.limit,
-    safety: catalog.DAILY_SAFETY_LIMITS,
   };
 }
 
@@ -463,7 +451,7 @@ function faqFigures(catalog: PricingCatalog): FaqFigures {
  * The FAQ as native `<details>` — open-able with no script, and crawlable.
  *
  * Takes the catalog for the same reason the pricing renderers do: the copy
- * quotes allowances and safety limits, and those numbers have to come from the
+ * quotes allowances, and those numbers have to come from the
  * catalog rather than from a static import this module cannot afford (see
  * `PricingCatalog` above, and `faqEntries` in `content.ts`).
  */

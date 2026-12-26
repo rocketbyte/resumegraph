@@ -237,7 +237,7 @@ export function TakeScreen({
           )}
           {phase === 'rate_limited' && (
             <Alert variant="warning" className="mt-(--space-6)">
-              {limitReached(retryAfterS)} {m.asm_answers_kept()}
+              {limitReached('assessment', retryAfterS)} {m.asm_answers_kept()}
             </Alert>
           )}
           {phase === 'quota' && (

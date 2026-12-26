@@ -110,10 +110,15 @@ export function AssessmentIntro({
         )}
 
         {prep.status === 'failed' && (
-          <Alert variant="destructive" className="flex items-center gap-3">
+          <Alert
+            variant={
+              prep.failure === 'rate_limited' ? 'warning' : 'destructive'
+            }
+            className="flex items-center gap-3"
+          >
             <span className="flex-1">
               {prep.failure === 'rate_limited'
-                ? limitReached(prep.retryAfterS)
+                ? limitReached('assessment', prep.retryAfterS)
                 : FAILURE_COPY[prep.failure]()}
             </span>
             {!['rejected', 'not_found', 'quota'].includes(prep.failure) && (

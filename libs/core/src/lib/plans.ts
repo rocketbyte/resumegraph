@@ -158,32 +158,6 @@ const PRO = {
   cover_letters: null,
 } as const;
 
-/**
- * How much of the work a plan may include without a monthly limit one account
- * may do in a day, on every plan (`pro-300-unlimited`, #183). Far above what a
- * person does: it stops a script, not a customer.
- *
- * Catalog data because it is stated beside every "unlimited" as well as
- * enforced, and both read it here. Making resumes has none: it has a monthly
- * limit, usable at any pace.
- */
-export const DAILY_SAFETY_LIMITS = {
-  /** Translations and career profile additions, each. */
-  feature: 25,
-  /** More, because resumes have no daily limit and each may need a letter. */
-  cover_letter: 40,
-  assessment: 10,
-  /** Writing a resume again. The first writing is never counted. */
-  rewrite: 25,
-} as const;
-
-/** What "unlimited" means, said beside the claim wherever a plan is sold. */
-export const UNLIMITED_NOTE =
-  'Unlimited means no monthly limit. To stop automated use, each feature ' +
-  `allows up to ${DAILY_SAFETY_LIMITS.feature} a day, cover letters ` +
-  `${DAILY_SAFETY_LIMITS.cover_letter} and assessments ` +
-  `${DAILY_SAFETY_LIMITS.assessment}.`;
-
 export const PLANS = {
   free: {
     name: 'Free',

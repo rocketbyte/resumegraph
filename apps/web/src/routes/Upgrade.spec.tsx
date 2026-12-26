@@ -79,7 +79,7 @@ describe('Upgrade — the selling is honest', () => {
     }
   });
 
-  it('states the one limit on Pro, what is unlimited, and the daily limits', () => {
+  it('states the one limit on Pro, and what is unlimited', () => {
     renderUpgrade();
     const card = screen
       .getByRole('heading', { name: PLANS.pro.name })
@@ -96,11 +96,6 @@ describe('Upgrade — the selling is honest', () => {
         'Unlimited skills assessments',
       ]),
     );
-    expect(
-      within(card).getByText(
-        /up to 25 a day, cover letters 40 and assessments 10/i,
-      ),
-    ).toBeTruthy();
   });
 
   /*

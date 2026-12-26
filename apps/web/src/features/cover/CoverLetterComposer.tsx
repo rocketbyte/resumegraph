@@ -492,11 +492,15 @@ export function CoverLetterComposer({
                 {(error?.reason === 'failed' ||
                   error?.reason === 'limited') && (
                   <p
-                    className="text-(length:--text-sm) text-(--color-danger)"
+                    className={
+                      error.reason === 'limited'
+                        ? 'text-(length:--text-sm) text-(--color-warning-ink)'
+                        : 'text-(length:--text-sm) text-(--color-danger)'
+                    }
                     role="alert"
                   >
                     {error.reason === 'limited'
-                      ? limitReached(error.retryAfterS)
+                      ? limitReached('cover_letter', error.retryAfterS)
                       : m.composer_err_failed()}
                   </p>
                 )}
