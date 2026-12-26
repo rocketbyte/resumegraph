@@ -172,7 +172,7 @@ export function ControlRail({
       id="document-controls"
       header={
         <div
-          className="sticky top-0 z-2 grid grid-cols-[1fr_1fr] gap-[4px] bg-(--color-surface-2) border-0 rounded-[15px] p-[4px] before:content-[''] before:absolute before:top-[4px] before:left-[4px] before:bottom-[4px] before:w-[calc((100%_-_8px_-_4px)_/_2)] before:bg-white before:rounded-[12px] before:shadow-[0_2px_6px_-3px_oklch(0.4_0.03_60_/_0.35)] before:[transition:transform_var(--dur-base)_var(--ease-out)] motion-reduce:before:[transition:none] has-[[role=tab]:nth-child(2)[aria-selected=true]]:before:[transform:translateX(calc(100%+4px))]"
+          className="sticky top-0 z-2 grid grid-cols-[1fr_1fr] gap-[4px] bg-(--color-surface-2) border-0 rounded-[15px] p-[4px] before:content-[''] before:absolute before:top-[4px] before:left-[4px] before:bottom-[4px] before:w-[calc((100%_-_8px_-_4px)_/_2)] before:bg-white dark:before:bg-(--color-surface-4) before:rounded-[12px] before:shadow-[0_2px_6px_-3px_oklch(0.4_0.03_60_/_0.35)] before:[transition:transform_var(--dur-base)_var(--ease-out)] motion-reduce:before:[transition:none] has-[[role=tab]:nth-child(2)[aria-selected=true]]:before:[transform:translateX(calc(100%+4px))]"
           role="tablist"
           aria-label={m.rail_tabs()}
         >
