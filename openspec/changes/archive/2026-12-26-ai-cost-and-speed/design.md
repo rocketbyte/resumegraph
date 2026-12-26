@@ -169,6 +169,8 @@ Scored this way, the first final run fails: it kept 91.3% of the figures against
 
 **The top of the resume is measured by itself.** `summary_proof` (the summary names two proven must-haves) and `headline_strengths` (the headline says more than a title) are in the writer's gate: keywords were counted over the whole resume, so a weak summary passed.
 
+**The writer was adopted as an exception.** Its final judged run missed one measure of the gate, 92.2% of stated figures kept where 93.6% is needed. The owner accepted that on 2026-12-26: it passes every other measure and was preferred in 11 of 12 blind pairs. The gate stays as it is for the next candidate.
+
 **The headline is the candidate's own title**, then the strengths this job asks for (knowledge base `2026.4`). The rule used to be "mirrors the job title", and about a third of the details the judge listed were a title nobody had held. Cover letters read the same group of rules, so they are measured again too.
 
 ### D5. The last attempt goes to a stronger model

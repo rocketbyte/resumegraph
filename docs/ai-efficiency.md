@@ -22,7 +22,8 @@ resume states. Quality comes first. The saving in money comes mainly from the pr
 from shorter prompts.
 
 **The writer misses its gate on one measure**: it kept 92.2% of the stated figures where 93.6% is needed.
-Every other measure passes, and read blind it was preferred in 11 of 12 pairs. See "The writer keeps
+Every other measure passes, and read blind it was preferred in 11 of 12 pairs. The owner accepted it as
+an exception on 2026-12-26; the gate is unchanged for the next candidate. See "The writer keeps
 what the resume states".
 
 ## Each step
@@ -131,7 +132,6 @@ and a failure during streaming. None changes what a model is sent in these cases
 
 ## Next
 
-- The owner reads six before/after pairs (task 6.5).
 - Two weeks after the deploy, compare the `[usage]` logs and quality signals with the weeks before
   (task 7.5). Twelve made-up cases are few.
 - `job_analyst` is 18% of the wait. Above 20%, joining it with the gap analysis would deserve its own

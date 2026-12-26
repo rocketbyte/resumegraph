@@ -71,6 +71,11 @@ further request. That event SHALL be additive: the incremental, result and error
 their existing names and payloads, and a client that does not recognize the new event SHALL be
 unaffected by it.
 
+The incremental events SHALL carry the writer's answer as it is generated. When the writer starts
+another attempt, the endpoint SHALL emit a `restart` event before the new attempt's text, and the
+cover-letter endpoints SHALL do the same. A client that ignores it SHALL still receive the same final
+result.
+
 The score SHALL be derived, not requested from a model, and emitting it SHALL NOT make an LLM call.
 
 #### Scenario: Writer output is streamed then finalized
@@ -103,6 +108,11 @@ The score SHALL be derived, not requested from a model, and emitting it SHALL NO
 
 - **WHEN** the writer fails and the error event is sent
 - **THEN** no post-tailoring score is emitted, because there is no tailored resume to score
+
+#### Scenario: A rejected draft is restarted
+
+- **WHEN** the writer's first answer fails its checks and a second attempt begins
+- **THEN** a `restart` event is sent before the second attempt's text
 
 ### Requirement: Owner-scoped access to runs
 
@@ -192,12 +202,15 @@ caller's repair loop can re-prompt with it.
 
 The adapter SHALL set an ephemeral prompt-cache breakpoint on the **system block**, so that the
 system prompt and the output schema — identical for every user of a node — form one cache entry
-shared across candidates. It SHALL also set a breakpoint on the **last user content block**, so
-that a repair re-sending the same request reads the whole prefix. The adapter SHALL additionally
-honor an `LlmMessage`'s `cacheBreakpoint` flag, marking that message's content so a
-caller-declared stable prefix is reusable across runs. The adapter SHALL NOT request an extended
+shared across candidates. It SHALL set no other breakpoint of its own. It SHALL honor an
+`LlmMessage`'s `cacheBreakpoint` flag, marking that message's content; a step declares one only where
+the benchmark shows that later reads repay the extra cost of the write. The adapter SHALL NOT request an extended
 cache TTL; the default ephemeral lifetime is used, because resume text is personal data that
 MUST NOT be held provider-side longer than the mechanism requires.
+
+When streaming, the adapter SHALL use the provider's streaming response and forward text as it
+arrives, and SHALL validate the complete response exactly as it does without streaming. It SHALL send
+the effort and reasoning setting it is given on every call.
 
 The adapter SHALL report the provider's cache-read and cache-creation token counts in the usage
 it returns.
@@ -211,12 +224,12 @@ it returns.
 #### Scenario: The shared prefix is cached for every user
 
 - **WHEN** the adapter issues a structured call
-- **THEN** the system block carries a cache breakpoint, and so does the final user content block
+- **THEN** the system block carries a cache breakpoint
 
 #### Scenario: A declared stable boundary gets its own breakpoint
 
 - **WHEN** a message carries `cacheBreakpoint`
-- **THEN** that message's content is marked in addition to the system block and the final block
+- **THEN** that message's content is marked in addition to the system block
 
 #### Scenario: A different candidate reads the shared prefix
 
@@ -233,6 +246,11 @@ it returns.
 
 - **WHEN** the model returns a value that fails the caller's schema
 - **THEN** the raised validation error carries both the schema issues and the rejected value
+
+#### Scenario: Text is forwarded as it is generated
+
+- **WHEN** a step streams
+- **THEN** the caller receives parts of the answer before the provider has finished it
 
 ### Requirement: RunStore implemented by a Firestore adapter
 
