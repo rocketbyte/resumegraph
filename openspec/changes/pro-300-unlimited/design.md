@@ -58,9 +58,9 @@ Teal and Jobscan could not be read. None of the three pages carries a fair-use n
 ## Goals / Non-Goals
 
 **Goals:** an offer that compares well with "unlimited" competitors and is literally true; a lower
-entry price; no plan, term or purchase that can lose money.
+entry price; no plan, term or purchase that loses money in real use.
 
-**Non-Goals:** changing subscription prices, Free, Starter, or the AI pipeline.
+**Non-Goals:** changing the monthly price, Free, Starter, or the AI pipeline.
 
 ## Decisions
 
@@ -72,22 +72,39 @@ _Rejected: no limit._ One shared account or script could make thousands on one p
 _Rejected: "Unlimited resumes\*" with a fair-use note of 300._ It is a stronger headline, but it
 says unlimited about something that is capped. The catalog forbids that, and so should we.
 
-### D2. Every term stays profitable
+### D2. Monthly stays at $29.95, the longer terms fall, and every term stays profitable
+
+| Pro term  | Per month  | Billed      | Saving        | Same price in credits |
+| --------- | ---------- | ----------- | ------------- | --------------------- |
+| Monthly   | $29.95     | $29.95      |               | 100                   |
+| Quarterly | **$19.95** | **$59.85**  | $30.00 (33%)  | 67                    |
+| Annual    | **$16.95** | **$203.40** | $156.00 (43%) | 43                    |
+
+The owner decided this on 2026-12-26. Lowering the monthly price to $19.99 was considered and
+rejected: it would keep $15.65 of a heavy user's month instead of $25.26, so it needs about 60% more
+customers to earn the same, and it would leave no reason to choose a longer term. Nobody but the
+owner had bought Pro when the prices were last reviewed, so nothing shows that $29.95 is what stops
+people. The longer terms are where a competitor is cheaper.
 
 Per account, each month, after PayPal's domestic fee:
 
 | Pro term  | Kept after fee | Heavy real use | Heavy use at 2¢ a resume | A script at every limit |
 | --------- | -------------: | -------------: | -----------------------: | ----------------------: |
 | Monthly   |         $28.41 |     **$25.26** |               **$21.60** |              **$14.37** |
-| Quarterly |         $22.95 |     **$19.80** |               **$16.14** |               **$8.91** |
-| Annual    |         $19.21 |     **$16.06** |               **$12.40** |               **$5.17** |
+| Quarterly |         $19.09 |     **$15.94** |               **$12.28** |               **$5.05** |
+| Annual    |         $16.32 |     **$13.17** |                **$9.51** |               **$2.28** |
 
 - **Heavy real use:** 300 resumes ($2.34), 100 letters ($0.12), 100 translations ($0.24) and 150
   career profile additions ($0.45): $3.15.
 - **A script at every limit:** 300 resumes plus 60 letters, 60 translations and 60 additions every
   day for 30 days: 1,800 × ($0.0011 + $0.0024 + $0.0030) = $11.70, and $14.04 in all.
 - **Assessments are excluded** until task 0.1 measures them.
-- An affiliate's share (30% of a monthly payment, $8.99) still leaves a profit in every column.
+- **With an affiliate's share** (30% of monthly, 20% of longer terms) a heavy real user still leaves
+  $16.28, $11.95 and $9.78. Only one case loses money: a script at every limit all month, on the annual
+  term, bought through an affiliate, at −$1.11 a month. The terms already allow suspending it.
+- **A referred buyer's first payment is 25% off quarterly and 30% off annual**, so $44.89 and $142.38.
+  The rates do not change. An annual one, after the fee, the 20% commission and heavy real use,
+  leaves $5.89 a month.
 - **At the old cost this fails:** 300 × $0.109 = $32.70. Hence the release gate in task 6.1.
 
 ### D3. "Unlimited" means no monthly limit, with a stated daily safety limit
@@ -148,8 +165,8 @@ less, 45%, and PayPal takes 20% of what the buyer pays. Bands lower every price 
 the $0.30, and give a reason to buy more. $0.50 at ten is below the small-purchase prices confirmed
 above (NextCV, ResumyAI).
 
-**It does not undercut Pro.** Pro costs the same as 100 credits on the monthly term, 80 on the
-quarterly and 67 on the annual. Below that, credits are cheaper and the page says so. Someone
+**It does not undercut Pro.** Pro costs the same as 100 credits on the monthly term, 67 on the
+quarterly and 43 on the annual. Below that, credits are cheaper and the page says so. Someone
 applying every week gets 300 resumes and everything else unlimited for the same money.
 
 **The existing rule still holds:** no quantity costs more than a larger one. 20 to 24 cost $10.00,
@@ -192,6 +209,11 @@ Its inclusions do not change.
 automated use, each feature allows up to {60} a day, and assessments {30}." / "Ilimitado significa sin límite
 mensual. Para evitar el uso automatizado, cada función permite hasta {60} al día, y las evaluaciones {30}."
 
+**Prices on the cards:** the default term first, "{$19.95} a month, billed {$59.85} every 3 months" /
+"{$19.95} al mes, se cobran {$59.85} cada 3 meses". Where a "from" price is shown: "From {$16.95} a
+month, billed {$203.40} a year" / "Desde {$16.95} al mes, se cobran {$203.40} al año". It is never shown
+without the amount billed.
+
 **When the 300 are used:** "Your resumes come back next month. Everything else keeps working, and you can
 buy more resumes from {$0.30} each." / "Tus currículums vuelven el próximo mes. Todo lo demás sigue
 funcionando, y puedes comprar más currículums desde {$0.30} cada uno."
@@ -214,7 +236,7 @@ what it adds, as today, and the app's plans page lists the plan in full.
 
 ## Risks / Trade-offs
 
-- **Two real runs set the cost** → every figure is also checked at 2 cents, and task 6.4 reads real
+- **Two real runs set the cost** → every figure is also checked at 2 cents, and task 6.5 reads real
   production costs two weeks after release.
 - **The fallback model costs about $0.05 a run** → watch `model` in the `[usage]` logs. If more than
   one writer call in ten needs it, look at the limits again.
@@ -228,9 +250,14 @@ what it adds, as today, and the app's plans page lists the plan in full.
 1. The cheaper pipeline is live and its cost confirmed (task 6.1).
 2. The API and web app deploy together, then the marketing site, so no page sells what is not served.
 3. No data migration. Missing counters read as zero, and credits already bought gain the letter.
-4. PayPal plans do not change. Credit orders are priced by the server from the catalog.
+4. `api:sync-payment-plans` reprices the quarterly and annual PayPal plans and their referral plans,
+   just before the deploy. Between the two, checkout for those terms is refused rather than
+   mischarged. PayPal gives current subscribers the new price from their next renewal, and it is lower.
+5. An earlier payment of $71.85 or $239.40 no longer matches a term by amount. `termForAmount` returns
+   nothing and the recorded term is used, as the code does today; task 2.5 holds that with a test.
+6. Credit orders are priced by the server from the catalog.
 
-**Rollback:** set the catalog's numbers back. Limits and copy follow it.
+**Rollback:** set the catalog's numbers back and run the sync again. Limits and copy follow.
 
 ## Open Questions
 

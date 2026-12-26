@@ -229,6 +229,46 @@ the server enforce one number.
 - **WHEN** an account holds credits, including credits bought before a price change
 - **THEN** they are spent only after the monthly allowance and they do not expire
 
+### Requirement: A subscription plan is priced per billing term
+
+A sellable subscription plan SHALL define one or more **billing terms**. Each term SHALL declare
+the interval it bills over and a price, and the catalog SHALL expose, for each term, both the
+**per-month price** and the **amount billed per interval**, so no surface has to derive one from
+the other.
+
+Exactly one term SHALL be marked as the default. A plan's **enforced allowance SHALL NOT vary by
+term** — a longer term is a different way of paying for the same plan, not a different plan.
+
+Pro SHALL cost $29.95 a month paid monthly, **$19.95 a month paid quarterly ($59.85)** and **$16.95 a
+month paid annually ($203.40)**. A surface that shows a term's per-month price SHALL show the amount
+billed beside it.
+
+#### Scenario: Each term states both figures
+
+- **WHEN** a plan's billing terms are read
+- **THEN** each carries its interval, its per-month price, and the amount billed per interval
+
+#### Scenario: A default term is defined
+
+- **WHEN** a plan's terms are read
+- **THEN** exactly one is marked as the default
+
+#### Scenario: The allowance does not vary by term
+
+- **WHEN** the enforced allowance is read for a plan on any of its terms
+- **THEN** it is the same value for every term
+
+#### Scenario: Pro's prices
+
+- **WHEN** Pro's terms are read
+- **THEN** they bill $29.95 each month, $59.85 every three months and $203.40 each year, and the
+  quarterly term is the default
+
+#### Scenario: A from price states what is billed
+
+- **WHEN** a surface says Pro is from $16.95 a month
+- **THEN** it states beside it that $203.40 is billed each year
+
 ## ADDED Requirements
 
 ### Requirement: Plan copy says who a plan is for and what its one limit is

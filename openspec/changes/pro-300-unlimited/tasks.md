@@ -11,16 +11,19 @@
 - [ ] 1.1 `PLANS`: Pro `limit` 300; `translations`, `source_additions` and `assessments` `null`; new
       `cover_letters` (`null` on Pro, `'shared'` on Free and Starter). `planTranslations` and
       `planSourceAdditions` return `number | null`; `planAllowance` reads `null` as no limit. (libs/core)
-- [ ] 1.2 `CREDITS.bands`: 10 → 50, 25 → 40, 60 → 30 cents. Check the capped ranges (20–24, 45–59),
-      that amounts never fall as quantity grows, and the break-even with Pro (100, 80, 67). Replace the
+- [ ] 1.2 Pro terms: quarterly `{ per_month_cents: 1995, billed_cents: 5985 }`, annual
+      `{ per_month_cents: 1695, billed_cents: 20340 }`, `price_cents` 1995. Monthly and the default
+      term unchanged. Update the specs that state the old amounts. (libs/core)
+- [ ] 1.3 `CREDITS.bands`: 10 → 50, 25 → 40, 60 → 30 cents. Check the capped ranges (20–24, 45–59),
+      that amounts never fall as quantity grows, and the break-even with Pro (100, 67, 43). Replace the
       "minimum costs more than $5" test with one that the smallest purchase clears its fee. (libs/core)
-- [ ] 1.3 The daily safety limits as catalog data, read by both the limiter and the copy. (libs/core)
-- [ ] 1.4 The `cover_letter` operation in `decideReservation` and `availability`, in the order of
+- [ ] 1.4 The daily safety limits as catalog data, read by both the limiter and the copy. (libs/core)
+- [ ] 1.5 The `cover_letter` operation in `decideReservation` and `availability`, in the order of
       design D4, with its counter in `Usage` and the reservation source for "included with its
       credit". Tests: Pro, Free, a cancelled plan, credit-funded run. (libs/core)
-- [ ] 1.5 `UsageViewSchema`: nullable limits for translations and career profile additions. (libs/core)
-- [ ] 1.6 Taglines, inclusions and credit lines from design D7, figures from the catalog. (libs/core)
-- [ ] 1.7 Replace the word-list check with the rule in design D6. (libs/core)
+- [ ] 1.6 `UsageViewSchema`: nullable limits for translations and career profile additions. (libs/core)
+- [ ] 1.7 Taglines, inclusions and credit lines from design D7, figures from the catalog. (libs/core)
+- [ ] 1.8 Replace the word-list check with the rule in design D6. (libs/core)
 
 ## 2. API (`apps/api`)
 
@@ -32,6 +35,8 @@
       `source_add` and `assessment_grade`. Call it before the reservation on the letter, translation,
       career profile and import routes. A saved translation is not counted. (apps/api)
 - [ ] 2.4 `GET /usage` reports `null` limits. Update `apps/api/README.md`. (apps/api)
+- [ ] 2.5 Checkout refuses a provider price that differs from the new terms, and a payment of the
+      earlier $71.85 or $239.40 keeps its recorded term. Update the PayPal specs. (apps/api)
 
 ## 3. App (`apps/web`)
 
@@ -67,8 +72,11 @@
 
 - [ ] 6.1 **Gate.** #180 to #182 are live in production and at least 10 real tailored resumes average
       **under 2 cents**, from the `[usage]` logs. Do not release otherwise. (apps/api)
-- [ ] 6.2 Deploy the API and web app together, then marketing. (workspace)
-- [ ] 6.3 In production: the plans page, a purchase of 10, 22 and 60 credits against design D5, and a
+- [ ] 6.2 With the production PayPal credentials, run `sync-payment-plans.ts --dry-run` and read it,
+      then `pnpm nx run api:sync-payment-plans`: quarterly $59.85, annual $203.40, and their
+      referral plans. The owner runs it, just before the deploy. (apps/api)
+- [ ] 6.3 Deploy the API and web app together, then marketing. (workspace)
+- [ ] 6.4 In production: the plans page, checkout totals for each term, a purchase of 10, 22 and 60 credits against design D5, and a
       resume with its letter on one credit. The owner makes the payments. (workspace)
-- [ ] 6.4 Two weeks later: read the average cost, how often the fallback ran, and use of the unlimited
+- [ ] 6.5 Two weeks later: read the average cost, how often the fallback ran, and use of the unlimited
       features. Record it in `docs/unit-economics.md`. (docs)
