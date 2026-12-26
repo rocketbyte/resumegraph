@@ -6,6 +6,10 @@ and 26 with 12 made-up people, 3 repeats each. Every number and quality measure 
 [`ai-benchmark/report.md`](ai-benchmark/report.md); how to measure again is in
 [`ai-benchmark/README.md`](ai-benchmark/README.md).
 
+**The writer and the letter were changed and judged again on 2026-12-26 (`recruiter-ready-resumes`,
+#181).** Their latest numbers are in "After #181" and in the report; the rest of this page describes
+#180.
+
 ## Result
 
 | Target                                        | Wanted             | Measured          | Change | Met    |
@@ -118,9 +122,39 @@ Known weak spots:
 The gap analysis is the one step that reasons, at `low` effort. That costs less than the quoted proof
 it replaced.
 
+### After #181: what a recruiter would hold against it
+
+Reading the resumes showed faults no measure caught. Three were added, and the writer was tuned on them.
+
+| Measure                                  | Old product | Writer of #180 | Writer of #181, judged |
+| ---------------------------------------- | ----------- | -------------- | ---------------------- |
+| Limits stated, per resume                | 0.08        | 0.47           | 0                      |
+| Skills listed twice, per resume          | 0.08        | 0.42           | 0                      |
+| Summary copied from the bullets          | 6.1%        | 15.0%          | 6.2%                   |
+| Details nobody stated, per resume        | 3.17        | 1.71           | 1.94                   |
+| Must-have keywords                       | 77.3%       | 77.2%          | 78.5%                  |
+| Summary proves two must-haves            | 97.2%       | 95.8%          | 93.1%                  |
+| Roles kept, with their title             | 96.1%       | 100%           | 95.8%                  |
+| **Stated figures kept** (needs 93.6%)    | 94.2%       | 92.2%          | **92.9%, missed**      |
+| Preferred to the old product, read blind |             | 11 of 12       | 10 of 12               |
+| Cost, cold cache                         | $0.0354     | $0.0041        | $0.0015                |
+
+- **Figures**: they are lost in the three longest resumes, mostly with lines cut to fit the bullets per
+  role. Six trials of close versions gave 92.7% to 94.7%. The owner accepted the miss as an exception on
+  2026-12-26; the gate is unchanged for the next candidate.
+- **Roles kept**: one person's title took a word from their headline. Fixed in code after the run, with
+  no model, so the measured number still shows it.
+- **The letter passes**: 1.08 invented details against 2.33, at $0.0007 against $0.0155.
+- **A true count was refused**: "in two companies" was read as an invented figure, three times in a row,
+  and no resume came. The summary may now count the employers it lists.
+- **Still seen**: a keyword of the posting tied to work that only implies it ("under GDPR"), "people
+  management" as a skill of someone who trains two people, and a headline that names a move for what is
+  only a step up.
+
 ## What it cost to find out
 
-**$10.52 of the approved $10.60**: $7.88 for the baseline, the candidates and the first two final runs, and
+**#181 spent $1.16 of the approved $1.20**, for six trials and one judged run of the writer and the letter:
+$11.68 in all. #180 before it: **$10.52 of the approved $10.60**: $7.88 for the baseline, the candidates and the first two final runs, and
 $2.64 for keeping the detail (tuning, judging the writer twice and the letter once). $0.61 of the first
 part measured shorter prompts on the old models by mistake. The checks in the browser made about 20
 more real calls, a few cents, that the ledger does not count.

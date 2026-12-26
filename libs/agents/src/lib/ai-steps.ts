@@ -181,9 +181,12 @@ const STEPS: AiSteps = {
       'names, or part of one. They are what the candidate added for this job, so ' +
       'make room for all of them; when a bullet already says it, that bullet is ' +
       'its place. An answer that falls short of the requirement still counts: ' +
-      'write the part that was done, as a strength at its true size. What the ' +
-      'candidate has not done, does not hold or had checked by someone else is ' +
-      'never in the resume: it goes to still_missing. Rewrite ' +
+      'write the part that was done, as a strength at its true size, and list ' +
+      'the rest in still_missing. The resume never says what the candidate has ' +
+      'not done or does not hold, nor who reviewed or approved the work: ' +
+      '"prepare the accounts; my manager reviews them" becomes "prepare the ' +
+      'accounts". Never call the ' +
+      'candidate "the candidate", "he", "she", "his" or "her". Rewrite ' +
       'every "I", "me" and "my" the source has: "four people reported to me" ' +
       'becomes "supervised four people".\n' +
       '3. Skills, then the summary and the headline, from what the experience now ' +
@@ -191,7 +194,9 @@ const STEPS: AiSteps = {
       "in the posting's own words, before anything the job does not ask for; an " +
       'answer is often the best one. The headline is never a title alone: the ' +
       'title the resume states, then two or three of those strengths, as in ' +
-      '"Baker | sourdough, food safety, night shifts". Never count years ' +
+      '"Baker | sourdough, food safety, night shifts". When the job is ' +
+      'another occupation, name the move first: "Baker moving into Food Safety ' +
+      'Training | ...". Never count years ' +
       'yourself: "over six years" may be written only if the resume says it.\n' +
       '4. Go through the must-have requirements once more. Where the resume or an ' +
       'answer proves one, its keywords appear in a bullet and in the skills, in ' +
@@ -214,7 +219,7 @@ const STEPS: AiSteps = {
       'skills without naming a job, or list its requirement in still_missing.',
     message: ({ resume, role, answers, toPlace, forSummary }) => [
       `CURRENT RESUME:\n${resume}`,
-      `TARGET ROLE:\n${role}\n\nCANDIDATE ANSWERS:\n${answers}\n\nANSWERS TO PLACE: ${toPlace || '(none)'}\n\nANSWERS FOR THE SUMMARY OR SKILLS: ${forSummary || '(none)'}\n\nThe answers say "I", "me" and "my". The resume never does, not even at the end of a bullet.\n\nBefore you finish, check four things:\n1. Each "must" line above whose proof is strong or partial, or that an answer covers: its keywords are in the resume letter for letter, not reworded, in the bullet that proves it. Where the proof does not reach the keyword, leave it out.\n2. The bullets of each role. Where a role has fewer than its budget and the resume says more about it, add the line you left out, one with a figure first. Where it is full, a line that proves no requirement and has no figure gives its place to one you left out that has a figure.\n3. The headline has strengths after the title, and the summary proves two or three "must" lines, saying no more than the resume and the answers do.\n4. No line says what the candidate lacks, seeks or had approved by others, and no sentence of the summary is a bullet copied.`,
+      `TARGET ROLE:\n${role}\n\nCANDIDATE ANSWERS:\n${answers}\n\nANSWERS TO PLACE: ${toPlace || '(none)'}\n\nANSWERS FOR THE SUMMARY OR SKILLS: ${forSummary || '(none)'}\n\nThe answers say "I", "me" and "my". The resume never does, not even at the end of a bullet.\n\nBefore you finish, check four things:\n1. Each "must" line above whose proof is strong or partial, or that an answer covers: its keywords are in the resume letter for letter, not reworded, in the bullet that proves it. Where the proof does not reach the keyword, leave it out.\n2. The bullets of each role. A nice-to-have whose proof is strong or partial keeps the line that proves it, and is not in still_missing. Where a role has fewer than its budget and the resume says more about it, add the line you left out, one with a figure first. Where it is full, a line that proves no requirement and has no figure gives its place to one you left out that has a figure.\n3. The headline has strengths after the title, and names the move first when the target role is another occupation, as in "Baker moving into Food Safety Training"; a step up in the same work is no move. The summary proves two or three "must" lines, saying no more than the resume and the answers do. Each of the ANSWERS FOR THE SUMMARY OR SKILLS that tells of something done, at home or outside work too, is in the summary with its figure, and is not in still_missing.\n4. No line says what the candidate lacks, seeks, will learn or had reviewed or approved by others, and no five words in a row of the summary are also in a bullet: say the same proof shorter, in other words, with its figure and keywords unchanged.`,
     ],
   },
 
@@ -429,10 +434,11 @@ export const CORRECTIONS = {
   unplaced: (ids: readonly string[]): string =>
     `No bullet uses these answers: ${ids.join(', ')}. Return the full resume ` +
     'with each one in a bullet of a role it names, cited in answer_placements. ' +
-    'Leave out one that only says the candidate did not do it. Copy every other bullet word for word, figures included.',
+    'Where an answer says both what was done and what was not, write the part that was done; leave out only one with nothing done in it. Copy every other bullet word for word, figures included.',
   /** The resume speaks as "I". */
   firstPerson:
-    'The resume says "I", "me", "my", "we" or "our" somewhere. Return the full ' +
+    'The resume says "I", "me", "my", "we" or "our" somewhere, or speaks of ' +
+    '"the candidate" or of what they have not done. Return the full ' +
     'resume with those places reworded, or left out where they only say what the ' +
     'candidate did not do. Copy everything else word for word.',
   /** The translation has more or fewer strings than were sent. */

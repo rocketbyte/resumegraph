@@ -6,6 +6,7 @@ import {
   groundSkills,
   keepTitles,
   leadWithProof,
+  dropOversight,
   ownHeadline,
   tidySkills,
   rolesLeftOut,
@@ -132,6 +133,29 @@ describe('the skills list', () => {
   });
 });
 
+describe('work that someone else signed off', () => {
+  it('drops a boss from the end of a line and keeps every other clause', () => {
+    const bullets = (...lines: string[]) =>
+      dropOversight({
+        summary: '',
+        experience: [entry('A', 'Present', lines)],
+      }).experience[0].bullets;
+    expect(
+      bullets(
+        'Prepare the accounts; the controller reviews them.',
+        'Prepare the accounts in Excel, reviewed by the controller.',
+        'Found an error, reviewed by the controller within a day',
+        'Validated a test, approved by the FDA.',
+      ),
+    ).toEqual([
+      'Prepare the accounts.',
+      'Prepare the accounts in Excel.',
+      'Found an error, reviewed by the controller within a day',
+      'Validated a test, approved by the FDA.',
+    ]);
+  });
+});
+
 describe('the headline', () => {
   const headline = (text: string, title = 'Data Engineer') =>
     ownHeadline(
@@ -149,6 +173,9 @@ describe('the headline', () => {
     );
     expect(headline('Lead Data Engineer | Data Engineer, Airflow')).toBe(
       'Data Engineer, Airflow',
+    );
+    expect(headline('Lead Data Engineer candidate | Airflow, dbt')).toBe(
+      'Data Engineer | Airflow, dbt',
     );
   });
 
@@ -210,6 +237,18 @@ describe('roles of the resume', () => {
   });
 });
 
+describe('a title and the headline', () => {
+  it('does not lend a role the longer title of the headline', () => {
+    const role = { ...entry('Acme', 'Present', ['x']), title: 'Engineer' };
+    const grounding = tailored([role]).resume_object as never;
+    const written = { experience: [{ ...role, title: 'Engineer, Payments' }] };
+    const text = 'Ada — Engineer, Payments. Engineer, Acme, 2010-01.';
+    expect(keepTitles(written, text, grounding).experience[0].title).toBe(
+      'Engineer',
+    );
+  });
+});
+
 describe('figures must come from the candidate', () => {
   const resume = (bulletsIn: string[], summary = 'Engineer.') => ({
     summary,
@@ -233,6 +272,21 @@ describe('figures must come from the candidate', () => {
     expect(
       unsourcedFigures(out, ['Close went from 10 days to 4 days.']),
     ).toEqual(['summary', 'experience[0].bullets[0]']);
+  });
+
+  it('lets the summary count the employers it lists, and no more', () => {
+    // "In two companies" was refused on every attempt, and no resume came.
+    const out = (summary: string) => ({
+      ...resume([], summary),
+      experience: [entry('Acme', 'Present', []), entry('Globex', '2020', [])],
+    });
+    const text = 'Acme, Globex';
+    expect(
+      unsourcedFigures(out('Data work in two companies.'), [text]),
+    ).toEqual([]);
+    expect(
+      unsourcedFigures(out('Data work in six companies.'), [text]),
+    ).toEqual(['summary']);
   });
 
   it('does not read names with digits as claims', () => {

@@ -7,6 +7,7 @@
  * estimate `--dry-run` prints for free. It never runs in CI.
  */
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -22,6 +23,7 @@ import {
   type AiSteps,
   type ModelSettings,
 } from '@resumegraph/agents';
+import type { LlmPort } from '@resumegraph/core';
 import {
   createAnthropicLlm,
   createTokenCounter,
@@ -133,6 +135,18 @@ const outputPath = (
   run: Pick<RunRecord, 'step' | 'case' | 'repeat'>,
 ) =>
   join(PRIVATE, 'outputs', label, `${run.step}.${run.case}.${run.repeat}.json`);
+
+/** Keep each answer that was sent back, and why: a failed run saves no output. */
+const withCorrections = (llm: LlmPort, path: string): LlmPort => ({
+  structured: (schema, messages, opts) => {
+    if (messages.at(-2)?.role === 'assistant') {
+      mkdirSync(dirname(path), { recursive: true });
+      const [answer, correction] = messages.slice(-2).map((m) => m.content);
+      appendFileSync(path, `${JSON.stringify({ correction, answer })}\n`);
+    }
+    return llm.structured(schema, messages, opts);
+  },
+});
 
 /**
  * One run at a time: two would each spend what is left of the same limit.
@@ -348,7 +362,10 @@ async function main(): Promise<void> {
     steps,
     configuration,
     repeats,
-    llm: createAnthropicLlm(undefined, { timeFirstToken: true }),
+    llm: withCorrections(
+      createAnthropicLlm(undefined, { timeFirstToken: true }),
+      join(PRIVATE, 'outputs', label, 'corrections.jsonl'),
+    ),
     ...(judging && { judge: createAnthropicLlm() }),
     count: remembered(createTokenCounter(TOKENIZER)),
     limit: new SpendingLimit(limit, spent, (usd) => writeJson(LEDGER, { usd })),

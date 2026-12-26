@@ -165,8 +165,12 @@ export function keepTitles<R extends Pick<ResumeObject, 'experience'>>(
       const same = stated.filter((s) => sameJob(s, role));
       if (same.length !== 1) return role;
       const written = plain(role.title);
+      const title = plain(same[0].title);
+      // Not when the shorter one also stands alone: the longer is a headline.
       const fuller =
-        text.includes(written) && written.includes(plain(same[0].title));
+        written.includes(title) &&
+        text.includes(written) &&
+        !text.replaceAll(written, '  ').includes(title);
       return fuller ? role : { ...role, title: same[0].title };
     }),
   };
@@ -199,7 +203,11 @@ export function ownHeadline<
   ) {
     return resume;
   }
-  const rest = headline.slice(wanted.length).trim();
+  // "Lead Data Engineer candidate | Airflow": the leftover word is no strength.
+  const rest = headline
+    .slice(wanted.length)
+    .trim()
+    .replace(/^[\p{L}\p{N}][^|]*\|/u, '');
   const after = rest.replace(/^[^\p{L}\p{N}]+/u, '');
   return {
     ...resume,
@@ -421,11 +429,18 @@ export function unsourcedFigures(
       ),
     ),
   ];
-  return unsourcedFiguresIn(
-    places,
-    sources,
-    careerYears(resume.experience, now),
-  );
+  const years = careerYears(resume.experience, now);
+  // "In two companies" is read off the entries, as the years are.
+  const employers = new Set(
+    resume.experience.map((entry) => normalizeEmployer(entry.company)),
+  ).size;
+  return [
+    ...unsourcedFiguresIn(places.slice(0, 1), sources, [
+      ...years,
+      `n:${employers}`,
+    ]),
+    ...unsourcedFiguresIn(places.slice(1), sources, years),
+  ];
 }
 
 // ---------------------------------------------------------------------------
@@ -687,6 +702,31 @@ export function tidySkills<
   return { ...resume, skills };
 }
 
+/*
+ * A closing clause about the candidate's boss: "…; the controller reviews them".
+ * Only a job title counts: "approved by the FDA" is a result.
+ */
+const BOSS = String.raw`(?:the|a|my|their)\s+(?:[\p{L}-]+\s+)?(?:controller|manager|supervisor|director|head|lead|senior|boss|partner|principal)`;
+const OVERSIGHT = new RegExp(
+  String.raw`\s*[;,]\s*(?:(?:and|but|while|which)\s+)?(?:${BOSS}\s+(?:reviews?|checks?|approves?|handles?)\s+(?:it|them|their(?:\s+\p{L}+)?)|(?:reviewed|checked)\s+by\s+${BOSS})(?=\.|$)`,
+  'giu',
+);
+
+/** The resume says what the candidate did, not who looked at it afterwards. */
+export function dropOversight<
+  R extends Pick<ResumeObject, 'summary' | 'experience'>,
+>(resume: R): R {
+  const drop = (text: string) => text.replace(OVERSIGHT, '');
+  return {
+    ...resume,
+    summary: drop(resume.summary),
+    experience: resume.experience.map((role) => ({
+      ...role,
+      bullets: role.bullets.map(drop),
+    })),
+  };
+}
+
 /**
  * Drop the location of a role when it is only the candidate's own.
  *
@@ -765,6 +805,9 @@ const FIRST_PERSON = new RegExp(
     String.raw`(?<=^|[.!?]\s+)(?:My|We|Our)\b(?!\s+\p{Lu})`,
     String.raw`\b(?:me|my|we|our)\b`,
     String.raw`\bof mine(?=\s*(?:[^\w\s]|$))`,
+    // The resume speaking about its owner, from outside.
+    String.raw`\bby the candidate\b`,
+    String.raw`(?<=^|[.!?]\s+)(?:Has|Have) not\b`,
   ].join('|'),
   'gmu',
 );
