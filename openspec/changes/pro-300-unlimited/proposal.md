@@ -11,6 +11,8 @@ Pro is better than its page says it is, and its limits are older than its costs.
   `ai-cost-and-speed` (#180) it costs under one.
 - **Cover letters use up resumes.** Someone who sends both with each application gets 50, not 100.
 - **Customers cannot see what is unlimited**, or the day their resumes come back.
+- **A credit does not deliver what it says.** The page sells "one matched resume and its cover letter, per
+  credit", but the letter takes a second credit.
 
 ## What Changes
 
@@ -32,14 +34,15 @@ Pro is better than its page says it is, and its limits are older than its costs.
   any pace in the month.
 - **"Unlimited" is protected and disclosed.** Unlimited work has a daily safety limit (40 for each feature, 10 for
   assessments), far above what a person does, and it is stated beside the claim.
+- **A credit includes its cover letter**, as the page already says: the first letter written for a resume that a
+  credit paid for draws nothing.
 - **Pro's description is rewritten**: who it is for, the one limit, then what is unlimited (design D5).
 
 ## Non-goals
 
 - **No price change.** Pro stays at $29.95 monthly, $23.95 quarterly and $19.95 annually, on the same terms.
   PayPal plans are not touched.
-- **No change to pay as you go**: its prices, and how a credit pays for a letter, stay as they are. Both are
-  left for a later change (design, Deferred).
+- **No change to pay as you go prices** or its copy. Lower prices are left for a later change (design, Deferred).
 - **No change to what Free or the retired Starter plan include.**
 - **No "unlimited resumes".** A cap is enforced, so it is stated as 300.
 - **No change to prompts, models or the pipeline**, and no paid benchmark run.

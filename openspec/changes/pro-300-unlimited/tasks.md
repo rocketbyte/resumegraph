@@ -14,7 +14,7 @@
       `planSourceAdditions` return `number | null`; `planAllowance` reads `null` as no limit. (libs/core)
 - [ ] 1.2 The daily safety limits as catalog data (40, and 10 for assessments), read by both the
       limiter and the copy. (libs/core)
-- [ ] 1.3 The `cover_letter` operation in `decideReservation` and `availability` (design D4), with its counter in `Usage`. Tests: Pro, Free, a cancelled plan. (libs/core)
+- [ ] 1.3 The `cover_letter` operation in `decideReservation` and `availability` (design D4), with its counter in `Usage` and a reservation source for "included with its credit". Tests: Pro, Free, a cancelled plan, a credit-funded run. (libs/core)
 - [ ] 1.4 `UsageViewSchema`: nullable limits for translations and career profile additions. (libs/core)
 - [ ] 1.5 Pro's tagline and inclusions from design D5, figures from the catalog. (libs/core)
 - [ ] 1.6 The reset date worked out from the usage view's period, and the "running low" rule: a tenth of
@@ -28,7 +28,10 @@
       `source_add` and `assessment_grade`. Making resumes has no daily limit. Call it before the reservation on the letter, translation,
       career profile and import routes. A saved translation is not counted. (apps/api)
 - [ ] 2.3 `GET /usage` reports `null` limits. Update `apps/api/README.md`. (apps/api)
-- [ ] 2.4 `cover-letters.ts`: both routes reserve `cover_letter`. Tests: Pro writes a letter with no resumes left; Free and a credit holder pay for one as today; a failed letter gives back what it drew. (apps/api)
+- [ ] 2.4 `cover-letters.ts`: both routes reserve `cover_letter`. The first letter of a credit-funded run is
+      claimed on the run atomically and given back on failure. Tests: Pro writes a letter with no resumes
+      left; one credit buys a resume and its letter; two requests at once get one free letter; a failed
+      letter gives back what it drew; Free pays for a letter as today. (apps/api)
 
 ## 3. App (`apps/web`)
 
@@ -36,7 +39,7 @@
 - [ ] 3.2 Plans and checkout: the unlimited note beside Pro's list.
       (apps/web)
 - [ ] 3.3 Cover letters use the `cover_letter` availability: open on Pro when the resumes are used.
-      The gate says what keeps working. `TailorWizard` keeps `run`. (apps/web)
+      It is also open, with no credits left, for a credit-funded resume whose letter is unused. The gate says what keeps working. `TailorWizard` keeps `run`. (apps/web)
 - [ ] 3.4 No remaining count for unlimited work (`TranslateMenu`, account screen). A `429` says when
       to try again and never offers a plan. (apps/web)
 - [ ] 3.5 `PlanChip` and `BillingSection`: resumes left of 300, the reset date, the amber rule and the
@@ -65,6 +68,6 @@
 - [ ] 6.1 **Gate.** #180 to #182 are live in production and at least 10 real tailored resumes average
       **under 2 cents**, from the `[usage]` logs, and task 0.1 has confirmed the assessment cost. Do not release otherwise. (apps/api)
 - [ ] 6.2 Deploy the API and web app together, then marketing. (workspace)
-- [ ] 6.3 In production, in both languages: the pricing section, plans page, checkout, sidebar and account screen show 300 and what is unlimited, with today's prices. (workspace)
+- [ ] 6.3 In production, in both languages: the pricing section, plans page, checkout, sidebar and account screen show 300 and what is unlimited, with today's prices. A resume and its letter use one credit; the owner makes the purchase. (workspace)
 - [ ] 6.4 Two weeks later: read the average cost, how often the fallback ran, use of the unlimited
       features, and any account near a daily limit for a week. Record it in `docs/unit-economics.md`. (docs)
